@@ -2,10 +2,10 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "type": "java",
+      "type": "node-terminal",
       "name": "ProyectoFinal - ejecutar",
       "request": "launch",
-      "mainClass": "proyectofinal.ProyectoFinal",
+      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${workspaceFolder}\\.vscode\\run-project.ps1\"",
       "cwd": "${workspaceFolder}",
       "console": "integratedTerminal"
     }
