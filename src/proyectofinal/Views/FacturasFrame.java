@@ -28,6 +28,7 @@ import proyectofinal.Controladores.FacturasController;
 import proyectofinal.Models.DetalleFactura;
 import proyectofinal.Models.Factura;
 import proyectofinal.Utils.Palette;
+import proyectofinal.Utils.Validaciones;
 import proyectofinal.Widgets.AppButton;
 import proyectofinal.Widgets.AppComboBox;
 import proyectofinal.Widgets.AppTextField;
@@ -502,10 +503,21 @@ public class FacturasFrame extends JPanel {
       stock = Integer.parseInt(stockStr);
     } catch (Exception ignored) {
     }
-    int cant = 1;
+    String textoCantidad = txtCantidad.getText().trim();
+    String errorCantidad = Validaciones.requerido(textoCantidad, "Cantidad");
+    if (errorCantidad != null) {
+      JOptionPane.showMessageDialog(this, errorCantidad, "Aviso", JOptionPane.WARNING_MESSAGE);
+      txtCantidad.requestFocusInWindow();
+      return;
+    }
+    int cant;
     try {
-      cant = Integer.parseInt(txtCantidad.getText().trim());
-    } catch (Exception ignored) {
+      cant = Integer.parseInt(textoCantidad);
+    } catch (NumberFormatException e) {
+      JOptionPane.showMessageDialog(this, "El campo Cantidad debe ser un número entero.",
+          "Aviso", JOptionPane.WARNING_MESSAGE);
+      txtCantidad.requestFocusInWindow();
+      return;
     }
     if (cant <= 0) {
       JOptionPane.showMessageDialog(this, "Cantidad inválida", "Aviso", JOptionPane.WARNING_MESSAGE);

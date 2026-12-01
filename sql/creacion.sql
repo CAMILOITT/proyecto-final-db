@@ -1,827 +1,1165 @@
-CREATE TYPE "estado_general" AS ENUM (
-  'ACT',
-  'INA'
+﻿--
+-- PostgreSQL database dump
+--
+
+
+-- Dumped from database version 18.7 (Debian 18.7-1.pgdg13+2)
+-- Dumped by pg_dump version 18.7 (Debian 18.7-1.pgdg13+2)
+
+SET statement_timeout = 0;
+SET lock_timeout = 0;
+SET idle_in_transaction_session_timeout = 0;
+SET transaction_timeout = 0;
+SET client_encoding = 'UTF8';
+SET standard_conforming_strings = on;
+SELECT pg_catalog.set_config('search_path', '', false);
+SET check_function_bodies = false;
+SET xmloption = content;
+SET client_min_messages = warning;
+SET row_security = off;
+
+SET default_tablespace = '';
+
+SET default_table_access_method = heap;
+
+--
+-- Name: ajustes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ajustes (
+    id_ajuste character varying(10) NOT NULL,
+    id_usuario character varying(20) NOT NULL,
+    id_asiento character varying(10),
+    aju_descripcion character varying(60),
+    aju_fechahora timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    aju_num_produc integer DEFAULT 0 NOT NULL,
+    estado_aju character varying(3) DEFAULT 'ACT'::character varying NOT NULL
+);
+
+
+--
+-- Name: asientos; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.asientos (
+    id_asiento character varying(10) NOT NULL,
+    id_usuario character varying(20) NOT NULL,
+    asi_descripcion character varying(120) NOT NULL,
+    asi_fechahora timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    asi_total_debe numeric(15,5) DEFAULT 0 NOT NULL,
+    asi_total_haber numeric(15,5) DEFAULT 0 NOT NULL,
+    estado_asi character varying(3) DEFAULT 'ABI'::character varying NOT NULL,
+    CONSTRAINT asientos_estado_asi_check CHECK (((estado_asi)::text = ANY ((ARRAY['ABI'::character varying, 'MAY'::character varying, 'ANU'::character varying])::text[]))),
+    CONSTRAINT chk_partida_doble CHECK ((((estado_asi)::text <> 'MAY'::text) OR (asi_total_debe = asi_total_haber)))
+);
+
+
+--
+-- Name: bonificaciones; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.bonificaciones (
+    id_bonificacion character varying(10) NOT NULL,
+    id_cuenta character varying(20),
+    bon_descripcion character varying(60) NOT NULL,
+    bon_tipo_calculo character varying(4) DEFAULT 'FIJO'::character varying NOT NULL,
+    bon_valor numeric(15,5) DEFAULT 0 NOT NULL,
+    estado_bon character varying(3) DEFAULT 'ACT'::character varying NOT NULL,
+    CONSTRAINT bonificaciones_bon_tipo_calculo_check CHECK (((bon_tipo_calculo)::text = ANY ((ARRAY['FIJO'::character varying, 'PORC'::character varying])::text[])))
+);
+
+
+--
+-- Name: bonxempxpag; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.bonxempxpag (
+    id_pago character varying(10) NOT NULL,
+    id_empleado character varying(10) NOT NULL,
+    id_bonificacion character varying(10) NOT NULL,
+    bxe_fecha date NOT NULL,
+    bxe_valor numeric(15,5) NOT NULL,
+    estado_bxe character varying(3) DEFAULT 'ACT'::character varying NOT NULL,
+    CONSTRAINT bonxempxpag_bxe_valor_check CHECK ((bxe_valor >= (0)::numeric))
+);
+
+
+--
+-- Name: cargas; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.cargas (
+    id_carga character varying(10) NOT NULL,
+    id_empleado character varying(10) NOT NULL,
+    car_cedula character varying(13),
+    car_apellido1 character varying(30) NOT NULL,
+    car_apellido2 character varying(30),
+    car_nombre1 character varying(30) NOT NULL,
+    car_nombre2 character varying(30),
+    car_sexo character(1),
+    car_fechanacimiento date,
+    estado_car character varying(3) DEFAULT 'ACT'::character varying NOT NULL,
+    CONSTRAINT cargas_car_sexo_check CHECK ((car_sexo = ANY (ARRAY['M'::bpchar, 'F'::bpchar]))),
+    CONSTRAINT cargas_estado_car_check CHECK (((estado_car)::text = ANY ((ARRAY['ACT'::character varying, 'INA'::character varying])::text[])))
 );
 
-CREATE TYPE "estado_documento" AS ENUM (
-  'ABI',
-  'APR',
-  'ANU'
+
+--
+-- Name: ciudades; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ciudades (
+    id_ciudad character varying(5) NOT NULL,
+    ciu_descripcion character varying(40) NOT NULL
 );
+
 
-CREATE TYPE "estado_recepcion" AS ENUM (
-  'PEN',
-  'REC',
-  'CAN'
+--
+-- Name: clientes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.clientes (
+    id_cliente character varying(10) NOT NULL,
+    id_ciudad character varying(5) NOT NULL,
+    cli_nombre character varying(60) NOT NULL,
+    cli_ruc_ced character varying(13) NOT NULL,
+    cli_telefono character varying(15),
+    cli_celular character varying(15),
+    cli_mail character varying(80),
+    cli_direccion character varying(100),
+    estado_cli character varying(3) DEFAULT 'ACT'::character varying NOT NULL
 );
+
+
+--
+-- Name: compras; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.compras (
+    id_compra character varying(10) NOT NULL,
+    id_proveedor character varying(10) NOT NULL,
+    id_asiento character varying(10),
+    oc_fecha_hora timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    oc_subtotal numeric(15,5) DEFAULT 0 NOT NULL,
+    oc_iva numeric(15,5) DEFAULT 0 NOT NULL,
+    estado_oc character varying(3) DEFAULT 'ACT'::character varying NOT NULL
+);
+
+
+--
+-- Name: ctaxasi; Type: TABLE; Schema: public; Owner: -
+--
 
-CREATE TYPE "estado_entrega" AS ENUM (
-  'PEN',
-  'ENT',
-  'CAN'
+CREATE TABLE public.ctaxasi (
+    id_asiento character varying(10) NOT NULL,
+    cxa_linea smallint NOT NULL,
+    id_cuenta character varying(20) NOT NULL,
+    cxa_debe numeric(15,5) DEFAULT 0 NOT NULL,
+    cxa_haber numeric(15,5) DEFAULT 0 NOT NULL,
+    estado_cxa character varying(3) DEFAULT 'ACT'::character varying NOT NULL,
+    CONSTRAINT chk_debe_o_haber CHECK ((((cxa_debe > (0)::numeric) AND (cxa_haber = (0)::numeric)) OR ((cxa_haber > (0)::numeric) AND (cxa_debe = (0)::numeric)))),
+    CONSTRAINT ctaxasi_cxa_debe_check CHECK ((cxa_debe >= (0)::numeric)),
+    CONSTRAINT ctaxasi_cxa_haber_check CHECK ((cxa_haber >= (0)::numeric))
+);
+
+
+--
+-- Name: cuentas; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.cuentas (
+    id_cuenta character varying(20) NOT NULL,
+    id_cuenta_padre character varying(20),
+    cue_tipo character varying(3) NOT NULL,
+    cue_nivel smallint NOT NULL,
+    cue_descripcion character varying(80) NOT NULL,
+    estado_cue character varying(3) DEFAULT 'ACT'::character varying NOT NULL,
+    CONSTRAINT cuentas_cue_nivel_check CHECK (((cue_nivel >= 1) AND (cue_nivel <= 6))),
+    CONSTRAINT cuentas_estado_cue_check CHECK (((estado_cue)::text = ANY ((ARRAY['ACT'::character varying, 'INA'::character varying])::text[])))
+);
+
+
+--
+-- Name: departamentos; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.departamentos (
+    id_departamento character varying(10) NOT NULL,
+    dep_nombre character varying(50) NOT NULL,
+    dep_telefono character varying(15),
+    dep_mail character varying(80),
+    estado_dep character varying(3) DEFAULT 'ACT'::character varying NOT NULL,
+    dep_descripcion text,
+    CONSTRAINT departamentos_estado_dep_check CHECK (((estado_dep)::text = ANY ((ARRAY['ACT'::character varying, 'INA'::character varying])::text[])))
+);
+
+
+--
+-- Name: descuentos; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.descuentos (
+    id_descuento character varying(10) NOT NULL,
+    id_cuenta character varying(20),
+    des_descripcion character varying(60) NOT NULL,
+    des_tipo_calculo character varying(4) DEFAULT 'FIJO'::character varying NOT NULL,
+    des_valor numeric(15,5) DEFAULT 0 NOT NULL,
+    estado_des character varying(3) DEFAULT 'ACT'::character varying NOT NULL,
+    CONSTRAINT descuentos_des_tipo_calculo_check CHECK (((des_tipo_calculo)::text = ANY ((ARRAY['FIJO'::character varying, 'PORC'::character varying])::text[])))
 );
+
 
-CREATE TYPE "estado_asiento" AS ENUM (
-  'ABI',
-  'PEN',
-  'ERR',
-  'APR',
-  'ANU'
+--
+-- Name: desxempxpag; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.desxempxpag (
+    id_pago character varying(10) NOT NULL,
+    id_empleado character varying(10) NOT NULL,
+    id_descuento character varying(10) NOT NULL,
+    dxe_fecha date NOT NULL,
+    dxe_valor numeric(15,5) NOT NULL,
+    estado_dxe character varying(3) DEFAULT 'ACT'::character varying NOT NULL,
+    CONSTRAINT desxempxpag_dxe_valor_check CHECK ((dxe_valor >= (0)::numeric))
 );
+
+
+--
+-- Name: empleados; Type: TABLE; Schema: public; Owner: -
+--
 
-CREATE TYPE "estado_cuenta_corriente" AS ENUM (
-  'PEN',
-  'PAG',
-  'VEN'
+CREATE TABLE public.empleados (
+    id_empleado character varying(10) NOT NULL,
+    id_departamento character varying(10) NOT NULL,
+    id_rol character varying(10) NOT NULL,
+    emp_cedula character varying(13) NOT NULL,
+    emp_apellido1 character varying(30) NOT NULL,
+    emp_apellido2 character varying(30),
+    emp_nombre1 character varying(30) NOT NULL,
+    emp_nombre2 character varying(30),
+    emp_sexo character(1),
+    emp_fechanacimiento date NOT NULL,
+    emp_sueldo numeric(15,5) NOT NULL,
+    emp_mail character varying(80),
+    estado_emp character varying(3) DEFAULT 'ACT'::character varying NOT NULL,
+    emp_mail_personal character varying(80),
+    CONSTRAINT empleados_emp_sexo_check CHECK ((emp_sexo = ANY (ARRAY['M'::bpchar, 'F'::bpchar]))),
+    CONSTRAINT empleados_emp_sueldo_check CHECK ((emp_sueldo >= (0)::numeric)),
+    CONSTRAINT empleados_estado_emp_check CHECK (((estado_emp)::text = ANY ((ARRAY['ACT'::character varying, 'INA'::character varying])::text[])))
 );
 
-CREATE TYPE "estado_periodo" AS ENUM (
-  'ABI',
-  'CER'
+
+--
+-- Name: entregas; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.entregas (
+    id_entrega character varying(10) NOT NULL,
+    id_factura character varying(10) NOT NULL,
+    id_usuario character varying(20) NOT NULL,
+    ent_descripcion character varying(60),
+    ent_fechahora timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    ent_num_produc integer DEFAULT 0 NOT NULL,
+    estado_ent character varying(3) DEFAULT 'ACT'::character varying NOT NULL
+);
+
+
+--
+-- Name: facturas; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.facturas (
+    id_factura character varying(10) NOT NULL,
+    id_cliente character varying(10) NOT NULL,
+    id_asiento character varying(10),
+    fac_descripcion character varying(60),
+    fac_fecha_hora timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    fac_subtotal numeric(15,5) DEFAULT 0 NOT NULL,
+    fac_iva numeric(15,5) DEFAULT 0 NOT NULL,
+    estado_fac character varying(3) DEFAULT 'ACT'::character varying NOT NULL
 );
+
+
+--
+-- Name: logs; Type: TABLE; Schema: public; Owner: -
+--
 
-CREATE TYPE "tipo_persona" AS ENUM (
-  'NAT',
-  'JUR'
+CREATE TABLE public.logs (
+    id_log character varying(10) NOT NULL,
+    log_fecha timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    log_usuario character varying(50),
+    log_accion character varying(30) NOT NULL,
+    log_tabla character varying(40),
+    log_detalle character varying(255)
 );
 
-CREATE TYPE "sexo" AS ENUM (
-  'H',
-  'M',
-  'NA'
+
+--
+-- Name: pagos; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.pagos (
+    id_pago character varying(10) NOT NULL,
+    id_asiento character varying(10),
+    pag_descripcion character varying(60) NOT NULL,
+    pag_fecha_inicio date NOT NULL,
+    pag_fecha_fin date NOT NULL,
+    estado_pag character varying(3) DEFAULT 'ABI'::character varying NOT NULL,
+    CONSTRAINT pagos_estado_pag_check CHECK (((estado_pag)::text = ANY ((ARRAY['ABI'::character varying, 'CER'::character varying, 'ANU'::character varying])::text[])))
 );
+
+
+--
+-- Name: pagxemp; Type: TABLE; Schema: public; Owner: -
+--
 
-CREATE TYPE "tipo_contrato" AS ENUM (
-  'PERMANENTE',
-  'TEMPORAL',
-  'TERCERIZADO',
-  'SERV_PROF'
+CREATE TABLE public.pagxemp (
+    id_pago character varying(10) NOT NULL,
+    id_empleado character varying(10) NOT NULL,
+    emp_sueldo numeric(15,5) NOT NULL,
+    emp_bonificaciones numeric(15,5) DEFAULT 0 NOT NULL,
+    emp_descuentos numeric(15,5) DEFAULT 0 NOT NULL,
+    emp_valor_neto numeric(15,5) NOT NULL,
+    estado_pxe character varying(3) DEFAULT 'ACT'::character varying NOT NULL
 );
 
-CREATE TYPE "parentesco" AS ENUM (
-  'HIJO',
-  'CONYUGE',
-  'PADRE',
-  'MADRE',
-  'OTRO'
+
+--
+-- Name: productos; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.productos (
+    id_producto character varying(10) NOT NULL,
+    pro_descripcion character varying(60) NOT NULL,
+    pro_um_compra character varying(5) NOT NULL,
+    pro_um_venta character varying(5) NOT NULL,
+    pro_valor_compra numeric(15,5) DEFAULT 0 NOT NULL,
+    pro_precio_venta numeric(15,5) DEFAULT 0 NOT NULL,
+    pro_grava_iva boolean DEFAULT true NOT NULL,
+    pro_saldo_inicial integer DEFAULT 0 NOT NULL,
+    pro_qty_ingresos integer DEFAULT 0 NOT NULL,
+    pro_qty_egresos integer DEFAULT 0 NOT NULL,
+    pro_qty_ajustes integer DEFAULT 0 NOT NULL,
+    pro_saldo_final integer DEFAULT 0 NOT NULL,
+    estado_prod character varying(3) DEFAULT 'ACT'::character varying NOT NULL,
+    CONSTRAINT productos_pro_precio_venta_check CHECK ((pro_precio_venta >= (0)::numeric)),
+    CONSTRAINT productos_pro_valor_compra_check CHECK ((pro_valor_compra >= (0)::numeric))
 );
+
+
+--
+-- Name: proveedores; Type: TABLE; Schema: public; Owner: -
+--
 
-CREATE TYPE "tipo_asistencia" AS ENUM (
-  'ASISTENCIA',
-  'FALTA_JUSTIFICADA',
-  'FALTA_INJUSTIFICADA',
-  'ATRASO'
+CREATE TABLE public.proveedores (
+    id_proveedor character varying(10) NOT NULL,
+    id_ciudad character varying(5) NOT NULL,
+    prv_nombre character varying(60) NOT NULL,
+    prv_ruc_ced character varying(13) NOT NULL,
+    prv_telefono character varying(15),
+    prv_celular character varying(15),
+    prv_mail character varying(80),
+    prv_direccion character varying(100),
+    estado_prv character varying(3) DEFAULT 'ACT'::character varying NOT NULL
 );
 
-CREATE TYPE "tipo_rubro" AS ENUM (
-  'ING',
-  'DES'
+
+--
+-- Name: proxaju; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.proxaju (
+    id_ajuste character varying(10) NOT NULL,
+    id_producto character varying(10) NOT NULL,
+    pxa_cantidad integer NOT NULL,
+    pxa_qty_ajustada integer NOT NULL,
+    estado_pxa character varying(3) DEFAULT 'ACT'::character varying NOT NULL
 );
+
+
+--
+-- Name: proxent; Type: TABLE; Schema: public; Owner: -
+--
 
-CREATE TYPE "tipo_movimiento_inv" AS ENUM (
-  'ING',
-  'EGR',
-  'AJU'
+CREATE TABLE public.proxent (
+    id_entrega character varying(10) NOT NULL,
+    id_producto character varying(10) NOT NULL,
+    pxe_cantidad integer NOT NULL,
+    pxe_qty_entregada integer NOT NULL,
+    estado_pxe character varying(3) DEFAULT 'ACT'::character varying NOT NULL,
+    CONSTRAINT proxent_pxe_qty_entregada_check CHECK ((pxe_qty_entregada >= 0))
 );
 
-CREATE TYPE "tipo_ajuste" AS ENUM (
-  'ING',
-  'EGR'
+
+--
+-- Name: proxfac; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.proxfac (
+    id_factura character varying(10) NOT NULL,
+    id_producto character varying(10) NOT NULL,
+    pxf_cantidad integer NOT NULL,
+    pxf_valor numeric(15,5) NOT NULL,
+    estado_pxf character varying(3) DEFAULT 'ACT'::character varying NOT NULL,
+    CONSTRAINT proxfac_pxf_cantidad_check CHECK ((pxf_cantidad > 0)),
+    CONSTRAINT proxfac_pxf_valor_check CHECK ((pxf_valor >= (0)::numeric))
 );
+
+
+--
+-- Name: proxoc; Type: TABLE; Schema: public; Owner: -
+--
 
-CREATE TYPE "origen_movimiento" AS ENUM (
-  'RECEPCION',
-  'ENTREGA',
-  'AJUSTE',
-  'DEVOLUCION'
+CREATE TABLE public.proxoc (
+    id_compra character varying(10) NOT NULL,
+    id_producto character varying(10) NOT NULL,
+    pxo_cantidad integer NOT NULL,
+    pxo_valor numeric(15,5) NOT NULL,
+    estado_pxoc character varying(3) DEFAULT 'ACT'::character varying NOT NULL,
+    CONSTRAINT proxoc_pxo_cantidad_check CHECK ((pxo_cantidad > 0)),
+    CONSTRAINT proxoc_pxo_valor_check CHECK ((pxo_valor >= (0)::numeric))
 );
 
-CREATE TYPE "tipo_devolucion" AS ENUM (
-  'VEN',
-  'COM'
-);
-
-CREATE TYPE "tipo_cuenta_contable" AS ENUM (
-  'MAY',
-  'DET'
-);
-
-CREATE TYPE "naturaleza_cuenta" AS ENUM (
-  'D',
-  'A'
-);
-
-CREATE TYPE "origen_asiento" AS ENUM (
-  'MANUAL',
-  'COMPRA',
-  'VENTA',
-  'AJUSTE',
-  'NOMINA',
-  'DEVOLUCION',
-  'TESORERIA'
-);
-
-CREATE TABLE "regiones" (
-  "reg_codigo" varchar(10) PRIMARY KEY NOT NULL,
-  "reg_nombre" varchar(60) NOT NULL,
-  "reg_estado" estado_general NOT NULL DEFAULT 'ACT'
-);
-
-CREATE TABLE "provincias" (
-  "prov_geo_codigo" varchar(10) PRIMARY KEY NOT NULL,
-  "reg_codigo" varchar(10) NOT NULL,
-  "prov_geo_nombre" varchar(60) NOT NULL,
-  "prov_geo_estado" estado_general NOT NULL DEFAULT 'ACT'
-);
-
-CREATE TABLE "ciudades" (
-  "ciu_codigo" varchar(10) PRIMARY KEY NOT NULL,
-  "prov_geo_codigo" varchar(10) NOT NULL,
-  "ciu_nombre" varchar(60) NOT NULL,
-  "ciu_estado" estado_general NOT NULL DEFAULT 'ACT'
-);
-
-CREATE TABLE "departamentos" (
-  "dep_codigo" varchar(12) PRIMARY KEY NOT NULL,
-  "dep_nombre" varchar(60) NOT NULL,
-  "dep_presupuesto_compras" decimal(12,2) NOT NULL DEFAULT 0,
-  "emp_codigo_jefe" varchar(12),
-  "dep_estado" estado_general NOT NULL DEFAULT 'ACT'
-);
-
-CREATE TABLE "centros_costo" (
-  "cc_codigo" varchar(12) PRIMARY KEY NOT NULL,
-  "dep_codigo" varchar(12) NOT NULL,
-  "cc_nombre" varchar(80) NOT NULL,
-  "cc_estado" estado_general NOT NULL DEFAULT 'ACT'
-);
-
-CREATE TABLE "cargos" (
-  "car_codigo" varchar(12) PRIMARY KEY NOT NULL,
-  "car_nombre" varchar(80) NOT NULL,
-  "car_estado" estado_general NOT NULL DEFAULT 'ACT'
-);
-
-CREATE TABLE "bodegas" (
-  "bod_codigo" varchar(10) PRIMARY KEY NOT NULL,
-  "ciu_codigo" varchar(10) NOT NULL,
-  "bod_nombre" varchar(60) NOT NULL,
-  "bod_direccion" varchar(150),
-  "bod_estado" estado_general NOT NULL DEFAULT 'ACT'
-);
-
-CREATE TABLE "perchas" (
-  "per_codigo" varchar(12) PRIMARY KEY NOT NULL,
-  "bod_codigo" varchar(10) NOT NULL,
-  "per_letra" varchar(5) NOT NULL,
-  "per_nivel" int NOT NULL,
-  "per_estado" estado_general NOT NULL DEFAULT 'ACT'
-);
-
-CREATE TABLE "empleados" (
-  "emp_codigo" varchar(12) PRIMARY KEY NOT NULL,
-  "dep_codigo" varchar(12) NOT NULL,
-  "cc_codigo" varchar(12) NOT NULL,
-  "car_codigo" varchar(12) NOT NULL,
-  "ciu_codigo" varchar(10) NOT NULL,
-  "emp_identificacion" varchar(15) UNIQUE NOT NULL,
-  "emp_nombre1" varchar(40) NOT NULL,
-  "emp_nombre2" varchar(40),
-  "emp_apellido_paterno" varchar(40) NOT NULL,
-  "emp_apellido_materno" varchar(40),
-  "emp_fecha_nacimiento" date NOT NULL,
-  "emp_sexo" sexo NOT NULL,
-  "emp_tipo_sangre" varchar(5),
-  "emp_direccion" varchar(150),
-  "emp_telefono_convencional" varchar(15),
-  "emp_celular" varchar(15),
-  "emp_email" varchar(80) UNIQUE NOT NULL,
-  "emp_foto_url" varchar(255),
-  "emp_tipo_contrato" tipo_contrato NOT NULL,
-  "emp_sueldo_base" decimal(10,2) NOT NULL,
-  "emp_porcentaje_comision" decimal(5,2) NOT NULL DEFAULT 0,
-  "emp_banco" varchar(60),
-  "emp_numero_cuenta" varchar(30),
-  "emp_fecha_ingreso" date NOT NULL,
-  "emp_estado" estado_general NOT NULL DEFAULT 'ACT'
-);
-
-CREATE TABLE "historial_cargos" (
-  "hist_codigo" varchar(12) PRIMARY KEY NOT NULL,
-  "emp_codigo" varchar(12) NOT NULL,
-  "car_codigo" varchar(12) NOT NULL,
-  "dep_codigo" varchar(12) NOT NULL,
-  "hist_sueldo" decimal(10,2) NOT NULL,
-  "hist_fecha_inicio" date NOT NULL,
-  "hist_fecha_fin" date,
-  "hist_motivo" varchar(100)
-);
-
-CREATE TABLE "capacitaciones_empleado" (
-  "cap_codigo" varchar(12) PRIMARY KEY NOT NULL,
-  "emp_codigo" varchar(12) NOT NULL,
-  "cap_nombre" varchar(120) NOT NULL,
-  "cap_institucion" varchar(100),
-  "cap_horas" int NOT NULL,
-  "cap_fecha_inicio" date NOT NULL,
-  "cap_fecha_fin" date,
-  "cap_reconocimiento" varchar(120)
-);
-
-CREATE TABLE "cargas_familiares" (
-  "carfam_codigo" varchar(12) PRIMARY KEY NOT NULL,
-  "emp_codigo" varchar(12) NOT NULL,
-  "carfam_cedula" varchar(15) UNIQUE,
-  "carfam_nombre1" varchar(40) NOT NULL,
-  "carfam_nombre2" varchar(40),
-  "carfam_apellido_paterno" varchar(40) NOT NULL,
-  "carfam_apellido_materno" varchar(40),
-  "carfam_fecha_nacimiento" date NOT NULL,
-  "carfam_sexo" sexo NOT NULL,
-  "carfam_parentesco" parentesco NOT NULL,
-  "carfam_estado_civil" varchar(20),
-  "carfam_dependiente" boolean NOT NULL DEFAULT true,
-  "carfam_estado" estado_general NOT NULL DEFAULT 'ACT'
-);
-
-CREATE TABLE "asistencias" (
-  "asi_codigo" varchar(12) PRIMARY KEY NOT NULL,
-  "emp_codigo" varchar(12) NOT NULL,
-  "asi_fecha" date NOT NULL,
-  "asi_tipo" tipo_asistencia NOT NULL,
-  "asi_observacion" varchar(150)
-);
-
-CREATE TABLE "rubros_nomina" (
-  "rub_codigo" varchar(10) PRIMARY KEY NOT NULL,
-  "rub_nombre" varchar(80) NOT NULL,
-  "rub_tipo" tipo_rubro NOT NULL,
-  "rub_estado" estado_general NOT NULL DEFAULT 'ACT'
-);
-
-CREATE TABLE "rol_pagos" (
-  "rol_codigo" varchar(12) PRIMARY KEY NOT NULL,
-  "emp_codigo" varchar(12) NOT NULL,
-  "rol_anio" int NOT NULL,
-  "rol_mes" int NOT NULL,
-  "rol_fecha_pago" date,
-  "rol_total_ingresos" decimal(10,2) NOT NULL,
-  "rol_total_descuentos" decimal(10,2) NOT NULL,
-  "rol_neto" decimal(10,2) NOT NULL,
-  "rol_estado" estado_documento NOT NULL DEFAULT 'ABI'
-);
-
-CREATE TABLE "detalle_rol_pagos" (
-  "detrol_codigo" varchar(12) PRIMARY KEY NOT NULL,
-  "rol_codigo" varchar(12) NOT NULL,
-  "rub_codigo" varchar(10) NOT NULL,
-  "detrol_cantidad" decimal(8,2) NOT NULL DEFAULT 1,
-  "detrol_valor" decimal(10,2) NOT NULL,
-  "detrol_estado" estado_documento NOT NULL DEFAULT 'ABI'
-);
-
-CREATE TABLE "categorias_producto" (
-  "cat_codigo" varchar(10) PRIMARY KEY NOT NULL,
-  "cat_nombre" varchar(60) NOT NULL,
-  "cat_estado" estado_general NOT NULL DEFAULT 'ACT'
-);
-
-CREATE TABLE "unidades_medida" (
-  "uni_codigo" varchar(10) PRIMARY KEY NOT NULL,
-  "uni_nombre" varchar(40) NOT NULL
-);
-
-CREATE TABLE "productos" (
-  "prod_codigo" varchar(12) PRIMARY KEY NOT NULL,
-  "cat_codigo" varchar(10) NOT NULL,
-  "prod_codigo_barras" varchar(30) UNIQUE,
-  "prod_nombre" varchar(100) NOT NULL,
-  "uni_codigo_compra" varchar(10) NOT NULL,
-  "uni_codigo_venta" varchar(10) NOT NULL,
-  "prod_factor_conversion" decimal(10,4) NOT NULL DEFAULT 1,
-  "prod_costo" decimal(10,2) NOT NULL,
-  "prod_precio" decimal(10,2) NOT NULL,
-  "prod_porcentaje_iva" decimal(5,2) NOT NULL DEFAULT 15,
-  "prod_aplica_ice" boolean NOT NULL DEFAULT false,
-  "prod_estado" estado_general NOT NULL DEFAULT 'ACT'
-);
-
-CREATE TABLE "producto_percha" (
-  "prod_codigo" varchar(12) NOT NULL,
-  "per_codigo" varchar(12) NOT NULL,
-  "pp_stock" decimal(12,2) NOT NULL DEFAULT 0,
-  "pp_stock_minimo" decimal(12,2) NOT NULL DEFAULT 0,
-  PRIMARY KEY ("prod_codigo", "per_codigo")
-);
-
-CREATE TABLE "movimientos_inventario" (
-  "mov_codigo" varchar(15) PRIMARY KEY NOT NULL,
-  "prod_codigo" varchar(12) NOT NULL,
-  "per_codigo" varchar(12) NOT NULL,
-  "mov_fecha" timestamp NOT NULL,
-  "mov_tipo" tipo_movimiento_inv NOT NULL,
-  "mov_origen_tipo" origen_movimiento NOT NULL,
-  "mov_origen_codigo" varchar(15) NOT NULL,
-  "mov_cantidad" decimal(12,2) NOT NULL,
-  "mov_costo_unitario" decimal(10,2) NOT NULL,
-  "mov_saldo_anterior" decimal(12,2) NOT NULL,
-  "mov_saldo_actual" decimal(12,2) NOT NULL
-);
-
-CREATE TABLE "proveedores" (
-  "prov_codigo" varchar(10) PRIMARY KEY NOT NULL,
-  "ciu_codigo" varchar(10) NOT NULL,
-  "prov_razon_social" varchar(100) NOT NULL,
-  "prov_ruc" varchar(13) UNIQUE NOT NULL,
-  "prov_direccion" varchar(150),
-  "prov_telefono_convencional" varchar(15),
-  "prov_celular" varchar(15),
-  "prov_email" varchar(80),
-  "prov_tipo" tipo_persona NOT NULL,
-  "prov_estado" estado_general NOT NULL DEFAULT 'ACT'
-);
-
-CREATE TABLE "producto_proveedor" (
-  "prod_codigo" varchar(12) NOT NULL,
-  "prov_codigo" varchar(10) NOT NULL,
-  "pp_costo_referencial" decimal(10,2) NOT NULL,
-  "pp_tiempo_entrega_dias" int,
-  "pp_calidad_score" int,
-  "pp_cumplimiento_score" int,
-  "pp_entrega_oficina" boolean NOT NULL DEFAULT true,
-  "pp_estado" estado_general NOT NULL DEFAULT 'ACT',
-  PRIMARY KEY ("prod_codigo", "prov_codigo")
-);
-
-CREATE TABLE "ordenes_compra" (
-  "oc_codigo" varchar(12) PRIMARY KEY NOT NULL,
-  "oc_numero" varchar(20) UNIQUE NOT NULL,
-  "emp_codigo_solicita" varchar(12) NOT NULL,
-  "emp_codigo_aprueba" varchar(12),
-  "prov_codigo" varchar(10) NOT NULL,
-  "dep_codigo" varchar(12) NOT NULL,
-  "oc_fecha" timestamp NOT NULL,
-  "oc_fecha_entrega_estimada" date,
-  "oc_subtotal" decimal(12,2) NOT NULL,
-  "oc_descuento" decimal(12,2) NOT NULL DEFAULT 0,
-  "oc_iva" decimal(12,2) NOT NULL,
-  "oc_ice" decimal(12,2) NOT NULL DEFAULT 0,
-  "oc_total" decimal(12,2) NOT NULL,
-  "oc_estado" estado_documento NOT NULL DEFAULT 'ABI'
-);
-
-CREATE TABLE "detalle_orden_compra" (
-  "dtoc_codigo" varchar(12) PRIMARY KEY NOT NULL,
-  "oc_codigo" varchar(12) NOT NULL,
-  "prod_codigo" varchar(12) NOT NULL,
-  "uni_codigo" varchar(10) NOT NULL,
-  "dtoc_cantidad" decimal(10,2) NOT NULL,
-  "dtoc_precio_unitario" decimal(10,2) NOT NULL,
-  "dtoc_estado" estado_documento NOT NULL DEFAULT 'ABI'
-);
-
-CREATE TABLE "recepciones" (
-  "rec_codigo" varchar(12) PRIMARY KEY NOT NULL,
-  "oc_codigo" varchar(12) NOT NULL,
-  "bod_codigo" varchar(10) NOT NULL,
-  "emp_codigo" varchar(12) NOT NULL,
-  "rec_fecha" timestamp NOT NULL,
-  "rec_estado" estado_recepcion NOT NULL DEFAULT 'PEN'
-);
-
-CREATE TABLE "detalle_recepcion" (
-  "detrec_codigo" varchar(12) PRIMARY KEY NOT NULL,
-  "rec_codigo" varchar(12) NOT NULL,
-  "prod_codigo" varchar(12) NOT NULL,
-  "per_codigo" varchar(12) NOT NULL,
-  "detrec_cantidad_recibida" decimal(10,2) NOT NULL,
-  "detrec_diferencia" decimal(10,2) NOT NULL DEFAULT 0,
-  "detrec_motivo_diferencia" varchar(150),
-  "detrec_estado" estado_recepcion NOT NULL DEFAULT 'PEN'
-);
-
-CREATE TABLE "ajustes_inventario" (
-  "aju_codigo" varchar(12) PRIMARY KEY NOT NULL,
-  "aju_numero" varchar(20) UNIQUE NOT NULL,
-  "bod_codigo" varchar(10) NOT NULL,
-  "emp_codigo_solicita" varchar(12) NOT NULL,
-  "emp_codigo_autoriza" varchar(12),
-  "aju_fecha" timestamp NOT NULL,
-  "aju_motivo" varchar(150) NOT NULL,
-  "aju_total" decimal(12,2) NOT NULL DEFAULT 0,
-  "aju_estado" estado_documento NOT NULL DEFAULT 'ABI'
-);
-
-CREATE TABLE "detalle_ajuste" (
-  "detaj_codigo" varchar(12) PRIMARY KEY NOT NULL,
-  "aju_codigo" varchar(12) NOT NULL,
-  "prod_codigo" varchar(12) NOT NULL,
-  "per_codigo" varchar(12) NOT NULL,
-  "detaj_tipo" tipo_ajuste NOT NULL,
-  "detaj_cantidad" decimal(10,2) NOT NULL,
-  "detaj_nueva_cantidad" decimal(10,2) NOT NULL,
-  "detaj_costo_unitario" decimal(10,2) NOT NULL,
-  "detaj_subtotal" decimal(12,2) NOT NULL,
-  "detaj_estado" estado_documento NOT NULL DEFAULT 'ABI'
-);
-
-CREATE TABLE "cuentas_por_pagar" (
-  "cxp_codigo" varchar(12) PRIMARY KEY NOT NULL,
-  "oc_codigo" varchar(12) NOT NULL,
-  "prov_codigo" varchar(10) NOT NULL,
-  "cxp_numero_factura_prov" varchar(25) NOT NULL,
-  "cxp_fecha_emision" date NOT NULL,
-  "cxp_fecha_vencimiento" date NOT NULL,
-  "cxp_valor_total" decimal(12,2) NOT NULL,
-  "cxp_retencion_iva" decimal(12,2) NOT NULL DEFAULT 0,
-  "cxp_retencion_renta" decimal(12,2) NOT NULL DEFAULT 0,
-  "cxp_saldo" decimal(12,2) NOT NULL,
-  "cxp_estado" estado_cuenta_corriente NOT NULL DEFAULT 'PEN'
-);
-
-CREATE TABLE "pagos_cxp" (
-  "pagcxp_codigo" varchar(12) PRIMARY KEY NOT NULL,
-  "cxp_codigo" varchar(12) NOT NULL,
-  "fp_codigo" varchar(10) NOT NULL,
-  "pagcxp_fecha" date NOT NULL,
-  "pagcxp_monto" decimal(12,2) NOT NULL,
-  "pagcxp_referencia" varchar(50)
-);
-
-CREATE TABLE "clientes" (
-  "cli_codigo" varchar(12) PRIMARY KEY NOT NULL,
-  "ciu_codigo" varchar(10) NOT NULL,
-  "cli_identificacion" varchar(15) UNIQUE NOT NULL,
-  "cli_tipo" tipo_persona NOT NULL,
-  "cli_razon_social" varchar(120),
-  "cli_nombre1" varchar(40),
-  "cli_nombre2" varchar(40),
-  "cli_apellido_paterno" varchar(40),
-  "cli_apellido_materno" varchar(40),
-  "cli_direccion" varchar(150),
-  "cli_telefono_convencional" varchar(15),
-  "cli_celular" varchar(15),
-  "cli_email" varchar(80),
-  "cli_porcentaje_descuento" decimal(5,2) NOT NULL DEFAULT 0,
-  "cli_cupo_credito" decimal(12,2) NOT NULL DEFAULT 0,
-  "cli_estado" estado_general NOT NULL DEFAULT 'ACT'
-);
-
-CREATE TABLE "formas_pago" (
-  "fp_codigo" varchar(10) PRIMARY KEY NOT NULL,
-  "fp_nombre" varchar(40) NOT NULL
-);
-
-CREATE TABLE "facturas" (
-  "fac_codigo" varchar(15) PRIMARY KEY NOT NULL,
-  "fac_numero" varchar(20) UNIQUE NOT NULL,
-  "fac_clave_acceso" varchar(49) UNIQUE,
-  "cli_codigo" varchar(12) NOT NULL,
-  "emp_codigo_vendedor" varchar(12) NOT NULL,
-  "emp_codigo_aprueba" varchar(12),
-  "fp_codigo" varchar(10) NOT NULL,
-  "fac_cuotas" int NOT NULL DEFAULT 1,
-  "fac_fecha" timestamp NOT NULL,
-  "fac_descripcion" varchar(150),
-  "fac_subtotal" decimal(12,2) NOT NULL,
-  "fac_descuento" decimal(12,2) NOT NULL DEFAULT 0,
-  "fac_iva" decimal(12,2) NOT NULL,
-  "fac_ice" decimal(12,2) NOT NULL DEFAULT 0,
-  "fac_total" decimal(12,2) NOT NULL,
-  "fac_estado" estado_documento NOT NULL DEFAULT 'ABI'
-);
-
-CREATE TABLE "detalle_factura" (
-  "detfac_codigo" varchar(12) PRIMARY KEY NOT NULL,
-  "fac_codigo" varchar(15) NOT NULL,
-  "prod_codigo" varchar(12) NOT NULL,
-  "detfac_cantidad" decimal(10,2) NOT NULL,
-  "detfac_precio_unitario" decimal(10,2) NOT NULL,
-  "detfac_descuento" decimal(10,2) NOT NULL DEFAULT 0,
-  "detfac_iva" decimal(10,2) NOT NULL DEFAULT 0,
-  "detfac_ice" decimal(10,2) NOT NULL DEFAULT 0,
-  "detfac_estado" estado_documento NOT NULL DEFAULT 'ABI'
-);
-
-CREATE TABLE "cuentas_por_cobrar" (
-  "cxc_codigo" varchar(12) PRIMARY KEY NOT NULL,
-  "fac_codigo" varchar(15) NOT NULL,
-  "cxc_numero_cuota" int NOT NULL,
-  "cxc_fecha_vencimiento" date NOT NULL,
-  "cxc_valor_cuota" decimal(12,2) NOT NULL,
-  "cxc_retencion_iva" decimal(12,2) NOT NULL DEFAULT 0,
-  "cxc_retencion_renta" decimal(12,2) NOT NULL DEFAULT 0,
-  "cxc_saldo" decimal(12,2) NOT NULL,
-  "cxc_estado" estado_cuenta_corriente NOT NULL DEFAULT 'PEN'
-);
-
-CREATE TABLE "pagos_cxc" (
-  "pagcxc_codigo" varchar(12) PRIMARY KEY NOT NULL,
-  "cxc_codigo" varchar(12) NOT NULL,
-  "fp_codigo" varchar(10) NOT NULL,
-  "pagcxc_fecha" date NOT NULL,
-  "pagcxc_monto" decimal(12,2) NOT NULL,
-  "pagcxc_referencia" varchar(50)
-);
-
-CREATE TABLE "entregas" (
-  "ent_codigo" varchar(12) PRIMARY KEY NOT NULL,
-  "ent_numero" varchar(20) UNIQUE NOT NULL,
-  "fac_codigo" varchar(15) NOT NULL,
-  "bod_codigo" varchar(10) NOT NULL,
-  "emp_codigo" varchar(12) NOT NULL,
-  "ent_fecha" timestamp NOT NULL,
-  "ent_motivo" varchar(100) NOT NULL,
-  "ent_destino" varchar(150) NOT NULL,
-  "ent_estado" estado_entrega NOT NULL DEFAULT 'PEN'
-);
-
-CREATE TABLE "detalle_entrega" (
-  "deten_codigo" varchar(12) PRIMARY KEY NOT NULL,
-  "ent_codigo" varchar(12) NOT NULL,
-  "prod_codigo" varchar(12) NOT NULL,
-  "per_codigo" varchar(12) NOT NULL,
-  "deten_cantidad_entregada" decimal(10,2) NOT NULL,
-  "deten_diferencia" decimal(10,2) NOT NULL DEFAULT 0,
-  "deten_motivo_diferencia" varchar(150),
-  "deten_estado" estado_entrega NOT NULL DEFAULT 'PEN'
-);
-
-CREATE TABLE "devoluciones" (
-  "dev_codigo" varchar(12) PRIMARY KEY NOT NULL,
-  "dev_tipo" tipo_devolucion NOT NULL,
-  "fac_codigo" varchar(15),
-  "oc_codigo" varchar(12),
-  "bod_codigo" varchar(10) NOT NULL,
-  "emp_codigo" varchar(12) NOT NULL,
-  "dev_fecha" timestamp NOT NULL,
-  "dev_motivo" varchar(150) NOT NULL,
-  "dev_estado" estado_documento NOT NULL DEFAULT 'ABI'
-);
-
-CREATE TABLE "detalle_devolucion" (
-  "detdev_codigo" varchar(12) PRIMARY KEY NOT NULL,
-  "dev_codigo" varchar(12) NOT NULL,
-  "prod_codigo" varchar(12) NOT NULL,
-  "per_codigo" varchar(12) NOT NULL,
-  "detdev_cantidad" decimal(10,2) NOT NULL,
-  "detdev_precio_unitario" decimal(10,2) NOT NULL,
-  "detdev_estado" estado_documento NOT NULL DEFAULT 'ABI'
-);
-
-CREATE TABLE "cuentas_contables" (
-  "cuen_codigo" varchar(20) PRIMARY KEY NOT NULL,
-  "cuen_codigo_padre" varchar(20),
-  "cuen_tipo" tipo_cuenta_contable NOT NULL,
-  "cuen_nombre" varchar(100) NOT NULL,
-  "cuen_naturaleza" naturaleza_cuenta NOT NULL,
-  "cuen_estado" estado_general NOT NULL DEFAULT 'ACT'
-);
-
-CREATE TABLE "periodos_contables" (
-  "percon_codigo" varchar(10) PRIMARY KEY NOT NULL,
-  "percon_anio" int NOT NULL,
-  "percon_mes" int NOT NULL,
-  "percon_estado" estado_periodo NOT NULL DEFAULT 'ABI'
-);
-
-CREATE TABLE "asientos_contables" (
-  "asi_codigo" varchar(12) PRIMARY KEY NOT NULL,
-  "percon_codigo" varchar(10) NOT NULL,
-  "emp_codigo" varchar(12) NOT NULL,
-  "asi_origen_tipo" origen_asiento NOT NULL,
-  "asi_origen_codigo" varchar(15),
-  "asi_fecha" timestamp NOT NULL,
-  "asi_descripcion" varchar(150) NOT NULL,
-  "asi_total_debe" decimal(12,2) NOT NULL,
-  "asi_total_haber" decimal(12,2) NOT NULL,
-  "asi_estado" estado_asiento NOT NULL DEFAULT 'ABI'
-);
-
-CREATE TABLE "detalle_asiento_contable" (
-  "detasi_codigo" varchar(12) PRIMARY KEY NOT NULL,
-  "asi_codigo" varchar(12) NOT NULL,
-  "cuen_codigo" varchar(20) NOT NULL,
-  "cc_codigo" varchar(12),
-  "detasi_debe" decimal(12,2) NOT NULL DEFAULT 0,
-  "detasi_haber" decimal(12,2) NOT NULL DEFAULT 0,
-  "detasi_estado" estado_asiento NOT NULL DEFAULT 'ABI'
-);
-
-CREATE TABLE "cuentas_bancarias_empresa" (
-  "cbe_codigo" varchar(12) PRIMARY KEY NOT NULL,
-  "cuen_codigo" varchar(20) NOT NULL,
-  "cbe_banco" varchar(60) NOT NULL,
-  "cbe_numero_cuenta" varchar(30) UNIQUE NOT NULL,
-  "cbe_estado" estado_general NOT NULL DEFAULT 'ACT'
-);
-
-CREATE TABLE "conciliaciones_bancarias" (
-  "conb_codigo" varchar(12) PRIMARY KEY NOT NULL,
-  "cbe_codigo" varchar(12) NOT NULL,
-  "percon_codigo" varchar(10) NOT NULL,
-  "conb_fecha" date NOT NULL,
-  "conb_saldo_libros" decimal(12,2) NOT NULL,
-  "conb_saldo_banco" decimal(12,2) NOT NULL,
-  "conb_diferencia" decimal(12,2) NOT NULL,
-  "conb_estado" estado_documento NOT NULL DEFAULT 'ABI'
-);
-
-CREATE UNIQUE INDEX ON "perchas" ("bod_codigo", "per_letra", "per_nivel");
-
-CREATE UNIQUE INDEX ON "asistencias" ("emp_codigo", "asi_fecha");
-
-CREATE UNIQUE INDEX ON "rol_pagos" ("emp_codigo", "rol_anio", "rol_mes");
-
-CREATE UNIQUE INDEX ON "periodos_contables" ("percon_anio", "percon_mes");
-
-COMMENT ON COLUMN "departamentos"."emp_codigo_jefe" IS 'Agregar FK vía ALTER TABLE por referencia circular con empleados';
-
-COMMENT ON COLUMN "producto_proveedor"."pp_calidad_score" IS 'Escala 1-5';
-
-COMMENT ON COLUMN "producto_proveedor"."pp_cumplimiento_score" IS 'Escala 1-5';
-
-COMMENT ON COLUMN "facturas"."fac_numero" IS 'Formato SRI: 001-002-000000007';
-
-COMMENT ON COLUMN "facturas"."fac_cuotas" IS 'Máximo 12 cuotas según regla de negocio';
-
-COMMENT ON COLUMN "devoluciones"."fac_codigo" IS 'Exclusivo con oc_codigo según dev_tipo';
-
-COMMENT ON COLUMN "detalle_asiento_contable"."cuen_codigo" IS 'Solo cuentas con cuen_tipo = DET';
-
-ALTER TABLE "provincias" ADD FOREIGN KEY ("reg_codigo") REFERENCES "regiones" ("reg_codigo") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "ciudades" ADD FOREIGN KEY ("prov_geo_codigo") REFERENCES "provincias" ("prov_geo_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+--
+-- Name: proxrec; Type: TABLE; Schema: public; Owner: -
+--
 
-ALTER TABLE "departamentos" ADD FOREIGN KEY ("emp_codigo_jefe") REFERENCES "empleados" ("emp_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+CREATE TABLE public.proxrec (
+    id_recibo character varying(10) NOT NULL,
+    id_producto character varying(10) NOT NULL,
+    pxr_cantidad integer NOT NULL,
+    pxr_qty_recibida integer NOT NULL,
+    estado_pxr character varying(3) DEFAULT 'ACT'::character varying NOT NULL,
+    CONSTRAINT proxrec_pxr_qty_recibida_check CHECK ((pxr_qty_recibida >= 0))
+);
 
-ALTER TABLE "centros_costo" ADD FOREIGN KEY ("dep_codigo") REFERENCES "departamentos" ("dep_codigo") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "bodegas" ADD FOREIGN KEY ("ciu_codigo") REFERENCES "ciudades" ("ciu_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+--
+-- Name: recepciones; Type: TABLE; Schema: public; Owner: -
+--
 
-ALTER TABLE "perchas" ADD FOREIGN KEY ("bod_codigo") REFERENCES "bodegas" ("bod_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+CREATE TABLE public.recepciones (
+    id_recibo character varying(10) NOT NULL,
+    id_compra character varying(10) NOT NULL,
+    id_usuario character varying(20) NOT NULL,
+    rec_descripcion character varying(60),
+    rec_fechahora timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    rec_num_produc integer DEFAULT 0 NOT NULL,
+    estado_rec character varying(3) DEFAULT 'ACT'::character varying NOT NULL
+);
 
-ALTER TABLE "empleados" ADD FOREIGN KEY ("dep_codigo") REFERENCES "departamentos" ("dep_codigo") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "empleados" ADD FOREIGN KEY ("cc_codigo") REFERENCES "centros_costo" ("cc_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+--
+-- Name: roles; Type: TABLE; Schema: public; Owner: -
+--
 
-ALTER TABLE "empleados" ADD FOREIGN KEY ("car_codigo") REFERENCES "cargos" ("car_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+CREATE TABLE public.roles (
+    id_rol character varying(10) NOT NULL,
+    rol_descripcion character varying(60) NOT NULL,
+    estado_rol character varying(3) DEFAULT 'ACT'::character varying NOT NULL,
+    CONSTRAINT roles_estado_rol_check CHECK (((estado_rol)::text = ANY ((ARRAY['ACT'::character varying, 'INA'::character varying])::text[])))
+);
 
-ALTER TABLE "empleados" ADD FOREIGN KEY ("ciu_codigo") REFERENCES "ciudades" ("ciu_codigo") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "historial_cargos" ADD FOREIGN KEY ("emp_codigo") REFERENCES "empleados" ("emp_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+--
+-- Name: saldos_cuenta; Type: TABLE; Schema: public; Owner: -
+--
 
-ALTER TABLE "historial_cargos" ADD FOREIGN KEY ("car_codigo") REFERENCES "cargos" ("car_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+CREATE TABLE public.saldos_cuenta (
+    id_cuenta character varying(20) NOT NULL,
+    sal_anio smallint NOT NULL,
+    sal_mes smallint NOT NULL,
+    sal_debe numeric(15,5) DEFAULT 0 NOT NULL,
+    sal_haber numeric(15,5) DEFAULT 0 NOT NULL,
+    CONSTRAINT saldos_cuenta_sal_mes_check CHECK (((sal_mes >= 0) AND (sal_mes <= 13)))
+);
 
-ALTER TABLE "historial_cargos" ADD FOREIGN KEY ("dep_codigo") REFERENCES "departamentos" ("dep_codigo") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "capacitaciones_empleado" ADD FOREIGN KEY ("emp_codigo") REFERENCES "empleados" ("emp_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+--
+-- Name: tipo_cuenta; Type: TABLE; Schema: public; Owner: -
+--
 
-ALTER TABLE "cargas_familiares" ADD FOREIGN KEY ("emp_codigo") REFERENCES "empleados" ("emp_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+CREATE TABLE public.tipo_cuenta (
+    id_tipo_cta character varying(3) NOT NULL,
+    tip_descripcion character varying(20) NOT NULL
+);
 
-ALTER TABLE "asistencias" ADD FOREIGN KEY ("emp_codigo") REFERENCES "empleados" ("emp_codigo") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "rol_pagos" ADD FOREIGN KEY ("emp_codigo") REFERENCES "empleados" ("emp_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+--
+-- Name: unidades_medidas; Type: TABLE; Schema: public; Owner: -
+--
 
-ALTER TABLE "detalle_rol_pagos" ADD FOREIGN KEY ("rol_codigo") REFERENCES "rol_pagos" ("rol_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+CREATE TABLE public.unidades_medidas (
+    id_unidad_medida character varying(5) NOT NULL,
+    um_descripcion character varying(30) NOT NULL
+);
 
-ALTER TABLE "detalle_rol_pagos" ADD FOREIGN KEY ("rub_codigo") REFERENCES "rubros_nomina" ("rub_codigo") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "productos" ADD FOREIGN KEY ("cat_codigo") REFERENCES "categorias_producto" ("cat_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+--
+-- Name: usuarios; Type: TABLE; Schema: public; Owner: -
+--
 
-ALTER TABLE "productos" ADD FOREIGN KEY ("uni_codigo_compra") REFERENCES "unidades_medida" ("uni_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+CREATE TABLE public.usuarios (
+    id_usuario character varying(20) NOT NULL,
+    id_empleado character varying(10),
+    usr_password character varying(255) NOT NULL,
+    usr_perfil character varying(20) NOT NULL,
+    estado_usr character varying(3) DEFAULT 'ACT'::character varying NOT NULL,
+    CONSTRAINT usuarios_estado_usr_check CHECK (((estado_usr)::text = ANY ((ARRAY['ACT'::character varying, 'INA'::character varying])::text[])))
+);
 
-ALTER TABLE "productos" ADD FOREIGN KEY ("uni_codigo_venta") REFERENCES "unidades_medida" ("uni_codigo") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "producto_percha" ADD FOREIGN KEY ("prod_codigo") REFERENCES "productos" ("prod_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+--
+-- Name: ajustes ajustes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
 
-ALTER TABLE "producto_percha" ADD FOREIGN KEY ("per_codigo") REFERENCES "perchas" ("per_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE ONLY public.ajustes
+    ADD CONSTRAINT ajustes_pkey PRIMARY KEY (id_ajuste);
 
-ALTER TABLE "movimientos_inventario" ADD FOREIGN KEY ("prod_codigo") REFERENCES "productos" ("prod_codigo") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "movimientos_inventario" ADD FOREIGN KEY ("per_codigo") REFERENCES "perchas" ("per_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+--
+-- Name: asientos asientos_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
 
-ALTER TABLE "proveedores" ADD FOREIGN KEY ("ciu_codigo") REFERENCES "ciudades" ("ciu_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE ONLY public.asientos
+    ADD CONSTRAINT asientos_pkey PRIMARY KEY (id_asiento);
 
-ALTER TABLE "producto_proveedor" ADD FOREIGN KEY ("prod_codigo") REFERENCES "productos" ("prod_codigo") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "producto_proveedor" ADD FOREIGN KEY ("prov_codigo") REFERENCES "proveedores" ("prov_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+--
+-- Name: bonificaciones bonificaciones_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
 
-ALTER TABLE "ordenes_compra" ADD FOREIGN KEY ("emp_codigo_solicita") REFERENCES "empleados" ("emp_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE ONLY public.bonificaciones
+    ADD CONSTRAINT bonificaciones_pkey PRIMARY KEY (id_bonificacion);
 
-ALTER TABLE "ordenes_compra" ADD FOREIGN KEY ("emp_codigo_aprueba") REFERENCES "empleados" ("emp_codigo") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "ordenes_compra" ADD FOREIGN KEY ("prov_codigo") REFERENCES "proveedores" ("prov_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+--
+-- Name: bonxempxpag bonxempxpag_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
 
-ALTER TABLE "ordenes_compra" ADD FOREIGN KEY ("dep_codigo") REFERENCES "departamentos" ("dep_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE ONLY public.bonxempxpag
+    ADD CONSTRAINT bonxempxpag_pkey PRIMARY KEY (id_pago, id_empleado, id_bonificacion);
 
-ALTER TABLE "detalle_orden_compra" ADD FOREIGN KEY ("oc_codigo") REFERENCES "ordenes_compra" ("oc_codigo") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "detalle_orden_compra" ADD FOREIGN KEY ("prod_codigo") REFERENCES "productos" ("prod_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+--
+-- Name: cargas cargas_car_cedula_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
 
-ALTER TABLE "detalle_orden_compra" ADD FOREIGN KEY ("uni_codigo") REFERENCES "unidades_medida" ("uni_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE ONLY public.cargas
+    ADD CONSTRAINT cargas_car_cedula_key UNIQUE (car_cedula);
 
-ALTER TABLE "recepciones" ADD FOREIGN KEY ("oc_codigo") REFERENCES "ordenes_compra" ("oc_codigo") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "recepciones" ADD FOREIGN KEY ("bod_codigo") REFERENCES "bodegas" ("bod_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+--
+-- Name: cargas cargas_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
 
-ALTER TABLE "recepciones" ADD FOREIGN KEY ("emp_codigo") REFERENCES "empleados" ("emp_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE ONLY public.cargas
+    ADD CONSTRAINT cargas_pkey PRIMARY KEY (id_carga);
 
-ALTER TABLE "detalle_recepcion" ADD FOREIGN KEY ("rec_codigo") REFERENCES "recepciones" ("rec_codigo") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "detalle_recepcion" ADD FOREIGN KEY ("prod_codigo") REFERENCES "productos" ("prod_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+--
+-- Name: ciudades ciudades_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
 
-ALTER TABLE "detalle_recepcion" ADD FOREIGN KEY ("per_codigo") REFERENCES "perchas" ("per_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE ONLY public.ciudades
+    ADD CONSTRAINT ciudades_pkey PRIMARY KEY (id_ciudad);
 
-ALTER TABLE "ajustes_inventario" ADD FOREIGN KEY ("bod_codigo") REFERENCES "bodegas" ("bod_codigo") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "ajustes_inventario" ADD FOREIGN KEY ("emp_codigo_solicita") REFERENCES "empleados" ("emp_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+--
+-- Name: clientes clientes_cli_ruc_ced_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
 
-ALTER TABLE "ajustes_inventario" ADD FOREIGN KEY ("emp_codigo_autoriza") REFERENCES "empleados" ("emp_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE ONLY public.clientes
+    ADD CONSTRAINT clientes_cli_ruc_ced_key UNIQUE (cli_ruc_ced);
 
-ALTER TABLE "detalle_ajuste" ADD FOREIGN KEY ("aju_codigo") REFERENCES "ajustes_inventario" ("aju_codigo") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "detalle_ajuste" ADD FOREIGN KEY ("prod_codigo") REFERENCES "productos" ("prod_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+--
+-- Name: clientes clientes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
 
-ALTER TABLE "detalle_ajuste" ADD FOREIGN KEY ("per_codigo") REFERENCES "perchas" ("per_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE ONLY public.clientes
+    ADD CONSTRAINT clientes_pkey PRIMARY KEY (id_cliente);
 
-ALTER TABLE "cuentas_por_pagar" ADD FOREIGN KEY ("oc_codigo") REFERENCES "ordenes_compra" ("oc_codigo") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "cuentas_por_pagar" ADD FOREIGN KEY ("prov_codigo") REFERENCES "proveedores" ("prov_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+--
+-- Name: compras compras_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
 
-ALTER TABLE "pagos_cxp" ADD FOREIGN KEY ("cxp_codigo") REFERENCES "cuentas_por_pagar" ("cxp_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE ONLY public.compras
+    ADD CONSTRAINT compras_pkey PRIMARY KEY (id_compra);
 
-ALTER TABLE "pagos_cxp" ADD FOREIGN KEY ("fp_codigo") REFERENCES "formas_pago" ("fp_codigo") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "clientes" ADD FOREIGN KEY ("ciu_codigo") REFERENCES "ciudades" ("ciu_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+--
+-- Name: ctaxasi ctaxasi_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
 
-ALTER TABLE "facturas" ADD FOREIGN KEY ("cli_codigo") REFERENCES "clientes" ("cli_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE ONLY public.ctaxasi
+    ADD CONSTRAINT ctaxasi_pkey PRIMARY KEY (id_asiento, cxa_linea);
 
-ALTER TABLE "facturas" ADD FOREIGN KEY ("emp_codigo_vendedor") REFERENCES "empleados" ("emp_codigo") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "facturas" ADD FOREIGN KEY ("emp_codigo_aprueba") REFERENCES "empleados" ("emp_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+--
+-- Name: cuentas cuentas_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
 
-ALTER TABLE "facturas" ADD FOREIGN KEY ("fp_codigo") REFERENCES "formas_pago" ("fp_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE ONLY public.cuentas
+    ADD CONSTRAINT cuentas_pkey PRIMARY KEY (id_cuenta);
 
-ALTER TABLE "detalle_factura" ADD FOREIGN KEY ("fac_codigo") REFERENCES "facturas" ("fac_codigo") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "detalle_factura" ADD FOREIGN KEY ("prod_codigo") REFERENCES "productos" ("prod_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+--
+-- Name: departamentos departamentos_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
 
-ALTER TABLE "cuentas_por_cobrar" ADD FOREIGN KEY ("fac_codigo") REFERENCES "facturas" ("fac_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE ONLY public.departamentos
+    ADD CONSTRAINT departamentos_pkey PRIMARY KEY (id_departamento);
 
-ALTER TABLE "pagos_cxc" ADD FOREIGN KEY ("cxc_codigo") REFERENCES "cuentas_por_cobrar" ("cxc_codigo") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "pagos_cxc" ADD FOREIGN KEY ("fp_codigo") REFERENCES "formas_pago" ("fp_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+--
+-- Name: descuentos descuentos_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
 
-ALTER TABLE "entregas" ADD FOREIGN KEY ("fac_codigo") REFERENCES "facturas" ("fac_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE ONLY public.descuentos
+    ADD CONSTRAINT descuentos_pkey PRIMARY KEY (id_descuento);
 
-ALTER TABLE "entregas" ADD FOREIGN KEY ("bod_codigo") REFERENCES "bodegas" ("bod_codigo") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "entregas" ADD FOREIGN KEY ("emp_codigo") REFERENCES "empleados" ("emp_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+--
+-- Name: desxempxpag desxempxpag_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
 
-ALTER TABLE "detalle_entrega" ADD FOREIGN KEY ("ent_codigo") REFERENCES "entregas" ("ent_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE ONLY public.desxempxpag
+    ADD CONSTRAINT desxempxpag_pkey PRIMARY KEY (id_pago, id_empleado, id_descuento);
 
-ALTER TABLE "detalle_entrega" ADD FOREIGN KEY ("prod_codigo") REFERENCES "productos" ("prod_codigo") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "detalle_entrega" ADD FOREIGN KEY ("per_codigo") REFERENCES "perchas" ("per_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+--
+-- Name: empleados empleados_emp_cedula_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
 
-ALTER TABLE "devoluciones" ADD FOREIGN KEY ("fac_codigo") REFERENCES "facturas" ("fac_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE ONLY public.empleados
+    ADD CONSTRAINT empleados_emp_cedula_key UNIQUE (emp_cedula);
 
-ALTER TABLE "devoluciones" ADD FOREIGN KEY ("oc_codigo") REFERENCES "ordenes_compra" ("oc_codigo") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "devoluciones" ADD FOREIGN KEY ("bod_codigo") REFERENCES "bodegas" ("bod_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+--
+-- Name: empleados empleados_emp_mail_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
 
-ALTER TABLE "devoluciones" ADD FOREIGN KEY ("emp_codigo") REFERENCES "empleados" ("emp_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE ONLY public.empleados
+    ADD CONSTRAINT empleados_emp_mail_key UNIQUE (emp_mail);
 
-ALTER TABLE "detalle_devolucion" ADD FOREIGN KEY ("dev_codigo") REFERENCES "devoluciones" ("dev_codigo") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "detalle_devolucion" ADD FOREIGN KEY ("prod_codigo") REFERENCES "productos" ("prod_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+--
+-- Name: empleados empleados_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
 
-ALTER TABLE "detalle_devolucion" ADD FOREIGN KEY ("per_codigo") REFERENCES "perchas" ("per_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE ONLY public.empleados
+    ADD CONSTRAINT empleados_pkey PRIMARY KEY (id_empleado);
 
-ALTER TABLE "cuentas_contables" ADD FOREIGN KEY ("cuen_codigo_padre") REFERENCES "cuentas_contables" ("cuen_codigo") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "asientos_contables" ADD FOREIGN KEY ("percon_codigo") REFERENCES "periodos_contables" ("percon_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+--
+-- Name: entregas entregas_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
 
-ALTER TABLE "asientos_contables" ADD FOREIGN KEY ("emp_codigo") REFERENCES "empleados" ("emp_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE ONLY public.entregas
+    ADD CONSTRAINT entregas_pkey PRIMARY KEY (id_entrega);
 
-ALTER TABLE "detalle_asiento_contable" ADD FOREIGN KEY ("asi_codigo") REFERENCES "asientos_contables" ("asi_codigo") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "detalle_asiento_contable" ADD FOREIGN KEY ("cuen_codigo") REFERENCES "cuentas_contables" ("cuen_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+--
+-- Name: facturas facturas_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
 
-ALTER TABLE "detalle_asiento_contable" ADD FOREIGN KEY ("cc_codigo") REFERENCES "centros_costo" ("cc_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE ONLY public.facturas
+    ADD CONSTRAINT facturas_pkey PRIMARY KEY (id_factura);
 
-ALTER TABLE "cuentas_bancarias_empresa" ADD FOREIGN KEY ("cuen_codigo") REFERENCES "cuentas_contables" ("cuen_codigo") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "conciliaciones_bancarias" ADD FOREIGN KEY ("cbe_codigo") REFERENCES "cuentas_bancarias_empresa" ("cbe_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+--
+-- Name: logs logs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
 
-ALTER TABLE "conciliaciones_bancarias" ADD FOREIGN KEY ("percon_codigo") REFERENCES "periodos_contables" ("percon_codigo") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE ONLY public.logs
+    ADD CONSTRAINT logs_pkey PRIMARY KEY (id_log);
 
-CREATE TABLE logs (
-  id_log      varchar(10) PRIMARY KEY,
-  log_fecha   timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  log_usuario varchar(50),
-  log_accion  varchar(30) NOT NULL,
-  log_tabla   varchar(40),
-  log_detalle varchar(255)
-);
+
+--
+-- Name: pagos pagos_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pagos
+    ADD CONSTRAINT pagos_pkey PRIMARY KEY (id_pago);
+
+
+--
+-- Name: pagxemp pagxemp_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pagxemp
+    ADD CONSTRAINT pagxemp_pkey PRIMARY KEY (id_pago, id_empleado);
+
+
+--
+-- Name: productos productos_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.productos
+    ADD CONSTRAINT productos_pkey PRIMARY KEY (id_producto);
+
+
+--
+-- Name: proveedores proveedores_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.proveedores
+    ADD CONSTRAINT proveedores_pkey PRIMARY KEY (id_proveedor);
+
+
+--
+-- Name: proveedores proveedores_prv_ruc_ced_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.proveedores
+    ADD CONSTRAINT proveedores_prv_ruc_ced_key UNIQUE (prv_ruc_ced);
+
+
+--
+-- Name: proxaju proxaju_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.proxaju
+    ADD CONSTRAINT proxaju_pkey PRIMARY KEY (id_ajuste, id_producto);
+
+
+--
+-- Name: proxent proxent_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.proxent
+    ADD CONSTRAINT proxent_pkey PRIMARY KEY (id_entrega, id_producto);
+
+
+--
+-- Name: proxfac proxfac_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.proxfac
+    ADD CONSTRAINT proxfac_pkey PRIMARY KEY (id_factura, id_producto);
+
+
+--
+-- Name: proxoc proxoc_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.proxoc
+    ADD CONSTRAINT proxoc_pkey PRIMARY KEY (id_compra, id_producto);
+
+
+--
+-- Name: proxrec proxrec_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.proxrec
+    ADD CONSTRAINT proxrec_pkey PRIMARY KEY (id_recibo, id_producto);
+
+
+--
+-- Name: recepciones recepciones_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.recepciones
+    ADD CONSTRAINT recepciones_pkey PRIMARY KEY (id_recibo);
+
+
+--
+-- Name: roles roles_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.roles
+    ADD CONSTRAINT roles_pkey PRIMARY KEY (id_rol);
+
+
+--
+-- Name: saldos_cuenta saldos_cuenta_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.saldos_cuenta
+    ADD CONSTRAINT saldos_cuenta_pkey PRIMARY KEY (id_cuenta, sal_anio, sal_mes);
+
+
+--
+-- Name: tipo_cuenta tipo_cuenta_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tipo_cuenta
+    ADD CONSTRAINT tipo_cuenta_pkey PRIMARY KEY (id_tipo_cta);
+
+
+--
+-- Name: unidades_medidas unidades_medidas_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.unidades_medidas
+    ADD CONSTRAINT unidades_medidas_pkey PRIMARY KEY (id_unidad_medida);
+
+
+--
+-- Name: usuarios usuarios_id_empleado_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.usuarios
+    ADD CONSTRAINT usuarios_id_empleado_key UNIQUE (id_empleado);
+
+
+--
+-- Name: usuarios usuarios_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.usuarios
+    ADD CONSTRAINT usuarios_pkey PRIMARY KEY (id_usuario);
+
+
+--
+-- Name: ajustes ajustes_id_asiento_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ajustes
+    ADD CONSTRAINT ajustes_id_asiento_fkey FOREIGN KEY (id_asiento) REFERENCES public.asientos(id_asiento);
+
+
+--
+-- Name: ajustes ajustes_id_usuario_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ajustes
+    ADD CONSTRAINT ajustes_id_usuario_fkey FOREIGN KEY (id_usuario) REFERENCES public.usuarios(id_usuario);
+
+
+--
+-- Name: asientos asientos_id_usuario_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.asientos
+    ADD CONSTRAINT asientos_id_usuario_fkey FOREIGN KEY (id_usuario) REFERENCES public.usuarios(id_usuario);
+
+
+--
+-- Name: bonificaciones bonificaciones_id_cuenta_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bonificaciones
+    ADD CONSTRAINT bonificaciones_id_cuenta_fkey FOREIGN KEY (id_cuenta) REFERENCES public.cuentas(id_cuenta);
+
+
+--
+-- Name: bonxempxpag bonxempxpag_id_bonificacion_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bonxempxpag
+    ADD CONSTRAINT bonxempxpag_id_bonificacion_fkey FOREIGN KEY (id_bonificacion) REFERENCES public.bonificaciones(id_bonificacion);
+
+
+--
+-- Name: bonxempxpag bonxempxpag_id_pago_id_empleado_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bonxempxpag
+    ADD CONSTRAINT bonxempxpag_id_pago_id_empleado_fkey FOREIGN KEY (id_pago, id_empleado) REFERENCES public.pagxemp(id_pago, id_empleado);
+
+
+--
+-- Name: cargas cargas_id_empleado_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cargas
+    ADD CONSTRAINT cargas_id_empleado_fkey FOREIGN KEY (id_empleado) REFERENCES public.empleados(id_empleado) ON DELETE CASCADE;
+
+
+--
+-- Name: clientes clientes_id_ciudad_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.clientes
+    ADD CONSTRAINT clientes_id_ciudad_fkey FOREIGN KEY (id_ciudad) REFERENCES public.ciudades(id_ciudad);
+
+
+--
+-- Name: compras compras_id_asiento_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.compras
+    ADD CONSTRAINT compras_id_asiento_fkey FOREIGN KEY (id_asiento) REFERENCES public.asientos(id_asiento);
+
+
+--
+-- Name: compras compras_id_proveedor_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.compras
+    ADD CONSTRAINT compras_id_proveedor_fkey FOREIGN KEY (id_proveedor) REFERENCES public.proveedores(id_proveedor);
+
+
+--
+-- Name: ctaxasi ctaxasi_id_asiento_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ctaxasi
+    ADD CONSTRAINT ctaxasi_id_asiento_fkey FOREIGN KEY (id_asiento) REFERENCES public.asientos(id_asiento) ON DELETE CASCADE;
+
+
+--
+-- Name: ctaxasi ctaxasi_id_cuenta_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ctaxasi
+    ADD CONSTRAINT ctaxasi_id_cuenta_fkey FOREIGN KEY (id_cuenta) REFERENCES public.cuentas(id_cuenta);
+
+
+--
+-- Name: cuentas cuentas_cue_tipo_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cuentas
+    ADD CONSTRAINT cuentas_cue_tipo_fkey FOREIGN KEY (cue_tipo) REFERENCES public.tipo_cuenta(id_tipo_cta);
+
+
+--
+-- Name: cuentas cuentas_id_cuenta_padre_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cuentas
+    ADD CONSTRAINT cuentas_id_cuenta_padre_fkey FOREIGN KEY (id_cuenta_padre) REFERENCES public.cuentas(id_cuenta);
+
+
+--
+-- Name: descuentos descuentos_id_cuenta_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.descuentos
+    ADD CONSTRAINT descuentos_id_cuenta_fkey FOREIGN KEY (id_cuenta) REFERENCES public.cuentas(id_cuenta);
+
+
+--
+-- Name: desxempxpag desxempxpag_id_descuento_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.desxempxpag
+    ADD CONSTRAINT desxempxpag_id_descuento_fkey FOREIGN KEY (id_descuento) REFERENCES public.descuentos(id_descuento);
+
+
+--
+-- Name: desxempxpag desxempxpag_id_pago_id_empleado_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.desxempxpag
+    ADD CONSTRAINT desxempxpag_id_pago_id_empleado_fkey FOREIGN KEY (id_pago, id_empleado) REFERENCES public.pagxemp(id_pago, id_empleado);
+
+
+--
+-- Name: empleados empleados_id_departamento_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.empleados
+    ADD CONSTRAINT empleados_id_departamento_fkey FOREIGN KEY (id_departamento) REFERENCES public.departamentos(id_departamento);
+
+
+--
+-- Name: empleados empleados_id_rol_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.empleados
+    ADD CONSTRAINT empleados_id_rol_fkey FOREIGN KEY (id_rol) REFERENCES public.roles(id_rol);
+
+
+--
+-- Name: entregas entregas_id_factura_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.entregas
+    ADD CONSTRAINT entregas_id_factura_fkey FOREIGN KEY (id_factura) REFERENCES public.facturas(id_factura);
+
+
+--
+-- Name: entregas entregas_id_usuario_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.entregas
+    ADD CONSTRAINT entregas_id_usuario_fkey FOREIGN KEY (id_usuario) REFERENCES public.usuarios(id_usuario);
+
+
+--
+-- Name: facturas facturas_id_asiento_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.facturas
+    ADD CONSTRAINT facturas_id_asiento_fkey FOREIGN KEY (id_asiento) REFERENCES public.asientos(id_asiento);
+
+
+--
+-- Name: facturas facturas_id_cliente_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.facturas
+    ADD CONSTRAINT facturas_id_cliente_fkey FOREIGN KEY (id_cliente) REFERENCES public.clientes(id_cliente);
+
+
+--
+-- Name: pagos pagos_id_asiento_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pagos
+    ADD CONSTRAINT pagos_id_asiento_fkey FOREIGN KEY (id_asiento) REFERENCES public.asientos(id_asiento);
+
+
+--
+-- Name: pagxemp pagxemp_id_empleado_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pagxemp
+    ADD CONSTRAINT pagxemp_id_empleado_fkey FOREIGN KEY (id_empleado) REFERENCES public.empleados(id_empleado);
+
+
+--
+-- Name: pagxemp pagxemp_id_pago_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pagxemp
+    ADD CONSTRAINT pagxemp_id_pago_fkey FOREIGN KEY (id_pago) REFERENCES public.pagos(id_pago);
+
+
+--
+-- Name: productos productos_pro_um_compra_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.productos
+    ADD CONSTRAINT productos_pro_um_compra_fkey FOREIGN KEY (pro_um_compra) REFERENCES public.unidades_medidas(id_unidad_medida);
+
+
+--
+-- Name: productos productos_pro_um_venta_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.productos
+    ADD CONSTRAINT productos_pro_um_venta_fkey FOREIGN KEY (pro_um_venta) REFERENCES public.unidades_medidas(id_unidad_medida);
+
+
+--
+-- Name: proveedores proveedores_id_ciudad_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.proveedores
+    ADD CONSTRAINT proveedores_id_ciudad_fkey FOREIGN KEY (id_ciudad) REFERENCES public.ciudades(id_ciudad);
+
+
+--
+-- Name: proxaju proxaju_id_ajuste_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.proxaju
+    ADD CONSTRAINT proxaju_id_ajuste_fkey FOREIGN KEY (id_ajuste) REFERENCES public.ajustes(id_ajuste) ON DELETE CASCADE;
+
+
+--
+-- Name: proxaju proxaju_id_producto_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.proxaju
+    ADD CONSTRAINT proxaju_id_producto_fkey FOREIGN KEY (id_producto) REFERENCES public.productos(id_producto);
+
+
+--
+-- Name: proxent proxent_id_entrega_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.proxent
+    ADD CONSTRAINT proxent_id_entrega_fkey FOREIGN KEY (id_entrega) REFERENCES public.entregas(id_entrega) ON DELETE CASCADE;
+
+
+--
+-- Name: proxent proxent_id_producto_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.proxent
+    ADD CONSTRAINT proxent_id_producto_fkey FOREIGN KEY (id_producto) REFERENCES public.productos(id_producto);
+
+
+--
+-- Name: proxfac proxfac_id_factura_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.proxfac
+    ADD CONSTRAINT proxfac_id_factura_fkey FOREIGN KEY (id_factura) REFERENCES public.facturas(id_factura) ON DELETE CASCADE;
+
+
+--
+-- Name: proxfac proxfac_id_producto_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.proxfac
+    ADD CONSTRAINT proxfac_id_producto_fkey FOREIGN KEY (id_producto) REFERENCES public.productos(id_producto);
+
+
+--
+-- Name: proxoc proxoc_id_compra_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.proxoc
+    ADD CONSTRAINT proxoc_id_compra_fkey FOREIGN KEY (id_compra) REFERENCES public.compras(id_compra) ON DELETE CASCADE;
+
+
+--
+-- Name: proxoc proxoc_id_producto_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.proxoc
+    ADD CONSTRAINT proxoc_id_producto_fkey FOREIGN KEY (id_producto) REFERENCES public.productos(id_producto);
+
+
+--
+-- Name: proxrec proxrec_id_producto_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.proxrec
+    ADD CONSTRAINT proxrec_id_producto_fkey FOREIGN KEY (id_producto) REFERENCES public.productos(id_producto);
+
+
+--
+-- Name: proxrec proxrec_id_recibo_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.proxrec
+    ADD CONSTRAINT proxrec_id_recibo_fkey FOREIGN KEY (id_recibo) REFERENCES public.recepciones(id_recibo) ON DELETE CASCADE;
+
+
+--
+-- Name: recepciones recepciones_id_compra_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.recepciones
+    ADD CONSTRAINT recepciones_id_compra_fkey FOREIGN KEY (id_compra) REFERENCES public.compras(id_compra);
+
+
+--
+-- Name: recepciones recepciones_id_usuario_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.recepciones
+    ADD CONSTRAINT recepciones_id_usuario_fkey FOREIGN KEY (id_usuario) REFERENCES public.usuarios(id_usuario);
+
+
+--
+-- Name: saldos_cuenta saldos_cuenta_id_cuenta_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.saldos_cuenta
+    ADD CONSTRAINT saldos_cuenta_id_cuenta_fkey FOREIGN KEY (id_cuenta) REFERENCES public.cuentas(id_cuenta);
+
+
+--
+-- Name: usuarios usuarios_id_empleado_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.usuarios
+    ADD CONSTRAINT usuarios_id_empleado_fkey FOREIGN KEY (id_empleado) REFERENCES public.empleados(id_empleado);
+
+
+--
+-- PostgreSQL database dump complete
+--
+
+

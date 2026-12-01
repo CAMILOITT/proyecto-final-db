@@ -97,6 +97,7 @@ public class ListadoPanel extends JPanel {
 
     tabla = new JTable(modeloTabla);
     TablaUtils.estilizar(tabla, colEstado, true, columnasDerecha);
+    tabla.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
     TablaUtils.instalarPillEstado(tabla, colEstado);
 
     for (int i = 0; i < anchos.length && i < tabla.getColumnCount(); i++) {
@@ -164,6 +165,7 @@ public class ListadoPanel extends JPanel {
     centro.add(barra, BorderLayout.NORTH);
 
     scroll = TablaUtils.envolverTabla(tabla);
+    scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
     centro.add(scroll, BorderLayout.CENTER);
 
     add(centro, BorderLayout.CENTER);

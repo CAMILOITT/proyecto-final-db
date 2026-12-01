@@ -104,7 +104,8 @@ public class RolPagoFrame extends JPanel {
   }
 
   private JPanel crearBarraSuperior() {
-    JPanel barra = new JPanel(new BorderLayout(8, 0));
+    JPanel barra = new JPanel();
+    barra.setLayout(new javax.swing.BoxLayout(barra, javax.swing.BoxLayout.Y_AXIS));
     barra.setOpaque(false);
 
     JPanel izq = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
@@ -118,9 +119,9 @@ public class RolPagoFrame extends JPanel {
     btnBuscar.setFocusPainted(false);
     btnBuscar.accion(e -> buscar());
     izq.add(btnBuscar.build());
-    barra.add(izq, BorderLayout.WEST);
+    barra.add(izq);
 
-    JPanel der = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+    JPanel der = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
     der.setOpaque(false);
     AppButton btnNuevo = new AppButton("Nuevo", "mas");
     btnNuevo.setFont(FUENTE);
@@ -162,7 +163,7 @@ public class RolPagoFrame extends JPanel {
     btnAnular.accion(e -> anular());
     der.add(btnAnular.build());
 
-    barra.add(der, BorderLayout.EAST);
+    barra.add(der);
     return barra;
   }
 

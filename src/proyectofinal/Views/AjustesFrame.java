@@ -28,6 +28,7 @@ import proyectofinal.Controladores.AjustesController;
 import proyectofinal.Models.Ajuste;
 import proyectofinal.Models.DetalleAjuste;
 import proyectofinal.Utils.Palette;
+import proyectofinal.Utils.Validaciones;
 import proyectofinal.Widgets.AppButton;
 import proyectofinal.Widgets.AppComboBox;
 import proyectofinal.Widgets.AppTextField;
@@ -401,10 +402,27 @@ public class AjustesFrame extends JPanel {
       stock = Integer.parseInt(stockStr);
     } catch (Exception ignored) {
     }
-    int cant = 1;
+    String textoCantidad = txtCantidad.getText().trim();
+    String errorCantidad = Validaciones.requerido(textoCantidad, "Cantidad");
+    if (errorCantidad != null) {
+      JOptionPane.showMessageDialog(this, errorCantidad, "Aviso", JOptionPane.WARNING_MESSAGE);
+      txtCantidad.requestFocusInWindow();
+      return;
+    }
+    int cant;
     try {
-      cant = Integer.parseInt(txtCantidad.getText().trim());
-    } catch (Exception ignored) {
+      cant = Integer.parseInt(textoCantidad);
+    } catch (NumberFormatException e) {
+      JOptionPane.showMessageDialog(this, "El campo Cantidad debe ser un número entero.",
+          "Aviso", JOptionPane.WARNING_MESSAGE);
+      txtCantidad.requestFocusInWindow();
+      return;
+    }
+    if (cant <= 0) {
+      JOptionPane.showMessageDialog(this, "La cantidad debe ser mayor que cero.",
+          "Aviso", JOptionPane.WARNING_MESSAGE);
+      txtCantidad.requestFocusInWindow();
+      return;
     }
 
     BigDecimal costo = new BigDecimal(costoStr.replace(",", "."));
