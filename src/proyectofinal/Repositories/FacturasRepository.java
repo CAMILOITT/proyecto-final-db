@@ -14,15 +14,14 @@ import proyectofinal.config.Conexion;
 public class FacturasRepository {
 
   public String generarCodigo() throws SQLException {
-    String sql = "SELECT COALESCE(MAX(id_factura), 'FAC000000') FROM facturas";
+    String sql = "SELECT COALESCE(MAX(CAST(SUBSTRING(id_factura FROM 4) AS INTEGER)), 0) FROM facturas";
     try (Connection c = Conexion.get();
         PreparedStatement ps = c.prepareStatement(sql);
         ResultSet rs = ps.executeQuery()) {
-      String max = "FAC000000";
+      int n = 0;
       if (rs.next())
-        max = rs.getString(1);
-      int n = Integer.parseInt(max.substring(3)) + 1;
-      return String.format("FAC%06d", n);
+        n = rs.getInt(1);
+      return String.format("FAC%06d", n + 1);
     }
   }
 
@@ -116,11 +115,12 @@ public class FacturasRepository {
   }
 
   public void guardar(Factura f, List<DetalleFactura> detalles) throws SQLException {
+    boolean existe = existe(f.id());
     Connection c = Conexion.get();
     boolean prev = c.getAutoCommit();
     c.setAutoCommit(false);
     try {
-      if (existe(f.id())) {
+      if (existe) {
         String sql = "UPDATE facturas SET id_cliente = ?, fac_descripcion = ?, fac_fecha_hora = ?, fac_subtotal = ?, fac_iva = ?, estado_fac = ? WHERE id_factura = ?";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
           ps.setString(1, f.idCliente());
@@ -187,12 +187,12 @@ public class FacturasRepository {
   }
 
   public void aprobar(String id) throws SQLException {
+    List<Object[]> det = listarDetalleConProducto(id);
     Connection c = Conexion.get();
     boolean prev = c.getAutoCommit();
     c.setAutoCommit(false);
     try {
       // descontar stock
-      List<Object[]> det = listarDetalleConProducto(id);
       for (Object[] d : det) {
         String prod = (String) d[0];
         int cant = (Integer) d[6];
@@ -225,13 +225,14 @@ public class FacturasRepository {
         ps.setString(6, "ACT");
         ps.executeUpdate();
       }
-      String sqlPE = "INSERT INTO proxent (id_entrega, id_producto, pxe_cantidad, estado_pxe) VALUES (?,?,?,?)";
+      String sqlPE = "INSERT INTO proxent (id_entrega, id_producto, pxe_cantidad, pxe_qty_entregada, estado_pxe) VALUES (?,?,?,?,?)";
       try (PreparedStatement ps = c.prepareStatement(sqlPE)) {
         for (Object[] d : det) {
           ps.setString(1, idEntrega);
           ps.setString(2, (String) d[0]);
           ps.setInt(3, (Integer) d[6]);
-          ps.setString(4, "ACT");
+          ps.setInt(4, (Integer) d[6]);
+          ps.setString(5, "ACT");
           ps.addBatch();
         }
         ps.executeBatch();
@@ -254,33 +255,25 @@ public class FacturasRepository {
   }
 
   private String generarCodigoEntrega(Connection c) throws SQLException {
-    String sql = "SELECT COALESCE(MAX(id_entrega), 'ENT000000') FROM entregas";
+    String sql = "SELECT COALESCE(MAX(CAST(SUBSTRING(id_entrega FROM 4) AS INTEGER)), 0) FROM entregas";
     try (PreparedStatement ps = c.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
-      String max = "ENT000000";
+      int n = 0;
       if (rs.next())
-        max = rs.getString(1);
-      int n = Integer.parseInt(max.substring(3)) + 1;
-      return String.format("ENT%06d", n);
+        n = rs.getInt(1);
+      return String.format("ENT%06d", n + 1);
     }
   }
 
   public void anular(String id) throws SQLException {
+    Factura f = buscarPorId(id);
+    String estadoActual = (f == null) ? null : f.estado();
+    List<Object[]> det = "APR".equals(estadoActual) ? listarDetalleConProducto(id) : null;
     Connection c = Conexion.get();
     boolean prev = c.getAutoCommit();
     c.setAutoCommit(false);
     try {
-      // verificar si estaba aprobada
-      String estadoActual = null;
-      try (PreparedStatement ps = c.prepareStatement("SELECT estado_fac FROM facturas WHERE id_factura = ?")) {
-        ps.setString(1, id);
-        try (ResultSet rs = ps.executeQuery()) {
-          if (rs.next())
-            estadoActual = rs.getString(1);
-        }
-      }
       if ("APR".equals(estadoActual)) {
         // revertir stock segun proxent
-        List<Object[]> det = listarDetalleConProducto(id);
         for (Object[] d : det) {
           String prod = (String) d[0];
           int cant = (Integer) d[6];

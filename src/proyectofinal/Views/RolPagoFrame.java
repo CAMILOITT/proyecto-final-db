@@ -271,7 +271,7 @@ public class RolPagoFrame extends JPanel {
     modeloDetalle = new DefaultTableModel(COLUMNAS, 0) {
       @Override
       public boolean isCellEditable(int fila, int columna) {
-        return columna == 5 || columna == 9;
+        return columna == 0 || columna == 5 || columna == 9;
       }
 
       @Override

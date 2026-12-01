@@ -324,7 +324,7 @@ public class FacturasFrame extends JPanel {
     modeloDetalle = new DefaultTableModel(COLUMNAS, 0) {
       @Override
       public boolean isCellEditable(int fila, int columna) {
-        return columna == 5;
+        return columna == 0 || columna == 5;
       }
 
       @Override
@@ -535,6 +535,25 @@ public class FacturasFrame extends JPanel {
     }
     BigDecimal precio = new BigDecimal(precioStr.replace(",", "."));
     BigDecimal sub = precio.multiply(new BigDecimal(cant));
+    for (int i = 0; i < modeloDetalle.getRowCount(); i++) {
+      if (String.valueOf(modeloDetalle.getValueAt(i, 1)).equals(idProd)) {
+        int existente = 0;
+        try {
+          existente = Integer.parseInt(String.valueOf(modeloDetalle.getValueAt(i, 5)).trim());
+        } catch (Exception ignored) {
+        }
+        int nuevo = existente + cant;
+        if (nuevo > stock) {
+          JOptionPane.showMessageDialog(this, "Cantidad mayor al stock disponible (" + stock + ")", "Aviso",
+              JOptionPane.WARNING_MESSAGE);
+          return;
+        }
+        modeloDetalle.setValueAt(nuevo, i, 5);
+        recalcularFila(i);
+        recalcularTotales();
+        return;
+      }
+    }
     modeloDetalle.addRow(new Object[] { "", idProd, desc, um, stock, cant,
         precio.toPlainString(), "1".equals(grava) ? "15%" : "0%", String.format("%.2f", sub) });
     recalcularTotales();

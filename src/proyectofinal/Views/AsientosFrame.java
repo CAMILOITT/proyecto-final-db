@@ -257,7 +257,7 @@ public class AsientosFrame extends JPanel {
     modeloDetalle = new DefaultTableModel(COLUMNAS, 0) {
       @Override
       public boolean isCellEditable(int fila, int columna) {
-        return columna == 3 || columna == 4 || columna == 5;
+        return columna == 0 || columna == 3 || columna == 4 || columna == 5;
       }
 
       @Override

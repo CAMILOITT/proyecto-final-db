@@ -261,6 +261,8 @@ public final class TablaUtils {
     private final JTable tabla;
     private final DefaultTableModel modelo;
     private final Runnable onChange;
+    private int filaVista = -1;
+    private boolean procesando = false;
 
     Editor(JTable tabla, DefaultTableModel modelo, Runnable onChange) {
       this.tabla = tabla;
@@ -273,23 +275,42 @@ public final class TablaUtils {
       boton.setBorderPainted(false);
       boton.setOpaque(true);
       boton.setBackground(Palette.GRIS_BOTON);
-      boton.accion(e -> {
-        int filaVista = tabla.getEditingRow();
-        int filaModelo = filaVista >= 0 ? tabla.convertRowIndexToModel(filaVista) : -1;
-        if (filaModelo >= 0 && filaModelo < modelo.getRowCount()) {
-          modelo.removeRow(filaModelo);
-          if (onChange != null) {
-            onChange.run();
-          }
-        }
+      boton.accion(e -> eliminar());
+    }
+
+    private void eliminar() {
+      if (procesando) {
+        return;
+      }
+      int fv = this.filaVista;
+      int filaModelo = fv >= 0 ? tabla.convertRowIndexToModel(fv) : -1;
+      if (filaModelo < 0 || filaModelo >= modelo.getRowCount()) {
         fireEditingStopped();
+        return;
+      }
+      procesando = true;
+      fireEditingStopped();
+      javax.swing.SwingUtilities.invokeLater(() -> {
+        try {
+          if (filaModelo < modelo.getRowCount()) {
+            modelo.removeRow(filaModelo);
+            if (onChange != null) {
+              onChange.run();
+            }
+          }
+        } finally {
+          procesando = false;
+          filaVista = -1;
+        }
       });
     }
 
     @Override
     public Component getTableCellEditorComponent(JTable tabla, Object valor, boolean seleccionado,
         int fila, int columna) {
+      this.filaVista = fila;
       boton.setBackground(Palette.GRIS_BOTON);
+      javax.swing.SwingUtilities.invokeLater(this::eliminar);
       return boton;
     }
 
