@@ -17,9 +17,9 @@ public final class ComboUtils {
     return texto.trim();
   }
 
-  public static void seleccionar(AppComboBox combo, String codigo) {
+  public static boolean seleccionar(AppComboBox combo, String codigo) {
     if (combo == null || codigo == null) {
-      return;
+      return false;
     }
     for (int i = 0; i < combo.getItemCount(); i++) {
       String item = combo.getItemAt(i);
@@ -35,8 +35,9 @@ public final class ComboUtils {
       }
       if (prefijo.equals(codigo.trim())) {
         combo.setSelectedIndex(i);
-        return;
+        return true;
       }
     }
+    return false;
   }
 }

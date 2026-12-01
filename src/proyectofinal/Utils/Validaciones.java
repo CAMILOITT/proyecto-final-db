@@ -132,4 +132,19 @@ public final class Validaciones {
     }
     return null;
   }
+
+  public static String codigoCiudad(String valor, String campo) {
+    String msg = requerido(valor, campo);
+    if (msg != null) {
+      return msg;
+    }
+    String texto = valor.trim();
+    if (texto.length() > 5) {
+      return "El campo " + campo + " no puede superar 5 caracteres.";
+    }
+    if (!texto.matches("[A-Z0-9]+")) {
+      return "El campo " + campo + " solo puede contener letras mayúsculas y números.";
+    }
+    return null;
+  }
 }

@@ -89,6 +89,8 @@ public class MainFrame extends JFrame {
         return new ModuloPanel(this, "Contabilidad");
       case "database":
         return new ModuloPanel(this, "Base de datos");
+      case "ciudades":
+        return new CiudadesFrame(this);
       case "logs":
         return new LogsFrame(this);
       default:

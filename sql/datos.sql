@@ -351,21 +351,21 @@ ALTER TABLE public.cargas ENABLE TRIGGER ALL;
 
 ALTER TABLE public.ciudades DISABLE TRIGGER ALL;
 
-INSERT INTO public.ciudades VALUES ('UIO', 'Quito');
-INSERT INTO public.ciudades VALUES ('GYE', 'Guayaquil');
-INSERT INTO public.ciudades VALUES ('CUE', 'Cuenca');
-INSERT INTO public.ciudades VALUES ('AMB', 'Ambato');
-INSERT INTO public.ciudades VALUES ('MAN', 'Manta');
-INSERT INTO public.ciudades VALUES ('LOJ', 'Loja');
-INSERT INTO public.ciudades VALUES ('POR', 'Portoviejo');
-INSERT INTO public.ciudades VALUES ('RIO', 'Riobamba');
-INSERT INTO public.ciudades VALUES ('IBA', 'Ibarra');
-INSERT INTO public.ciudades VALUES ('STO', 'Santo Domingo');
-INSERT INTO public.ciudades VALUES ('MAC', 'Machala');
-INSERT INTO public.ciudades VALUES ('ESM', 'Esmeraldas');
-INSERT INTO public.ciudades VALUES ('LAT', 'Latacunga');
-INSERT INTO public.ciudades VALUES ('TUL', 'Tulcán');
-INSERT INTO public.ciudades VALUES ('SAL', 'Salinas');
+INSERT INTO public.ciudades VALUES ('UIO', 'Quito', 'ACT');
+INSERT INTO public.ciudades VALUES ('GYE', 'Guayaquil', 'ACT');
+INSERT INTO public.ciudades VALUES ('CUE', 'Cuenca', 'ACT');
+INSERT INTO public.ciudades VALUES ('AMB', 'Ambato', 'ACT');
+INSERT INTO public.ciudades VALUES ('MAN', 'Manta', 'ACT');
+INSERT INTO public.ciudades VALUES ('LOJ', 'Loja', 'ACT');
+INSERT INTO public.ciudades VALUES ('POR', 'Portoviejo', 'ACT');
+INSERT INTO public.ciudades VALUES ('RIO', 'Riobamba', 'ACT');
+INSERT INTO public.ciudades VALUES ('IBA', 'Ibarra', 'ACT');
+INSERT INTO public.ciudades VALUES ('STO', 'Santo Domingo', 'ACT');
+INSERT INTO public.ciudades VALUES ('MAC', 'Machala', 'ACT');
+INSERT INTO public.ciudades VALUES ('ESM', 'Esmeraldas', 'ACT');
+INSERT INTO public.ciudades VALUES ('LAT', 'Latacunga', 'ACT');
+INSERT INTO public.ciudades VALUES ('TUL', 'Tulcán', 'ACT');
+INSERT INTO public.ciudades VALUES ('SAL', 'Salinas', 'ACT');
 
 
 ALTER TABLE public.ciudades ENABLE TRIGGER ALL;

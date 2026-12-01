@@ -96,7 +96,7 @@ public class SideMenuPanel extends JPanel {
         new String[] { "cuentas", "asientos" });
     lista.add(Box.createVerticalStrut(2));
     agregarModulo(lista, "Base de datos", "database", Palette.DATABASE, padre,
-        new String[] { "Logs" }, new String[] { "logs" });
+        new String[] { "Ciudades", "Logs" }, new String[] { "ciudades", "logs" });
 
     JScrollPane scroll = new JScrollPane(lista);
     scroll.setBorder(null);

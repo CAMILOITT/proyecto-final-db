@@ -103,7 +103,7 @@ public class ProveedoresRepository {
 
   public List<String[]> ciudades() throws SQLException {
     List<String[]> r = new ArrayList<>();
-    String sql = "SELECT id_ciudad, ciu_descripcion FROM ciudades ORDER BY ciu_descripcion";
+    String sql = "SELECT id_ciudad, ciu_descripcion FROM ciudades WHERE estado_ciu='ACT' ORDER BY ciu_descripcion";
     try (Connection c = Conexion.get();
         PreparedStatement ps = c.prepareStatement(sql);
         ResultSet rs = ps.executeQuery()) {

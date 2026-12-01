@@ -3,7 +3,9 @@ package proyectofinal.Controladores;
 import java.sql.SQLException;
 import java.util.List;
 
+import proyectofinal.Models.Ciudad;
 import proyectofinal.Models.Proveedor;
+import proyectofinal.Repositories.CiudadesRepository;
 import proyectofinal.Repositories.ProveedoresRepository;
 
 public class ProveedoresController {
@@ -32,6 +34,10 @@ public class ProveedoresController {
 
   public List<String[]> ciudades() throws SQLException {
     return repository.ciudades();
+  }
+
+  public Ciudad buscarCiudad(String id) throws SQLException {
+    return new CiudadesRepository().buscarPorId(id);
   }
 
   public void eliminar(String id) throws SQLException {

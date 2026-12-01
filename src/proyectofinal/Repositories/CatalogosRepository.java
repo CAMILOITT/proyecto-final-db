@@ -9,9 +9,10 @@ public class CatalogosRepository {
   private final EmpleadosRepository empleadosRepository = new EmpleadosRepository();
   private final CuentasRepository cuentasRepository = new CuentasRepository();
   private final OrdenesCompraRepository ordenesCompraRepository = new OrdenesCompraRepository();
+  private final CiudadesRepository ciudadesRepository = new CiudadesRepository();
 
   public List<String[]> ciudades() throws SQLException {
-    return clientesRepository.ciudades();
+    return ciudadesRepository.listarActivas();
   }
 
   public List<String[]> departamentos() throws SQLException {

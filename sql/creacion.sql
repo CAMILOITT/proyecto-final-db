@@ -110,7 +110,9 @@ CREATE TABLE public.cargas (
 
 CREATE TABLE public.ciudades (
     id_ciudad character varying(5) NOT NULL,
-    ciu_descripcion character varying(40) NOT NULL
+    ciu_descripcion character varying(40) NOT NULL,
+    estado_ciu character varying(3) DEFAULT 'ACT'::character varying NOT NULL,
+    CONSTRAINT ciudades_estado_ciu_check CHECK (((estado_ciu)::text = ANY ((ARRAY['ACT'::character varying, 'INA'::character varying])::text[])))
 );
 
 

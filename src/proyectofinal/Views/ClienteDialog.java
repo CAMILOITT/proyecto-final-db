@@ -7,6 +7,7 @@ import java.sql.SQLException;
 import javax.swing.JPanel;
 
 import proyectofinal.Controladores.ClientesController;
+import proyectofinal.Models.Ciudad;
 import proyectofinal.Models.Cliente;
 import proyectofinal.Widgets.ComboUtils;
 import proyectofinal.Utils.Estados;
@@ -75,7 +76,13 @@ public class ClienteDialog extends DialogoFormulario {
         txtCodigo.setText(existente.id());
         txtNombre.setText(existente.nombre());
         txtRuc.setText(existente.ruc());
-        ComboUtils.seleccionar(cmbCiudad, existente.idCiudad());
+        if (ComboUtils.seleccionar(cmbCiudad, existente.idCiudad()) == false) {
+          Ciudad ciudadExistente = ctrl.buscarCiudad(existente.idCiudad());
+          if (ciudadExistente != null) {
+            cmbCiudad.addItem(ciudadExistente.id() + " - " + ciudadExistente.descripcion() + " (Inactiva)");
+            ComboUtils.seleccionar(cmbCiudad, existente.idCiudad());
+          }
+        }
         txtTelefono.setText(existente.telefono());
         txtCelular.setText(existente.celular());
         txtEmail.setText(existente.mail());
