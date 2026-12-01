@@ -1,0 +1,9 @@
+Microsoft Fluent Emoji
+Copyright (c) Microsoft Corporation
+
+Licensed under the MIT License.
+
+Source: https://github.com/microsoft/fluentui-emoji
+
+Los archivos PNG de esta carpeta fueron tomados del repositorio oficial de
+Microsoft Fluent Emoji y se usan como iconos de la aplicación.

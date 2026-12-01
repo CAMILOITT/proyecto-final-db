@@ -1,0 +1,693 @@
+package proyectofinal.Views;
+
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+import java.math.BigDecimal;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+import javax.swing.BorderFactory;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.border.EmptyBorder;
+import javax.swing.border.TitledBorder;
+import javax.swing.table.DefaultTableModel;
+
+import proyectofinal.Controladores.FacturasController;
+import proyectofinal.Models.DetalleFactura;
+import proyectofinal.Models.Factura;
+import proyectofinal.Utils.Palette;
+import proyectofinal.Widgets.AppButton;
+import proyectofinal.Widgets.AppComboBox;
+import proyectofinal.Widgets.AppTextField;
+import proyectofinal.Widgets.TablaUtils;
+
+public class FacturasFrame extends JPanel {
+
+  private static final Font FUENTE = new Font("Segoe UI", Font.PLAIN, 12);
+  private static final String[] COLUMNAS = {
+      "Quitar", "Código", "Producto", "Unidad", "Stock Disp.", "Cantidad",
+      "Precio Unit.", "IVA %", "Subtotal"
+  };
+
+  private final FacturasController controlador = new FacturasController();
+  private final MainFrame padre;
+
+  private final AppTextField txtBuscar = new AppTextField(12);
+  private final AppTextField txtCodigo = new AppTextField(12);
+  private final AppTextField txtFecha = new AppTextField(12);
+  private final AppComboBox comboCliente = new AppComboBox(new String[0]);
+  private final AppTextField txtRuc = new AppTextField(14);
+  private final AppTextField txtDireccion = new AppTextField(30);
+  private final AppTextField txtTelefono = new AppTextField(14);
+  private final AppTextField txtCiudad = new AppTextField(14);
+  private final AppComboBox comboFormaPago = new AppComboBox("Efectivo", "Transferencia", "Tarjeta", "Crédito 30 días");
+  private final AppTextField txtVendedor = new AppTextField(14);
+  private final AppTextField txtEstado = new AppTextField(6);
+  private final AppTextField txtDescripcion = new AppTextField(40);
+
+  private DefaultTableModel modeloDetalle;
+  private JTable tablaDetalle;
+
+  private final AppComboBox comboProducto = new AppComboBox(new String[0]);
+  private final AppTextField txtCantidad = new AppTextField(6);
+
+  private final JLabel lblSub15 = new JLabel("Subtotal 15%: $0.00");
+  private final JLabel lblSub0 = new JLabel("Subtotal 0%: $0.00");
+  private final JLabel lblDescuento = new JLabel("Descuento: $0.00");
+  private final JLabel lblIva = new JLabel("IVA 15%: $0.00");
+  private final JLabel lblTotal = new JLabel("TOTAL A PAGAR: $0.00");
+
+  private String usuarioActual;
+  private String facturaActual;
+  private boolean esNuevo = true;
+
+  private List<String[]> clientesData = new ArrayList<>();
+  private List<String[]> productosData = new ArrayList<>();
+
+  public FacturasFrame(MainFrame padre) {
+    this.padre = padre;
+    setBackground(Palette.FONDO);
+    setLayout(new BorderLayout(8, 8));
+    setBorder(new EmptyBorder(8, 8, 8, 8));
+
+    add(crearBarraSuperior(), BorderLayout.NORTH);
+
+    JPanel centro = new JPanel(new BorderLayout(8, 8));
+    centro.setOpaque(false);
+    centro.add(crearCabecera(), BorderLayout.NORTH);
+    centro.add(crearDetalle(), BorderLayout.CENTER);
+    add(centro, BorderLayout.CENTER);
+
+    add(crearPie(), BorderLayout.SOUTH);
+
+    txtCodigo.setEditable(false);
+    txtRuc.setEditable(false);
+    txtDireccion.setEditable(false);
+    txtTelefono.setEditable(false);
+    txtCiudad.setEditable(false);
+    txtVendedor.setEditable(false);
+    txtEstado.setEditable(false);
+    txtFecha.setText(LocalDate.now().toString());
+
+    cargarCatalogos();
+    try {
+      usuarioActual = controlador.usuarioActivo();
+    } catch (SQLException e) {
+      usuarioActual = "";
+    }
+    txtVendedor.setText(usuarioActual == null ? "" : usuarioActual);
+
+    comboCliente.accion(e -> autocompletarCliente());
+    nuevo();
+  }
+
+  private JPanel crearBarraSuperior() {
+    JPanel barra = new JPanel(new BorderLayout(8, 0));
+    barra.setOpaque(false);
+
+    JPanel izq = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+    izq.setOpaque(false);
+    AppButton regresar = new AppButton("", "regresar");
+    regresar.setFont(FUENTE);
+    regresar.setBorderPainted(false);
+    regresar.setFocusPainted(false);
+    regresar.setToolTipText("Regresar al panel de reportes");
+    regresar.accion(e -> padre.mostrar("reportes"));
+    izq.add(regresar.build());
+    izq.add(new JLabel("Buscar factura:"));
+    izq.add(txtBuscar);
+    AppButton btnBuscar = new AppButton("Buscar", "buscar");
+    btnBuscar.setFont(FUENTE);
+    btnBuscar.setBackground(Palette.COMPRAS);
+    btnBuscar.setBorderPainted(false);
+    btnBuscar.setFocusPainted(false);
+    btnBuscar.accion(e -> buscar());
+    izq.add(btnBuscar.build());
+    barra.add(izq, BorderLayout.WEST);
+
+    JPanel der = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+    der.setOpaque(false);
+    AppButton btnNuevo = new AppButton("Nuevo", "mas");
+    btnNuevo.setFont(FUENTE);
+    btnNuevo.setBackground(Palette.INVENTARIOS);
+    btnNuevo.setBorderPainted(false);
+    btnNuevo.setFocusPainted(false);
+    btnNuevo.accion(e -> nuevo());
+    der.add(btnNuevo.build());
+
+    AppButton btnGuardar = new AppButton("Guardar", "guardar");
+    btnGuardar.setFont(FUENTE);
+    btnGuardar.setBackground(Palette.COMPRAS);
+    btnGuardar.setBorderPainted(false);
+    btnGuardar.setFocusPainted(false);
+    btnGuardar.accion(e -> guardar());
+    der.add(btnGuardar.build());
+
+    AppButton btnAprobar = new AppButton("Aprobar", "aprobar");
+    btnAprobar.setFont(FUENTE);
+    btnAprobar.setBackground(Palette.INVENTARIOS);
+    btnAprobar.setBorderPainted(false);
+    btnAprobar.setFocusPainted(false);
+    btnAprobar.accion(e -> aprobar());
+    der.add(btnAprobar.build());
+
+    AppButton btnAnular = new AppButton("Anular", "anular");
+    btnAnular.setFont(FUENTE);
+    btnAnular.setBackground(Palette.CONTABILIDAD);
+    btnAnular.setBorderPainted(false);
+    btnAnular.setFocusPainted(false);
+    btnAnular.accion(e -> anular());
+    der.add(btnAnular.build());
+
+    barra.add(der, BorderLayout.EAST);
+    return barra;
+  }
+
+  private JPanel crearCabecera() {
+    JPanel cab = new JPanel(new GridBagLayout());
+    cab.setBackground(Color.WHITE);
+    cab.setBorder(BorderFactory.createTitledBorder(
+        BorderFactory.createLineBorder(Palette.BORDE_SUAVE),
+        "CABECERA", TitledBorder.LEFT, TitledBorder.TOP, FUENTE.deriveFont(Font.BOLD), Palette.TITULO));
+
+    GridBagConstraints g = new GridBagConstraints();
+    g.insets = new Insets(4, 6, 4, 6);
+    g.anchor = GridBagConstraints.WEST;
+
+    g.gridx = 0;
+    g.gridy = 0;
+    g.fill = GridBagConstraints.NONE;
+    g.weightx = 0;
+    cab.add(new JLabel("N° Factura:"), g);
+    g.gridx = 1;
+    g.fill = GridBagConstraints.HORIZONTAL;
+    g.weightx = 0.2;
+    cab.add(txtCodigo, g);
+
+    g.gridx = 2;
+    g.fill = GridBagConstraints.NONE;
+    g.weightx = 0;
+    cab.add(new JLabel("Fecha:"), g);
+    g.gridx = 3;
+    g.fill = GridBagConstraints.HORIZONTAL;
+    g.weightx = 0.2;
+    cab.add(txtFecha, g);
+
+    g.gridx = 4;
+    g.fill = GridBagConstraints.NONE;
+    g.weightx = 0;
+    cab.add(new JLabel("Estado:"), g);
+    g.gridx = 5;
+    g.fill = GridBagConstraints.HORIZONTAL;
+    g.weightx = 0.1;
+    cab.add(txtEstado, g);
+
+    g.gridx = 0;
+    g.gridy = 1;
+    g.fill = GridBagConstraints.NONE;
+    g.weightx = 0;
+    cab.add(new JLabel("Cliente:"), g);
+    g.gridx = 1;
+    g.gridwidth = 3;
+    g.fill = GridBagConstraints.HORIZONTAL;
+    g.weightx = 0.6;
+    cab.add(comboCliente, g);
+    g.gridwidth = 1;
+
+    g.gridx = 4;
+    g.fill = GridBagConstraints.NONE;
+    g.weightx = 0;
+    cab.add(new JLabel("RUC/Cédula:"), g);
+    g.gridx = 5;
+    g.fill = GridBagConstraints.HORIZONTAL;
+    g.weightx = 0.2;
+    cab.add(txtRuc, g);
+
+    g.gridx = 0;
+    g.gridy = 2;
+    g.fill = GridBagConstraints.NONE;
+    g.weightx = 0;
+    cab.add(new JLabel("Dirección:"), g);
+    g.gridx = 1;
+    g.gridwidth = 3;
+    g.fill = GridBagConstraints.HORIZONTAL;
+    g.weightx = 0.6;
+    cab.add(txtDireccion, g);
+    g.gridwidth = 1;
+
+    g.gridx = 4;
+    g.fill = GridBagConstraints.NONE;
+    g.weightx = 0;
+    cab.add(new JLabel("Teléfono:"), g);
+    g.gridx = 5;
+    g.fill = GridBagConstraints.HORIZONTAL;
+    g.weightx = 0.2;
+    cab.add(txtTelefono, g);
+
+    g.gridx = 0;
+    g.gridy = 3;
+    g.fill = GridBagConstraints.NONE;
+    g.weightx = 0;
+    cab.add(new JLabel("Ciudad:"), g);
+    g.gridx = 1;
+    g.fill = GridBagConstraints.HORIZONTAL;
+    g.weightx = 0.2;
+    cab.add(txtCiudad, g);
+
+    g.gridx = 2;
+    g.fill = GridBagConstraints.NONE;
+    g.weightx = 0;
+    cab.add(new JLabel("Forma Pago:"), g);
+    g.gridx = 3;
+    g.fill = GridBagConstraints.HORIZONTAL;
+    g.weightx = 0.2;
+    cab.add(comboFormaPago, g);
+
+    g.gridx = 4;
+    g.fill = GridBagConstraints.NONE;
+    g.weightx = 0;
+    cab.add(new JLabel("Vendedor:"), g);
+    g.gridx = 5;
+    g.fill = GridBagConstraints.HORIZONTAL;
+    g.weightx = 0.2;
+    cab.add(txtVendedor, g);
+
+    g.gridx = 0;
+    g.gridy = 4;
+    g.fill = GridBagConstraints.NONE;
+    g.weightx = 0;
+    cab.add(new JLabel("Descripción:"), g);
+    g.gridx = 1;
+    g.gridwidth = 5;
+    g.fill = GridBagConstraints.HORIZONTAL;
+    g.weightx = 1.0;
+    cab.add(txtDescripcion, g);
+    g.gridwidth = 1;
+
+    return cab;
+  }
+
+  private JPanel crearDetalle() {
+    JPanel panel = new JPanel(new BorderLayout(4, 4));
+    panel.setOpaque(false);
+    panel.setBorder(BorderFactory.createTitledBorder(
+        BorderFactory.createLineBorder(Palette.BORDE_SUAVE),
+        "DETALLE", TitledBorder.LEFT, TitledBorder.TOP, FUENTE.deriveFont(Font.BOLD), Palette.TITULO));
+
+    JPanel insercion = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+    insercion.setOpaque(false);
+    insercion.add(new JLabel("Producto:"));
+    comboProducto.setPreferredSize(new java.awt.Dimension(360, 26));
+    insercion.add(comboProducto);
+    insercion.add(new JLabel("Cant:"));
+    insercion.add(txtCantidad);
+    AppButton btnAgregar = new AppButton("+ Agregar", "agregar-linea");
+    btnAgregar.setFont(FUENTE);
+    btnAgregar.setBackground(Palette.INVENTARIOS);
+    btnAgregar.setBorderPainted(false);
+    btnAgregar.setFocusPainted(false);
+    btnAgregar.accion(e -> agregarLinea());
+    insercion.add(btnAgregar.build());
+    panel.add(insercion, BorderLayout.NORTH);
+
+    modeloDetalle = new DefaultTableModel(COLUMNAS, 0) {
+      @Override
+      public boolean isCellEditable(int fila, int columna) {
+        return columna == 5;
+      }
+
+      @Override
+      public void setValueAt(Object valor, int fila, int columna) {
+        super.setValueAt(valor, fila, columna);
+        if (columna == 5)
+          recalcularFila(fila);
+      }
+    };
+    tablaDetalle = new JTable(modeloDetalle);
+    tablaDetalle.setFont(FUENTE);
+    tablaDetalle.setRowHeight(24);
+    tablaDetalle.setSelectionBackground(new Color(220, 235, 252));
+
+    for (int i = 0; i < COLUMNAS.length; i++) {
+      javax.swing.table.TableColumn col = tablaDetalle.getColumnModel().getColumn(i);
+      col.setPreferredWidth(i == 0 ? 60 : (i == 2 ? 180 : 85));
+    }
+    TablaUtils.instalarColumnaQuitar(tablaDetalle, modeloDetalle, this::recalcularTotales);
+
+    JScrollPane scroll = new JScrollPane(tablaDetalle);
+    scroll.setBorder(BorderFactory.createEmptyBorder());
+    scroll.getViewport().setBackground(Color.WHITE);
+    panel.add(scroll, BorderLayout.CENTER);
+    return panel;
+  }
+
+  private JPanel crearPie() {
+    JPanel pie = new JPanel(new GridBagLayout());
+    pie.setOpaque(false);
+    GridBagConstraints g = new GridBagConstraints();
+    g.insets = new Insets(2, 8, 2, 8);
+    g.anchor = GridBagConstraints.EAST;
+    g.gridx = 0;
+    g.gridy = 0;
+    g.fill = GridBagConstraints.NONE;
+    pie.add(lblSub15, g);
+    g.gridy = 1;
+    pie.add(lblSub0, g);
+    g.gridy = 2;
+    pie.add(lblDescuento, g);
+    g.gridy = 3;
+    pie.add(lblIva, g);
+    g.gridy = 4;
+    lblTotal.setFont(FUENTE.deriveFont(Font.BOLD, 14f));
+    pie.add(lblTotal, g);
+    return pie;
+  }
+
+  private void cargarCatalogos() {
+    try {
+      clientesData = controlador.clientesParaCombo();
+      comboCliente.removeAllItems();
+      for (String[] c : clientesData)
+        comboCliente.addItem(c[0] + " - " + c[1]);
+
+      productosData = controlador.productosParaCombo();
+      comboProducto.removeAllItems();
+      for (String[] p : productosData) {
+        comboProducto.addItem(p[0] + " - " + p[1] + " (Stock: " + p[3] + ", $" + p[4] + ")");
+      }
+    } catch (SQLException e) {
+      JOptionPane.showMessageDialog(this, "No se pudo cargar catálogos: " + e.getMessage(),
+          "Error", JOptionPane.ERROR_MESSAGE);
+    }
+  }
+
+  private void autocompletarCliente() {
+    Object sel = comboCliente.getSelectedItem();
+    if (sel == null)
+      return;
+    String id = sel.toString();
+    int idx = id.indexOf(" - ");
+    if (idx > 0)
+      id = id.substring(0, idx).trim();
+    for (String[] c : clientesData) {
+      if (c[0].equals(id)) {
+        txtRuc.setText(c[2]);
+        txtDireccion.setText(c[3]);
+        txtTelefono.setText(c[4]);
+        txtCiudad.setText(c[6]);
+        break;
+      }
+    }
+  }
+
+  private void nuevo() {
+    try {
+      facturaActual = controlador.generarCodigo();
+    } catch (SQLException e) {
+      facturaActual = "FAC000001";
+    }
+    esNuevo = true;
+    txtCodigo.setText(facturaActual);
+    txtFecha.setText(LocalDate.now().toString());
+    txtEstado.setText("ABI");
+    txtDescripcion.setText("");
+    modeloDetalle.setRowCount(0);
+    recalcularTotales();
+  }
+
+  private void buscar() {
+    String numero = txtBuscar.getText().trim();
+    if (numero.isEmpty()) {
+      JOptionPane.showMessageDialog(this, "Ingrese código de factura", "Aviso", JOptionPane.WARNING_MESSAGE);
+      return;
+    }
+    try {
+      Factura f = controlador.buscarPorId(numero);
+      if (f == null) {
+        JOptionPane.showMessageDialog(this, "No se encontró la factura", "Aviso", JOptionPane.WARNING_MESSAGE);
+        return;
+      }
+      cargarFactura(f);
+    } catch (SQLException e) {
+      JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+    }
+  }
+
+  private void cargarFactura(Factura f) {
+    facturaActual = f.id();
+    esNuevo = false;
+    txtCodigo.setText(f.id());
+    txtFecha.setText(f.fechaHora() == null ? "" : f.fechaHora().toString().substring(0, 10));
+    txtEstado.setText(f.estado());
+    txtDescripcion.setText(f.descripcion() == null ? "" : f.descripcion());
+    // seleccionar cliente
+    for (int i = 0; i < comboCliente.getItemCount(); i++) {
+      String item = comboCliente.getItemAt(i);
+      String id = item;
+      int idx = item.indexOf(" - ");
+      if (idx > 0)
+        id = item.substring(0, idx).trim();
+      if (id.equals(f.idCliente())) {
+        comboCliente.setSelectedIndex(i);
+        break;
+      }
+    }
+    autocompletarCliente();
+
+    modeloDetalle.setRowCount(0);
+    try {
+      for (Object[] d : controlador.listarDetalleConProducto(f.id())) {
+        int stock = (Integer) d[3];
+        BigDecimal precio = (BigDecimal) d[4];
+        boolean grava = (Boolean) d[5];
+        int cant = (Integer) d[6];
+        BigDecimal sub = precio.multiply(new BigDecimal(cant));
+        modeloDetalle.addRow(new Object[] { "", d[0], d[1], d[2], stock, cant,
+            precio.toPlainString(), grava ? "15%" : "0%", String.format("%.2f", sub) });
+      }
+    } catch (SQLException e) {
+      JOptionPane.showMessageDialog(this, "Error al cargar detalle: " + e.getMessage(),
+          "Error", JOptionPane.ERROR_MESSAGE);
+    }
+    recalcularTotales();
+  }
+
+  private void agregarLinea() {
+    Object sel = comboProducto.getSelectedItem();
+    if (sel == null)
+      return;
+    String item = sel.toString();
+    String idProd = item;
+    int idx = item.indexOf(" - ");
+    if (idx > 0)
+      idProd = item.substring(0, idx).trim();
+
+    String desc = "", um = "", stockStr = "0", precioStr = "0", grava = "0";
+    for (String[] p : productosData) {
+      if (p[0].equals(idProd)) {
+        desc = p[1];
+        um = p[2];
+        stockStr = p[3];
+        precioStr = p[4];
+        grava = p[5];
+        break;
+      }
+    }
+    int stock = 0;
+    try {
+      stock = Integer.parseInt(stockStr);
+    } catch (Exception ignored) {
+    }
+    int cant = 1;
+    try {
+      cant = Integer.parseInt(txtCantidad.getText().trim());
+    } catch (Exception ignored) {
+    }
+    if (cant <= 0) {
+      JOptionPane.showMessageDialog(this, "Cantidad inválida", "Aviso", JOptionPane.WARNING_MESSAGE);
+      return;
+    }
+    if (cant > stock) {
+      JOptionPane.showMessageDialog(this, "Cantidad mayor al stock disponible (" + stock + ")", "Aviso",
+          JOptionPane.WARNING_MESSAGE);
+      return;
+    }
+    BigDecimal precio = new BigDecimal(precioStr.replace(",", "."));
+    BigDecimal sub = precio.multiply(new BigDecimal(cant));
+    modeloDetalle.addRow(new Object[] { "", idProd, desc, um, stock, cant,
+        precio.toPlainString(), "1".equals(grava) ? "15%" : "0%", String.format("%.2f", sub) });
+    recalcularTotales();
+  }
+
+  private void recalcularFila(int fila) {
+    if (fila < 0 || fila >= modeloDetalle.getRowCount())
+      return;
+    int stock = 0;
+    try {
+      stock = Integer.parseInt(String.valueOf(modeloDetalle.getValueAt(fila, 4)));
+    } catch (Exception ignored) {
+    }
+    int q = 0;
+    try {
+      q = Integer.parseInt(String.valueOf(modeloDetalle.getValueAt(fila, 5)).trim());
+    } catch (Exception ignored) {
+    }
+    if (q > stock) {
+      JOptionPane.showMessageDialog(this, "Cantidad mayor al stock disponible", "Aviso", JOptionPane.WARNING_MESSAGE);
+      q = stock;
+      modeloDetalle.setValueAt(q, fila, 5);
+    }
+    if (q <= 0) {
+      q = 1;
+      modeloDetalle.setValueAt(q, fila, 5);
+    }
+    BigDecimal precio = parseBD(String.valueOf(modeloDetalle.getValueAt(fila, 6)));
+    BigDecimal sub = precio.multiply(new BigDecimal(q));
+    modeloDetalle.setValueAt(stock, fila, 4);
+    modeloDetalle.setValueAt(String.format("%.2f", sub), fila, 8);
+  }
+
+  private void recalcularTotales() {
+    BigDecimal sub15 = BigDecimal.ZERO;
+    BigDecimal sub0 = BigDecimal.ZERO;
+    for (int i = 0; i < modeloDetalle.getRowCount(); i++) {
+      BigDecimal sub = parseBD(String.valueOf(modeloDetalle.getValueAt(i, 8)));
+      String iva = String.valueOf(modeloDetalle.getValueAt(i, 7));
+      if (iva.startsWith("15"))
+        sub15 = sub15.add(sub);
+      else
+        sub0 = sub0.add(sub);
+    }
+    BigDecimal descuento = parseBD("0");
+    BigDecimal iva = sub15.multiply(new BigDecimal("0.15"));
+    BigDecimal total = sub15.add(sub0).subtract(descuento).add(iva);
+    lblSub15.setText("Subtotal 15%: $" + String.format("%.2f", sub15));
+    lblSub0.setText("Subtotal 0%: $" + String.format("%.2f", sub0));
+    lblDescuento.setText("Descuento: $" + String.format("%.2f", descuento));
+    lblIva.setText("IVA 15%: $" + String.format("%.2f", iva));
+    lblTotal.setText("TOTAL A PAGAR: $" + String.format("%.2f", total));
+  }
+
+  private void guardar() {
+    Object cliSel = comboCliente.getSelectedItem();
+    if (cliSel == null) {
+      JOptionPane.showMessageDialog(this, "Seleccione un cliente", "Aviso", JOptionPane.WARNING_MESSAGE);
+      return;
+    }
+    String idCliente = cliSel.toString();
+    int idx = idCliente.indexOf(" - ");
+    if (idx > 0)
+      idCliente = idCliente.substring(0, idx).trim();
+
+    if (modeloDetalle.getRowCount() == 0) {
+      JOptionPane.showMessageDialog(this, "Agregue al menos una línea", "Aviso", JOptionPane.WARNING_MESSAGE);
+      return;
+    }
+
+    BigDecimal sub15 = BigDecimal.ZERO, sub0 = BigDecimal.ZERO;
+    for (int i = 0; i < modeloDetalle.getRowCount(); i++) {
+      BigDecimal sub = parseBD(String.valueOf(modeloDetalle.getValueAt(i, 8)));
+      String iva = String.valueOf(modeloDetalle.getValueAt(i, 7));
+      if (iva.startsWith("15"))
+        sub15 = sub15.add(sub);
+      else
+        sub0 = sub0.add(sub);
+    }
+    BigDecimal descuento = BigDecimal.ZERO;
+    BigDecimal iva = sub15.multiply(new BigDecimal("0.15"));
+    BigDecimal subtotal = sub15.add(sub0).subtract(descuento);
+    BigDecimal total = subtotal.add(iva);
+
+    String formaPago = comboFormaPago.getSelectedItem() == null ? "" : comboFormaPago.getSelectedItem().toString();
+    String desc = formaPago + " - " + txtDescripcion.getText().trim();
+
+    Timestamp fecha;
+    try {
+      fecha = Timestamp.valueOf(txtFecha.getText().trim() + " 00:00:00");
+    } catch (Exception e) {
+      JOptionPane.showMessageDialog(this, "Fecha inválida (yyyy-MM-dd)", "Aviso", JOptionPane.WARNING_MESSAGE);
+      return;
+    }
+
+    List<DetalleFactura> detalles = new ArrayList<>();
+    for (int i = 0; i < modeloDetalle.getRowCount(); i++) {
+      String prod = String.valueOf(modeloDetalle.getValueAt(i, 1));
+      int cant = 0;
+      try {
+        cant = Integer.parseInt(String.valueOf(modeloDetalle.getValueAt(i, 5)).trim());
+      } catch (Exception ignored) {
+      }
+      BigDecimal valor = parseBD(String.valueOf(modeloDetalle.getValueAt(i, 6)));
+      detalles.add(new DetalleFactura(facturaActual, prod, cant, valor, "ABI"));
+    }
+
+    Factura factura = new Factura(facturaActual, idCliente, null, desc, fecha, subtotal, iva, "ABI");
+    try {
+      controlador.guardar(factura, detalles);
+      txtEstado.setText("ABI");
+      JOptionPane.showMessageDialog(this, "Factura guardada. N° " + facturaActual, "Guardado",
+          JOptionPane.INFORMATION_MESSAGE);
+    } catch (SQLException e) {
+      JOptionPane.showMessageDialog(this, "Error al guardar: " + e.getMessage(), "Error",
+          JOptionPane.ERROR_MESSAGE);
+    }
+  }
+
+  private void aprobar() {
+    if (facturaActual == null)
+      return;
+    int resp = JOptionPane.showConfirmDialog(this, "¿Aprobar/facturar? Esto descontará el stock y generará la entrega.",
+        "Confirmar", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+    if (resp != JOptionPane.YES_OPTION)
+      return;
+    try {
+      controlador.aprobar(facturaActual);
+      txtEstado.setText("APR");
+      JOptionPane.showMessageDialog(this, "Factura aprobada", "Aprobado", JOptionPane.INFORMATION_MESSAGE);
+    } catch (SQLException e) {
+      JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+    }
+  }
+
+  private void anular() {
+    if (facturaActual == null)
+      return;
+    int resp = JOptionPane.showConfirmDialog(this, "¿Anular la factura?", "Confirmar",
+        JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+    if (resp != JOptionPane.YES_OPTION)
+      return;
+    try {
+      controlador.anular(facturaActual);
+      txtEstado.setText("ANU");
+      JOptionPane.showMessageDialog(this, "Factura anulada", "Anulado", JOptionPane.INFORMATION_MESSAGE);
+    } catch (SQLException e) {
+      JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+    }
+  }
+
+  private BigDecimal parseBD(String s) {
+    if (s == null)
+      return BigDecimal.ZERO;
+    s = s.trim();
+    if (s.isEmpty())
+      return BigDecimal.ZERO;
+    s = s.replace(",", ".");
+    try {
+      return new BigDecimal(s);
+    } catch (NumberFormatException e) {
+      return BigDecimal.ZERO;
+    }
+  }
+}

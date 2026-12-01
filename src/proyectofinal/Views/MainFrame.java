@@ -1,0 +1,98 @@
+package proyectofinal.Views;
+
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import java.awt.Dimension;
+import java.util.HashMap;
+import java.util.Map;
+
+import javax.swing.ImageIcon;
+import javax.swing.JFrame;
+import javax.swing.JPanel;
+import javax.swing.SwingConstants;
+
+import proyectofinal.Utils.Iconos;
+import proyectofinal.Widgets.ModuloPanel;
+import proyectofinal.Widgets.ReportsPanel;
+import proyectofinal.Widgets.SideMenuPanel;
+
+public class MainFrame extends JFrame {
+
+  private final CardLayout cards = new CardLayout();
+  private final JPanel centro = new JPanel(cards);
+  private final Map<String, JPanel> cargados = new HashMap<>();
+  private SideMenuPanel menu;
+
+  public MainFrame() {
+    super("MiTienda | Sistema Comercial");
+    setDefaultCloseOperation(EXIT_ON_CLOSE);
+    setMinimumSize(new Dimension(1024, 700));
+    setExtendedState(MAXIMIZED_BOTH);
+    ImageIcon ic = Iconos.imagen("ventas", 64);
+    if (ic != null) {
+      setIconImage(ic.getImage());
+    }
+    getContentPane().setLayout(new BorderLayout());
+
+    menu = new SideMenuPanel(this);
+    getContentPane().add(menu, BorderLayout.WEST);
+
+    ReportsPanel reports = new ReportsPanel(this);
+    centro.add(reports, "reportes");
+    cargados.put("reportes", reports);
+    getContentPane().add(centro, BorderLayout.CENTER);
+
+    mostrar("reportes");
+  }
+
+  public void mostrar(String clave) {
+    if (!cargados.containsKey(clave)) {
+      JPanel panel = crear(clave);
+      centro.add(panel, clave);
+      cargados.put(clave, panel);
+    }
+    cards.show(centro, clave);
+    if (menu != null) {
+      menu.marcarActivo(clave);
+    }
+  }
+
+  private JPanel crear(String clave) {
+    switch (clave) {
+      case "reportes":
+        return new ReportsPanel(this);
+      case "compras":
+        return new ComprasFrame(this);
+      case "proveedores":
+        return new ProveedoresFrame(this);
+      case "productos":
+        return new ProductosFrame(this);
+      case "ajustes":
+        return new AjustesFrame(this);
+      case "clientes":
+        return new ClientesFrame(this);
+      case "facturas":
+        return new FacturasFrame(this);
+      case "empleados":
+        return new EmpleadosFrame(this);
+      case "rolpago":
+        return new RolPagoFrame(this);
+      case "cuentas":
+        return new CuentasFrame(this);
+      case "asientos":
+        return new AsientosFrame(this);
+      case "inventarios":
+        return new ModuloPanel(this, "Inventarios");
+      case "talento":
+        return new ModuloPanel(this, "Talento Humano");
+      case "contabilidad":
+        return new ModuloPanel(this, "Contabilidad");
+      case "database":
+        return new ModuloPanel(this, "Base de datos");
+      case "logs":
+        return new LogsFrame(this);
+      default:
+        return new ModuloPanel(this, clave);
+    }
+  }
+}
