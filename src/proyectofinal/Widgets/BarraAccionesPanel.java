@@ -4,8 +4,10 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.Font;
+
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+
 import proyectofinal.Utils.Palette;
 import proyectofinal.Views.MainFrame;
 
@@ -42,7 +44,9 @@ public class BarraAccionesPanel extends JPanel {
     add(der, BorderLayout.EAST);
   }
 
-  public AppTextField getBuscador() { return buscador; }
+  public AppTextField getBuscador() {
+    return buscador;
+  }
 
   public void addBoton(String texto, String icono, Color fondo, Runnable accion) {
     AppButton b = new AppButton(texto, icono);

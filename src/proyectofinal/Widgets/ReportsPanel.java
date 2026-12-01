@@ -4,7 +4,6 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Font;
 
-import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -69,12 +68,11 @@ public class ReportsPanel extends JPanel {
     modelo.addRow(new Object[] { "", "135458", "2021-10-12", "Ajuste", "Juan", "Inventario", "Declined", "..." });
 
     JTable tabla = new JTable(modelo);
+    TablaUtils.estilizar(tabla, 6, false);
+    TablaUtils.instalarPillEstado(tabla, 6);
     tabla.setFont(FUENTE);
     tabla.setRowHeight(26);
-    tabla.setSelectionBackground(new Color(220, 235, 252));
-    JScrollPane scroll = new JScrollPane(tabla);
-    scroll.setBorder(BorderFactory.createEmptyBorder());
-    scroll.getViewport().setBackground(Color.WHITE);
+    JScrollPane scroll = TablaUtils.envolverTabla(tabla);
     add(scroll, BorderLayout.CENTER);
 
     // Paginacion

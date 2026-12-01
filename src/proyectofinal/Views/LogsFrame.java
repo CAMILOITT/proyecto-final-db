@@ -1,45 +1,178 @@
 package proyectofinal.Views;
 
-import java.awt.BorderLayout;
+import java.awt.*;
 import java.sql.SQLException;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Vector;
 
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import javax.swing.table.DefaultTableModel;
 
 import proyectofinal.Controladores.LogsController;
 import proyectofinal.Models.Log;
-import proyectofinal.Widgets.ListadoPanel;
+import proyectofinal.Utils.Palette;
+import proyectofinal.Widgets.AppTextField;
+import proyectofinal.Widgets.PanelTitulo;
+import proyectofinal.Widgets.TablaUtils;
 
 public class LogsFrame extends JPanel {
 
+  private final JTable tabla;
+  private final DefaultTableModel modeloTabla;
+  private final JLabel contador = new JLabel("Total: 0 registro(s)");
+  private final SimpleDateFormat formato = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+
+  private final AppTextField txtBuscar = new AppTextField(28);
+  private final AppTextField txtFecha = new AppTextField(28);
+
+  private List<Vector<Object>> filasOriginales = new ArrayList<>();
+
   public LogsFrame(MainFrame padre) {
-    String[] columnas = { "Id", "Fecha", "Usuario", "Acción", "Tabla", "Detalle" };
+    setBackground(Palette.FONDO);
+    setLayout(new BorderLayout(8, 8));
+    setBorder(new EmptyBorder(8, 8, 8, 8));
+
+    String[] columnas = { "Código", "Fecha", "Usuario", "Acción", "Tabla", "Detalle" };
     int[] anchos = { 90, 170, 130, 120, 120, 360 };
-    Vector<Vector<Object>> filas = new Vector<>();
-    LogsController controlador = new LogsController();
-    SimpleDateFormat formato = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
-    try {
-      for (Log l : controlador.listar()) {
-        Vector<Object> f = new Vector<>();
-        f.add(l.id());
-        f.add(l.fecha() == null ? "" : formato.format(l.fecha()));
-        f.add(n(l.usuario()));
-        f.add(l.accion());
-        f.add(n(l.tabla()));
-        f.add(n(l.detalle()));
-        filas.add(f);
+
+    PanelTitulo panelTitulo = new PanelTitulo("Logs", Palette.DATABASE);
+
+    JPanel norte = new JPanel(new BorderLayout(0, 4));
+    norte.setOpaque(false);
+    norte.add(panelTitulo, BorderLayout.NORTH);
+    norte.add(barraBusqueda(), BorderLayout.SOUTH);
+
+    add(norte, BorderLayout.NORTH);
+
+    modeloTabla = new DefaultTableModel(new Vector<>(), new Vector<>(List.of(columnas))) {
+      @Override
+      public boolean isCellEditable(int fila, int columna) {
+        return false;
       }
-    } catch (SQLException e) {
-      JOptionPane.showMessageDialog(padre, "No se pudo cargar logs: " + e.getMessage(),
-          "Error", JOptionPane.ERROR_MESSAGE);
+    };
+
+    tabla = new JTable(modeloTabla);
+    TablaUtils.estilizar(tabla, -1, true, new int[]{});
+
+    for (int i = 0; i < anchos.length && i < tabla.getColumnCount(); i++) {
+      tabla.getColumnModel().getColumn(i).setPreferredWidth(anchos[i]);
+      tabla.getColumnModel().getColumn(i).setWidth(anchos[i]);
     }
-    setLayout(new BorderLayout());
-    add(new ListadoPanel(padre, columnas, anchos, filas), BorderLayout.CENTER);
+
+    JScrollPane scroll = TablaUtils.envolverTabla(tabla);
+    add(scroll, BorderLayout.CENTER);
+
+    contador.setBorder(new EmptyBorder(4, 12, 8, 12));
+    add(contador, BorderLayout.SOUTH);
+
+    cargar();
   }
 
-  private static String n(String s) {
-    return s == null ? "" : s;
+  private JPanel barraBusqueda() {
+    JPanel barra = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+    barra.setOpaque(false);
+
+    barra.add(new JLabel("Buscar:"));
+    txtBuscar.setPreferredSize(new Dimension(260, 26));
+    txtBuscar.placeholder("Texto...");
+    txtBuscar.getDocument().addDocumentListener(new DocumentListener() {
+      @Override
+      public void insertUpdate(DocumentEvent e) {
+        filtrar();
+      }
+
+      @Override
+      public void removeUpdate(DocumentEvent e) {
+        filtrar();
+      }
+
+      @Override
+      public void changedUpdate(DocumentEvent e) {
+        filtrar();
+      }
+    });
+    barra.add(txtBuscar);
+
+    barra.add(new JLabel("Fecha:"));
+    txtFecha.setPreferredSize(new Dimension(120, 26));
+    txtFecha.placeholder("yyyy-MM-dd");
+    txtFecha.getDocument().addDocumentListener(new DocumentListener() {
+      @Override
+      public void insertUpdate(DocumentEvent e) {
+        filtrar();
+      }
+
+      @Override
+      public void removeUpdate(DocumentEvent e) {
+        filtrar();
+      }
+
+      @Override
+      public void changedUpdate(DocumentEvent e) {
+        filtrar();
+      }
+    });
+    barra.add(txtFecha);
+
+    return barra;
+  }
+
+  private void cargar() {
+    try {
+      LogsController ctrl = new LogsController();
+      filasOriginales.clear();
+      for (Log l : ctrl.listar()) {
+        Vector<Object> fila = new Vector<>();
+        fila.add(l.id());
+        fila.add(l.fecha() == null ? "" : formato.format(l.fecha()));
+        fila.add(l.usuario() == null ? "" : l.usuario());
+        fila.add(l.accion() == null ? "" : l.accion());
+        fila.add(l.tabla() == null ? "" : l.tabla());
+        fila.add(l.detalle() == null ? "" : l.detalle());
+        filasOriginales.add(fila);
+      }
+      filtrar();
+    } catch (SQLException e) {
+      JOptionPane.showMessageDialog(this, "No se pudo cargar los logs: " + e.getMessage(),
+          "Error", JOptionPane.ERROR_MESSAGE);
+    }
+  }
+
+  private void filtrar() {
+    String texto = txtBuscar.getText().trim().toLowerCase();
+    String fecha = txtFecha.getText().trim().toLowerCase();
+
+    modeloTabla.setRowCount(0);
+    int count = 0;
+    for (Vector<Object> fila : filasOriginales) {
+      boolean coincideTexto = texto.isEmpty();
+      if (!coincideTexto) {
+        for (Object valor : fila) {
+          if (valor != null && valor.toString().toLowerCase().contains(texto)) {
+            coincideTexto = true;
+            break;
+          }
+        }
+      }
+
+      boolean coincideFecha = fecha.isEmpty();
+      if (!coincideFecha) {
+        Object valorFecha = fila.get(1);
+        if (valorFecha != null && valorFecha.toString().toLowerCase().contains(fecha)) {
+          coincideFecha = true;
+        }
+      }
+
+      if (coincideTexto && coincideFecha) {
+        modeloTabla.addRow(new Vector<>(fila));
+        count++;
+      }
+    }
+    contador.setText("Total: " + count + " registro(s)");
   }
 }

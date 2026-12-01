@@ -16,7 +16,7 @@ public class EmpleadosRepository {
 
   public List<Empleado> listar() throws SQLException {
     List<Empleado> resultado = new ArrayList<>();
-    String sql = "SELECT id_empleado, id_departamento, id_rol, emp_cedula, emp_apellido1, emp_apellido2, emp_nombre1, emp_nombre2, emp_sexo, emp_fechanacimiento, emp_sueldo, emp_mail, estado_emp FROM empleados ORDER BY id_empleado";
+    String sql = "SELECT id_empleado, id_departamento, id_rol, emp_cedula, emp_apellido1, emp_apellido2, emp_nombre1, emp_nombre2, emp_sexo, emp_fechanacimiento, emp_sueldo, emp_mail, emp_mail_personal, estado_emp FROM empleados ORDER BY id_empleado";
     try (Connection c = Conexion.get();
         PreparedStatement ps = c.prepareStatement(sql);
         ResultSet rs = ps.executeQuery()) {
@@ -26,7 +26,7 @@ public class EmpleadosRepository {
             rs.getString("emp_cedula"), rs.getString("emp_apellido1"), rs.getString("emp_apellido2"),
             rs.getString("emp_nombre1"), rs.getString("emp_nombre2"), rs.getString("emp_sexo"),
             rs.getDate("emp_fechanacimiento"), rs.getBigDecimal("emp_sueldo"),
-            rs.getString("emp_mail"), rs.getString("estado_emp")));
+            rs.getString("emp_mail"), rs.getString("emp_mail_personal"), rs.getString("estado_emp")));
       }
     }
     return resultado;
@@ -46,7 +46,7 @@ public class EmpleadosRepository {
   }
 
   public Empleado buscarPorId(String id) throws SQLException {
-    String sql = "SELECT id_empleado, id_departamento, id_rol, emp_cedula, emp_apellido1, emp_apellido2, emp_nombre1, emp_nombre2, emp_sexo, emp_fechanacimiento, emp_sueldo, emp_mail, estado_emp FROM empleados WHERE id_empleado = ?";
+    String sql = "SELECT id_empleado, id_departamento, id_rol, emp_cedula, emp_apellido1, emp_apellido2, emp_nombre1, emp_nombre2, emp_sexo, emp_fechanacimiento, emp_sueldo, emp_mail, emp_mail_personal, estado_emp FROM empleados WHERE id_empleado = ?";
     try (Connection c = Conexion.get(); PreparedStatement ps = c.prepareStatement(sql)) {
       ps.setString(1, id);
       try (ResultSet rs = ps.executeQuery()) {
@@ -56,7 +56,7 @@ public class EmpleadosRepository {
               rs.getString("emp_cedula"), rs.getString("emp_apellido1"), rs.getString("emp_apellido2"),
               rs.getString("emp_nombre1"), rs.getString("emp_nombre2"), rs.getString("emp_sexo"),
               rs.getDate("emp_fechanacimiento"), rs.getBigDecimal("emp_sueldo"),
-              rs.getString("emp_mail"), rs.getString("estado_emp"));
+              rs.getString("emp_mail"), rs.getString("emp_mail_personal"), rs.getString("estado_emp"));
         }
       }
     }
@@ -64,7 +64,7 @@ public class EmpleadosRepository {
   }
 
   public void insertar(Empleado e) throws SQLException {
-    String sql = "INSERT INTO empleados (id_empleado, id_departamento, id_rol, emp_cedula, emp_apellido1, emp_apellido2, emp_nombre1, emp_nombre2, emp_sexo, emp_fechanacimiento, emp_sueldo, emp_mail, estado_emp) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)";
+    String sql = "INSERT INTO empleados (id_empleado, id_departamento, id_rol, emp_cedula, emp_apellido1, emp_apellido2, emp_nombre1, emp_nombre2, emp_sexo, emp_fechanacimiento, emp_sueldo, emp_mail, emp_mail_personal, estado_emp) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)";
     try (Connection conn = Conexion.get(); PreparedStatement ps = conn.prepareStatement(sql)) {
       ps.setString(1, e.id());
       ps.setString(2, e.idDepartamento());
@@ -78,13 +78,14 @@ public class EmpleadosRepository {
       ps.setDate(10, e.fechaNacimiento());
       ps.setBigDecimal(11, e.sueldo());
       ps.setString(12, e.mail());
-      ps.setString(13, e.estado());
+      ps.setString(13, e.mailPersonal());
+      ps.setString(14, e.estado());
       ps.executeUpdate();
     }
   }
 
   public void actualizar(Empleado e) throws SQLException {
-    String sql = "UPDATE empleados SET id_departamento=?, id_rol=?, emp_cedula=?, emp_apellido1=?, emp_apellido2=?, emp_nombre1=?, emp_nombre2=?, emp_sexo=?, emp_fechanacimiento=?, emp_sueldo=?, emp_mail=?, estado_emp=? WHERE id_empleado=?";
+    String sql = "UPDATE empleados SET id_departamento=?, id_rol=?, emp_cedula=?, emp_apellido1=?, emp_apellido2=?, emp_nombre1=?, emp_nombre2=?, emp_sexo=?, emp_fechanacimiento=?, emp_sueldo=?, emp_mail=?, emp_mail_personal=?, estado_emp=? WHERE id_empleado=?";
     try (Connection conn = Conexion.get(); PreparedStatement ps = conn.prepareStatement(sql)) {
       ps.setString(1, e.idDepartamento());
       ps.setString(2, e.idRol());
@@ -97,8 +98,9 @@ public class EmpleadosRepository {
       ps.setDate(9, e.fechaNacimiento());
       ps.setBigDecimal(10, e.sueldo());
       ps.setString(11, e.mail());
-      ps.setString(12, e.estado());
-      ps.setString(13, e.id());
+      ps.setString(12, e.mailPersonal());
+      ps.setString(13, e.estado());
+      ps.setString(14, e.id());
       ps.executeUpdate();
     }
   }

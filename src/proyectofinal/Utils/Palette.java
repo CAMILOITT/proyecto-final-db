@@ -3,12 +3,12 @@ package proyectofinal.Utils;
 import java.awt.Color;
 
 public final class Palette {
-  public static final Color COMPRAS = new Color(167, 213, 232);
-  public static final Color INVENTARIOS = new Color(143, 234, 151);
-  public static final Color VENTAS = new Color(255, 224, 168);
-  public static final Color TALENTO = new Color(227, 174, 227);
-  public static final Color CONTABILIDAD = new Color(255, 174, 184);
-  public static final Color DATABASE = new Color(239, 226, 138);
+  public static final Color COMPRAS = new Color(0xadd8e6);
+  public static final Color INVENTARIOS = new Color(0x90ee90);
+  public static final Color VENTAS = new Color(0xffe4b5);
+  public static final Color TALENTO = new Color(0xdda0dd);
+  public static final Color CONTABILIDAD = new Color(0xffb6c1);
+  public static final Color DATABASE = new Color(0xf0e68c);
 
   public static final Color TITULO = new Color(31, 78, 121);
   public static final Color FONDO = new Color(245, 246, 248);
@@ -17,6 +17,12 @@ public final class Palette {
   public static final Color PELIGRO = new Color(176, 42, 55);
   public static final Color EXITO = new Color(22, 135, 84);
   public static final Color TEXTO_SUAVE = new Color(90, 98, 110);
+
+  // pills / badges
+  public static final Color AZUL_PILL = new Color(37, 99, 235);
+  public static final Color MORADO_PILL = new Color(124, 58, 237);
+  public static final Color AMBAR_PILL = new Color(180, 120, 0);
+  public static final Color GRIS_PILL = new Color(100, 116, 139);
 
   // reutilizables
   public static final Color VERDE_OK = new Color(0, 128, 0);

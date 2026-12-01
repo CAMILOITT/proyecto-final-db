@@ -1,7 +1,6 @@
 package proyectofinal.Views;
 
 import java.awt.BorderLayout;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -14,7 +13,9 @@ import proyectofinal.Controladores.ClientesController;
 import proyectofinal.Models.Cliente;
 import proyectofinal.Utils.Estados;
 import proyectofinal.Utils.Palette;
+import proyectofinal.Widgets.CeldaEnriquecida;
 import proyectofinal.Widgets.ListadoPanel;
+import proyectofinal.Widgets.TablaUtils;
 
 public class ClientesFrame extends JPanel {
 
@@ -24,7 +25,7 @@ public class ClientesFrame extends JPanel {
 
     ClientesController ctrl = new ClientesController();
 
-    String[] columnas = { "Editar", "Desactivar", "Código", "Nombre", "RUC/Cédula", "Ciudad",
+    String[] columnas = { "Editar", "Eliminar", "Código", "Nombre", "RUC/Cédula", "Ciudad",
         "Teléfono", "Celular", "Email", "Dirección", "Estado" };
     int[] anchos = { 70, 80, 90, 200, 120, 150, 110, 110, 180, 200, 80 };
     int colId = 2;
@@ -44,7 +45,7 @@ public class ClientesFrame extends JPanel {
             f.add("");
             f.add("");
             f.add(c.id());
-            f.add(c.nombre());
+            f.add(new CeldaEnriquecida(c.nombre(), c.mail()));
             f.add(c.ruc());
             f.add(ciudadNombre.getOrDefault(c.idCiudad(), c.idCiudad()));
             f.add(c.telefono());
@@ -69,6 +70,8 @@ public class ClientesFrame extends JPanel {
           return d.abrir();
         });
 
+    TablaUtils.instalarCeldaEnriquecida(panel.getTabla(), 3);
+    panel.recargar();
     add(panel, BorderLayout.CENTER);
   }
 }

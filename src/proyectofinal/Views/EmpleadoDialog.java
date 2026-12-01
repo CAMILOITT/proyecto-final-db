@@ -36,7 +36,8 @@ public class EmpleadoDialog extends DialogoFormulario {
   private AppComboBox cmbDepartamento;
   private AppComboBox cmbRol;
   private AppTextField txtSueldo;
-  private AppTextField txtEmail;
+  private AppTextField txtEmailInstitucional;
+  private AppTextField txtEmailPersonal;
   private AppComboBox cmbEstado;
 
   private Empleado existente;
@@ -62,7 +63,8 @@ public class EmpleadoDialog extends DialogoFormulario {
     cmbDepartamento = new AppComboBox();
     cmbRol = new AppComboBox();
     txtSueldo = new AppTextField(12);
-    txtEmail = new AppTextField(30);
+    txtEmailInstitucional = new AppTextField(30);
+    txtEmailPersonal = new AppTextField(30);
     cmbEstado = new AppComboBox("Activo", "Inactivo");
 
     form.agregar("Código", txtCodigo);
@@ -76,7 +78,8 @@ public class EmpleadoDialog extends DialogoFormulario {
     form.agregar("Departamento", cmbDepartamento);
     form.agregar("Rol", cmbRol);
     form.agregar("Sueldo", txtSueldo);
-    form.agregar("Email", txtEmail);
+    form.agregar("Correo institucional", txtEmailInstitucional);
+    form.agregar("Correo personal", txtEmailPersonal);
     form.agregar("Estado", cmbEstado);
 
     for (String[] d : ctrl.departamentos()) {
@@ -100,7 +103,8 @@ public class EmpleadoDialog extends DialogoFormulario {
         ComboUtils.seleccionar(cmbDepartamento, existente.idDepartamento());
         ComboUtils.seleccionar(cmbRol, existente.idRol());
         txtSueldo.setText(existente.sueldo() == null ? "" : existente.sueldo().toPlainString());
-        txtEmail.setText(existente.mail());
+        txtEmailInstitucional.setText(existente.mail());
+        txtEmailPersonal.setText(existente.mailPersonal());
         cmbEstado.setSelectedItem(Estados.general(existente.estado()));
       }
     } else {
@@ -163,7 +167,8 @@ public class EmpleadoDialog extends DialogoFormulario {
       Mensajes.error(this, msg);
       return false;
     }
-    msg = Validaciones.email(txtEmail.getText().trim(), "Email");
+    msg = Validaciones.email(txtEmailInstitucional.getText().trim(), "Correo institucional");
+    msg = Validaciones.email(txtEmailPersonal.getText().trim(), "Correo personal");
     if (msg != null) {
       Mensajes.error(this, msg);
       return false;
@@ -182,7 +187,8 @@ public class EmpleadoDialog extends DialogoFormulario {
           String.valueOf(cmbSexo.getSelectedItem()),
           Date.valueOf(fecha),
           new BigDecimal(sueldo.replace(",", ".")),
-          txtEmail.getText().trim(),
+          txtEmailInstitucional.getText().trim(),
+          txtEmailPersonal.getText().trim(),
           Estados.codigoGeneral(String.valueOf(cmbEstado.getSelectedItem())));
       if (id == null) {
         ctrl.insertar(e);

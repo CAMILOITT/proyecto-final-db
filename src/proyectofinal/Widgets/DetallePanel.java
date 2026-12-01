@@ -1,12 +1,13 @@
 package proyectofinal.Widgets;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
+
 import javax.swing.BorderFactory;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.border.TitledBorder;
+
 import proyectofinal.Utils.Palette;
 
 public class DetallePanel extends JPanel {
@@ -26,20 +27,21 @@ public class DetallePanel extends JPanel {
     add(insercion, BorderLayout.NORTH);
 
     tabla = new JTable(modelo);
-    tabla.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
-    tabla.setRowHeight(24);
-    tabla.setSelectionBackground(new Color(220, 235, 252));
+    TablaUtils.estilizar(tabla, -1, false);
     for (int i = 0; i < columnas.length && i < anchos.length; i++) {
       javax.swing.table.TableColumn col = tabla.getColumnModel().getColumn(i);
       col.setPreferredWidth(anchos[i]);
       col.setWidth(anchos[i]);
     }
-    JScrollPane scroll = new JScrollPane(tabla);
-    scroll.setBorder(BorderFactory.createEmptyBorder());
-    scroll.getViewport().setBackground(Color.WHITE);
+    JScrollPane scroll = TablaUtils.envolverTabla(tabla);
     add(scroll, BorderLayout.CENTER);
   }
 
-  public JPanel getBarraInsercion() { return insercion; }
-  public JTable getTabla() { return tabla; }
+  public JPanel getBarraInsercion() {
+    return insercion;
+  }
+
+  public JTable getTabla() {
+    return tabla;
+  }
 }

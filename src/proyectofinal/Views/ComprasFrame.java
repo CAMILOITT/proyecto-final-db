@@ -16,7 +16,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import javax.swing.BorderFactory;
 import javax.swing.DefaultCellEditor;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JComboBox;
@@ -40,6 +39,7 @@ import proyectofinal.Utils.Palette;
 import proyectofinal.Widgets.AppButton;
 import proyectofinal.Widgets.AppComboBox;
 import proyectofinal.Widgets.AppTextField;
+import proyectofinal.Widgets.TablaUtils;
 import proyectofinal.Widgets.TitleLabel;
 
 /**
@@ -107,7 +107,9 @@ public class ComprasFrame extends JPanel {
 
     tablaLineas = new JTable(modeloLineas);
     tablaLineas.setFont(FUENTE);
-    tablaLineas.setRowHeight(24);
+    TablaUtils.estilizar(tablaLineas, 5, false);
+    TablaUtils.instalarPillEstado(tablaLineas, 5);
+    tablaLineas.setRowHeight(28);
     tablaLineas.setSelectionBackground(new Color(220, 235, 252));
 
     configurarTabla();
@@ -158,7 +160,7 @@ public class ComprasFrame extends JPanel {
     JPanel panelLineas = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
     panelLineas.setOpaque(false);
 
-    AppButton btnAgregarLinea = new AppButton("+ Agregar Línea", "agregar-linea");
+    AppButton btnAgregarLinea = new AppButton("Agregar Línea", "agregar-linea");
     btnAgregarLinea.setFont(FUENTE);
     btnAgregarLinea.setBackground(Palette.INVENTARIOS);
     btnAgregarLinea.setBorderPainted(false);
@@ -179,9 +181,7 @@ public class ComprasFrame extends JPanel {
     addG(centro, panelLineas, 0, 4, 6, 1, 1.0, 0, GridBagConstraints.HORIZONTAL);
 
     // Fila 5 tabla
-    JScrollPane scroll = new JScrollPane(tablaLineas);
-    scroll.setBorder(BorderFactory.createEmptyBorder());
-    scroll.getViewport().setBackground(Color.WHITE);
+    JScrollPane scroll = TablaUtils.envolverTabla(tablaLineas);
     addG(centro, scroll, 0, 5, 6, 1, 1.0, 1.0, GridBagConstraints.BOTH);
 
     // Fila 6 totales

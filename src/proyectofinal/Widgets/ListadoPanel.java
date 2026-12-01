@@ -7,7 +7,6 @@ import java.awt.FlowLayout;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
 import java.util.Vector;
 
 import javax.swing.JLabel;
@@ -26,7 +25,7 @@ import proyectofinal.Views.MainFrame;
 public class ListadoPanel extends JPanel {
 
   public interface Cargador {
-    List<Vector<Object>> cargar() throws SQLException;
+    java.util.List<Vector<Object>> cargar() throws SQLException;
   }
 
   public interface AccionId {
@@ -52,8 +51,10 @@ public class ListadoPanel extends JPanel {
   private final DefaultTableModel modeloTabla;
   private final JTable tabla;
   private final JLabel contador = new JLabel("Total: 0 registro(s)");
+  private JScrollPane scroll;
+  private final JPanel centro = new JPanel(new BorderLayout(4, 4));
 
-  private List<Vector<Object>> filasOriginales = new ArrayList<>();
+  private java.util.List<Vector<Object>> filasOriginales = new ArrayList<>();
 
   public ListadoPanel(MainFrame padre, String titulo, Color acento, String[] columnas, int[] anchos,
       int colId, int colEstado, int[] columnasDerecha, Cargador cargador, AccionId eliminar,
@@ -71,7 +72,7 @@ public class ListadoPanel extends JPanel {
     setBackground(Palette.FONDO);
     setLayout(new BorderLayout(8, 8));
 
-    PanelTitulo panelTitulo = new PanelTitulo(titulo, acento, () -> padre.mostrar("reportes"));
+    PanelTitulo panelTitulo = new PanelTitulo(titulo, acento);
     if (nuevo != null) {
       AppButton btnNuevo = new AppButton("Nuevo", "mas", 20).primario();
       btnNuevo.accion(e -> {
@@ -96,13 +97,16 @@ public class ListadoPanel extends JPanel {
 
     tabla = new JTable(modeloTabla);
     TablaUtils.estilizar(tabla, colEstado, true, columnasDerecha);
+    TablaUtils.instalarPillEstado(tabla, colEstado);
 
     for (int i = 0; i < anchos.length && i < tabla.getColumnCount(); i++) {
       tabla.getColumnModel().getColumn(i).setPreferredWidth(anchos[i]);
       tabla.getColumnModel().getColumn(i).setWidth(anchos[i]);
     }
 
-    TablaUtils.instalarColumnaIcono(tabla, 0, "lapiz", "Editar", (filaModelo) -> {
+    // Botones de acción siempre visibles y compactos: editar (azul) y eliminar
+    // (rojo).
+    TablaUtils.instalarColumnaIcono(tabla, 0, "lapiz", "Editar", Palette.AZUL_PILL, (filaModelo) -> {
       if (editar == null) {
         return;
       }
@@ -116,24 +120,24 @@ public class ListadoPanel extends JPanel {
       }
     });
 
-    TablaUtils.instalarColumnaIcono(tabla, 1, "equis", "Desactivar", (filaModelo) -> {
-      if (eliminar == null) {
-        return;
-      }
-      String id = String.valueOf(modeloTabla.getValueAt(filaModelo, colId));
-      if (!Mensajes.confirmar(this, "¿Desactivar el registro seleccionado?")) {
-        return;
-      }
-      try {
-        if (eliminar.ejecutar(id)) {
-          recargar();
-        }
-      } catch (SQLException ex) {
-        Mensajes.errorSql(this, "desactivar el registro", ex);
-      }
-    });
+    TablaUtils.instalarColumnaIcono(tabla, 1, "equis", "Eliminar", Palette.PELIGRO,
+        (filaModelo) -> {
+          if (eliminar == null) {
+            return;
+          }
+          String id = String.valueOf(modeloTabla.getValueAt(filaModelo, colId));
+          if (!Mensajes.confirmar(this, "¿Eliminar el registro seleccionado?")) {
+            return;
+          }
+          try {
+            if (eliminar.ejecutar(id)) {
+              recargar();
+            }
+          } catch (SQLException ex) {
+            Mensajes.errorSql(this, "Eliminar el registro", ex);
+          }
+        });
 
-    JPanel centro = new JPanel(new BorderLayout(4, 4));
     centro.setOpaque(false);
 
     JPanel barra = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
@@ -159,9 +163,7 @@ public class ListadoPanel extends JPanel {
     barra.add(buscar);
     centro.add(barra, BorderLayout.NORTH);
 
-    JScrollPane scroll = new JScrollPane(tabla);
-    scroll.setBorder(new EmptyBorder(0, 0, 0, 0));
-    scroll.getViewport().setBackground(Color.WHITE);
+    scroll = TablaUtils.envolverTabla(tabla);
     centro.add(scroll, BorderLayout.CENTER);
 
     add(centro, BorderLayout.CENTER);
@@ -174,12 +176,16 @@ public class ListadoPanel extends JPanel {
 
   public void recargar() {
     try {
-      List<Vector<Object>> datos = cargador.cargar();
+      java.util.List<Vector<Object>> datos = cargador.cargar();
       filasOriginales = datos == null ? new ArrayList<>() : datos;
       filtrar();
     } catch (SQLException e) {
       Mensajes.errorSql(this, "cargar los datos", e);
     }
+  }
+
+  public JTable getTabla() {
+    return tabla;
   }
 
   public void filtrar() {

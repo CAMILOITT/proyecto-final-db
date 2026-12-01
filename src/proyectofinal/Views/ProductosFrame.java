@@ -1,12 +1,11 @@
 package proyectofinal.Views;
 
 import java.awt.BorderLayout;
-
-import javax.swing.JPanel;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Vector;
+
+import javax.swing.JPanel;
 
 import proyectofinal.Controladores.ProductosController;
 import proyectofinal.Models.Producto;
@@ -21,7 +20,7 @@ public class ProductosFrame extends JPanel {
 
     ProductosController ctrl = new ProductosController();
 
-    String[] columnas = { "Editar", "Desactivar", "Código", "Descripción", "UM Compra", "UM Venta",
+    String[] columnas = { "Editar", "Eliminar", "Código", "Descripción", "UM Compra", "UM Venta",
         "Valor Compra", "Precio Venta", "Grava IVA", "Saldo Inicial", "Ingresos", "Egresos",
         "Ajustes", "Saldo Final", "Estado" };
     int[] anchos = { 70, 80, 90, 200, 90, 90, 100, 100, 80, 90, 80, 80, 80, 90, 80 };

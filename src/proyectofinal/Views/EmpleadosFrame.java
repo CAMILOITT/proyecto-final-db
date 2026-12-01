@@ -1,7 +1,6 @@
 package proyectofinal.Views;
 
 import java.awt.BorderLayout;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -24,12 +23,13 @@ public class EmpleadosFrame extends JPanel {
 
     EmpleadosController ctrl = new EmpleadosController();
 
-    String[] columnas = { "Editar", "Desactivar", "Código", "Cédula", "Apellido 1", "Apellido 2",
-        "Nombre 1", "Nombre 2", "Sexo", "Fecha Nac.", "Departamento", "Rol", "Sueldo", "Email",
+    String[] columnas = { "Editar", "Eliminar", "Código", "Cédula", "Apellido 1", "Apellido 2",
+        "Nombre 1", "Nombre 2", "Sexo", "Fecha Nac.", "Departamento", "Rol", "Sueldo", "Correo institucional",
+        "Correo personal",
         "Estado" };
-    int[] anchos = { 70, 80, 90, 110, 120, 120, 120, 120, 100, 110, 150, 150, 90, 180, 80 };
+    int[] anchos = { 70, 80, 90, 110, 120, 120, 120, 120, 100, 110, 150, 150, 90, 180, 150, 80 };
     int colId = 2;
-    int colEstado = 14;
+    int colEstado = 15;
     int[] derecha = { 12 };
 
     ListadoPanel panel = new ListadoPanel(padre, "Empleados", Palette.TALENTO, columnas, anchos,
@@ -60,6 +60,7 @@ public class EmpleadosFrame extends JPanel {
             f.add(rolNombre.getOrDefault(e.idRol(), e.idRol()));
             f.add(e.sueldo() == null ? "" : String.format("%.2f", e.sueldo()));
             f.add(e.mail());
+            f.add(e.mailPersonal());
             f.add(Estados.general(e.estado()));
             filas.add(f);
           }

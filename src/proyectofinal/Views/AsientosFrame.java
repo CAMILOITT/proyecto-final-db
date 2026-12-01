@@ -105,13 +105,6 @@ public class AsientosFrame extends JPanel {
 
     JPanel izq = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
     izq.setOpaque(false);
-    AppButton regresar = new AppButton("", "regresar");
-    regresar.setFont(FUENTE);
-    regresar.setBorderPainted(false);
-    regresar.setFocusPainted(false);
-    regresar.setToolTipText("Regresar al panel de reportes");
-    regresar.accion(e -> padre.mostrar("reportes"));
-    izq.add(regresar.build());
     izq.add(new JLabel("Buscar asiento:"));
     izq.add(txtBuscar);
     AppButton btnBuscar = new AppButton("Buscar", "buscar");
@@ -247,7 +240,7 @@ public class AsientosFrame extends JPanel {
     insercion.add(txtDebe);
     insercion.add(new JLabel("Haber:"));
     insercion.add(txtHaber);
-    AppButton btnAgregar = new AppButton("+ Agregar", "agregar-linea");
+    AppButton btnAgregar = new AppButton("Agregar", "agregar-linea");
     btnAgregar.setFont(FUENTE);
     btnAgregar.setBackground(Palette.INVENTARIOS);
     btnAgregar.setBorderPainted(false);
@@ -282,7 +275,8 @@ public class AsientosFrame extends JPanel {
     };
     tablaDetalle = new JTable(modeloDetalle);
     tablaDetalle.setFont(FUENTE);
-    tablaDetalle.setRowHeight(24);
+    TablaUtils.estilizar(tablaDetalle, -1, false);
+    tablaDetalle.setRowHeight(28);
     tablaDetalle.setSelectionBackground(new Color(220, 235, 252));
 
     for (int i = 0; i < COLUMNAS.length; i++) {
@@ -291,9 +285,7 @@ public class AsientosFrame extends JPanel {
     }
     TablaUtils.instalarColumnaQuitar(tablaDetalle, modeloDetalle, this::recalcularTotales);
 
-    JScrollPane scroll = new JScrollPane(tablaDetalle);
-    scroll.setBorder(BorderFactory.createEmptyBorder());
-    scroll.getViewport().setBackground(Color.WHITE);
+    JScrollPane scroll = TablaUtils.envolverTabla(tablaDetalle);
     panel.add(scroll, BorderLayout.CENTER);
     return panel;
   }

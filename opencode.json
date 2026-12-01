@@ -5,5 +5,15 @@
       "nbroject/**",
       "build.xml"
     ]
+  },
+  "lsp": {
+    "java": {
+      "command": [
+        "jdtls"
+      ],
+      "extensions": [
+        ".java"
+      ]
+    }
   }
 }

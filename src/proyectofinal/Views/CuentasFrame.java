@@ -1,7 +1,6 @@
 package proyectofinal.Views;
 
 import java.awt.BorderLayout;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -24,7 +23,7 @@ public class CuentasFrame extends JPanel {
 
     CuentasController ctrl = new CuentasController();
 
-    String[] columnas = { "Editar", "Desactivar", "Código", "Cuenta Padre", "Tipo", "Nivel",
+    String[] columnas = { "Editar", "Eliminar", "Código", "Cuenta Padre", "Tipo", "Nivel",
         "Descripción", "Estado" };
     int[] anchos = { 70, 80, 100, 120, 120, 70, 260, 80 };
     int colId = 2;
