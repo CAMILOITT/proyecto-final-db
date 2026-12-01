@@ -42,6 +42,24 @@ public class AjustesRepository {
     return null;
   }
 
+  public List<String> buscarCodigos(String texto) throws SQLException {
+    List<String> resultado = new ArrayList<>();
+    String sql = "SELECT id_ajuste FROM ajustes "
+        + "WHERE id_ajuste ILIKE ? OR COALESCE(aju_descripcion, '') ILIKE ? "
+        + "ORDER BY id_ajuste LIMIT 20";
+    String patron = "%" + (texto == null ? "" : texto.trim()) + "%";
+    try (Connection c = Conexion.get(); PreparedStatement ps = c.prepareStatement(sql)) {
+      ps.setString(1, patron);
+      ps.setString(2, patron);
+      try (ResultSet rs = ps.executeQuery()) {
+        while (rs.next()) {
+          resultado.add(rs.getString("id_ajuste"));
+        }
+      }
+    }
+    return resultado;
+  }
+
   public List<Object[]> listarDetalleConProducto(String idAjuste) throws SQLException {
     List<Object[]> resultado = new ArrayList<>();
     String sql = "SELECT p.id_producto, p.pro_descripcion, p.pro_um_venta, p.pro_saldo_final, p.pro_valor_compra, x.pxa_cantidad, x.pxa_qty_ajustada, x.estado_pxa "

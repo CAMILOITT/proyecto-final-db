@@ -41,6 +41,18 @@ public class FacturasRepository {
     return null;
   }
 
+  public List<String> buscarCodigos(String texto) throws SQLException {
+    List<String> resultado = new ArrayList<>();
+    String sql = "SELECT id_factura FROM facturas WHERE id_factura ILIKE ? "
+        + "OR COALESCE(fac_descripcion, '') ILIKE ? ORDER BY id_factura LIMIT 20";
+    String patron = "%" + (texto == null ? "" : texto.trim()) + "%";
+    try (Connection c = Conexion.get(); PreparedStatement ps = c.prepareStatement(sql)) {
+      ps.setString(1, patron); ps.setString(2, patron);
+      try (ResultSet rs = ps.executeQuery()) { while (rs.next()) resultado.add(rs.getString(1)); }
+    }
+    return resultado;
+  }
+
   public boolean existe(String id) throws SQLException {
     String sql = "SELECT 1 FROM facturas WHERE id_factura = ?";
     try (Connection c = Conexion.get(); PreparedStatement ps = c.prepareStatement(sql)) {

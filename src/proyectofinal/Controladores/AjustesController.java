@@ -23,6 +23,10 @@ public class AjustesController {
     return repository.buscarPorId(id);
   }
 
+  public List<String> buscarCodigos(String texto) throws SQLException {
+    return repository.buscarCodigos(texto);
+  }
+
   public List<Object[]> listarDetalleConProducto(String id) throws SQLException {
     return repository.listarDetalleConProducto(id);
   }

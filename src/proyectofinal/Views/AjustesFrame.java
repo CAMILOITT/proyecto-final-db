@@ -32,6 +32,7 @@ import proyectofinal.Utils.Validaciones;
 import proyectofinal.Widgets.AppButton;
 import proyectofinal.Widgets.AppComboBox;
 import proyectofinal.Widgets.AppTextField;
+import proyectofinal.Widgets.BuscadorComboBox;
 import proyectofinal.Widgets.PanelTitulo;
 import proyectofinal.Widgets.TablaUtils;
 
@@ -46,7 +47,7 @@ public class AjustesFrame extends JPanel {
   private final AjustesController controlador = new AjustesController();
   private final MainFrame padre;
 
-  private final AppTextField txtBuscar = new AppTextField(12);
+  private final BuscadorComboBox comboBuscar = new BuscadorComboBox();
   private final AppTextField txtCodigo = new AppTextField(12);
   private final AppTextField txtFecha = new AppTextField(12);
   private final AppComboBox comboTipo = new AppComboBox("Ingreso por sobrante",
@@ -94,6 +95,15 @@ public class AjustesFrame extends JPanel {
     txtFecha.setText(LocalDate.now().toString());
 
     cargarCatalogos();
+    comboBuscar.buscarCon(texto -> {
+      try {
+        return controlador.buscarCodigos(texto);
+      } catch (SQLException e) {
+        return List.of();
+      }
+    }).alSeleccionar(e -> buscar());
+    comboBuscar.setPreferredSize(new java.awt.Dimension(180, 26));
+    comboBuscar.consultarAhora();
     try {
       usuarioActual = controlador.usuarioActivo();
     } catch (SQLException e) {
@@ -110,15 +120,7 @@ public class AjustesFrame extends JPanel {
     JPanel izq = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
     izq.setOpaque(false);
 
-    izq.add(new JLabel("Buscar ajuste:"));
-    izq.add(txtBuscar);
-    AppButton btnBuscar = new AppButton("Buscar", "buscar");
-    btnBuscar.setFont(FUENTE);
-    btnBuscar.setBackground(Palette.COMPRAS);
-    btnBuscar.setBorderPainted(false);
-    btnBuscar.setFocusPainted(false);
-    btnBuscar.accion(e -> buscar());
-    izq.add(btnBuscar.build());
+    izq.add(comboBuscar);
     barra.add(izq, BorderLayout.WEST);
 
     JPanel der = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
@@ -327,7 +329,8 @@ public class AjustesFrame extends JPanel {
   }
 
   private void buscar() {
-    String numero = txtBuscar.getText().trim();
+    Object seleccionado = comboBuscar.getSelectedItem();
+    String numero = seleccionado == null ? "" : seleccionado.toString().trim();
     if (numero.isEmpty()) {
       JOptionPane.showMessageDialog(this, "Ingrese código de ajuste", "Aviso", JOptionPane.WARNING_MESSAGE);
       return;

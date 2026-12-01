@@ -17,6 +17,7 @@ import proyectofinal.Controladores.LogsController;
 import proyectofinal.Models.Log;
 import proyectofinal.Utils.Palette;
 import proyectofinal.Widgets.AppTextField;
+import proyectofinal.Widgets.Paginador;
 import proyectofinal.Widgets.PanelTitulo;
 import proyectofinal.Widgets.TablaUtils;
 
@@ -25,12 +26,15 @@ public class LogsFrame extends JPanel {
   private final JTable tabla;
   private final DefaultTableModel modeloTabla;
   private final JLabel contador = new JLabel("Total: 0 registro(s)");
+  private JScrollPane scroll;
+  private Paginador paginador;
   private final SimpleDateFormat formato = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
 
   private final AppTextField txtBuscar = new AppTextField(28);
   private final AppTextField txtFecha = new AppTextField(28);
 
   private List<Vector<Object>> filasOriginales = new ArrayList<>();
+  private List<Vector<Object>> filasFiltradas = new ArrayList<>();
 
   public LogsFrame(MainFrame padre) {
     setBackground(Palette.FONDO);
@@ -64,11 +68,18 @@ public class LogsFrame extends JPanel {
       tabla.getColumnModel().getColumn(i).setWidth(anchos[i]);
     }
 
-    JScrollPane scroll = TablaUtils.envolverTabla(tabla);
+    scroll = TablaUtils.envolverTabla(tabla);
     add(scroll, BorderLayout.CENTER);
 
+    paginador = new Paginador(tabla, modeloTabla, scroll, contador);
+    paginador.setAcento(Palette.DATABASE);
+
+    JPanel sur = new JPanel(new BorderLayout());
+    sur.setOpaque(false);
+    sur.add(paginador.getBarra(), BorderLayout.CENTER);
     contador.setBorder(new EmptyBorder(4, 12, 8, 12));
-    add(contador, BorderLayout.SOUTH);
+    sur.add(contador, BorderLayout.EAST);
+    add(sur, BorderLayout.SOUTH);
 
     cargar();
   }
@@ -147,8 +158,7 @@ public class LogsFrame extends JPanel {
     String texto = txtBuscar.getText().trim().toLowerCase();
     String fecha = txtFecha.getText().trim().toLowerCase();
 
-    modeloTabla.setRowCount(0);
-    int count = 0;
+    filasFiltradas = new ArrayList<>();
     for (Vector<Object> fila : filasOriginales) {
       boolean coincideTexto = texto.isEmpty();
       if (!coincideTexto) {
@@ -169,10 +179,9 @@ public class LogsFrame extends JPanel {
       }
 
       if (coincideTexto && coincideFecha) {
-        modeloTabla.addRow(new Vector<>(fila));
-        count++;
+        filasFiltradas.add(new Vector<>(fila));
       }
     }
-    contador.setText("Total: " + count + " registro(s)");
+    paginador.setDatos(filasFiltradas);
   }
 }

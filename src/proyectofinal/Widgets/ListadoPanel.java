@@ -46,6 +46,7 @@ public class ListadoPanel extends JPanel {
   private final int colEstado;
   private final int[] columnasDerecha;
   private final String[] columnas;
+  private final Color acento;
 
   private final AppTextField buscar = new AppTextField(28);
   private final DefaultTableModel modeloTabla;
@@ -54,6 +55,7 @@ public class ListadoPanel extends JPanel {
   private JScrollPane scroll;
   private final JPanel centro = new JPanel(new BorderLayout(4, 4));
 
+  private Paginador paginador;
   private java.util.List<Vector<Object>> filasOriginales = new ArrayList<>();
 
   public ListadoPanel(MainFrame padre, String titulo, Color acento, String[] columnas, int[] anchos,
@@ -68,6 +70,7 @@ public class ListadoPanel extends JPanel {
     this.eliminar = eliminar;
     this.editar = editar;
     this.nuevo = nuevo;
+    this.acento = acento;
 
     setBackground(Palette.FONDO);
     setLayout(new BorderLayout(8, 8));
@@ -170,8 +173,15 @@ public class ListadoPanel extends JPanel {
 
     add(centro, BorderLayout.CENTER);
 
+    paginador = new Paginador(tabla, modeloTabla, scroll, contador);
+    paginador.setAcento(acento);
+
+    JPanel sur = new JPanel(new BorderLayout());
+    sur.setOpaque(false);
+    sur.add(paginador.getBarra(), BorderLayout.CENTER);
     contador.setBorder(new EmptyBorder(4, 12, 8, 12));
-    add(contador, BorderLayout.SOUTH);
+    sur.add(contador, BorderLayout.SOUTH);
+    add(sur, BorderLayout.SOUTH);
 
     recargar();
   }
@@ -192,8 +202,7 @@ public class ListadoPanel extends JPanel {
 
   public void filtrar() {
     String texto = buscar.getText().trim().toLowerCase();
-    modeloTabla.setRowCount(0);
-    int count = 0;
+    java.util.List<Vector<Object>> filtradas = new ArrayList<>();
     for (Vector<Object> fila : filasOriginales) {
       boolean coincide = texto.isEmpty();
       if (!coincide) {
@@ -205,10 +214,17 @@ public class ListadoPanel extends JPanel {
         }
       }
       if (coincide) {
-        modeloTabla.addRow(new Vector<>(fila));
-        count++;
+        filtradas.add(new Vector<>(fila));
       }
     }
-    contador.setText("Total: " + count + " registro(s)");
+    if (paginador != null) {
+      paginador.setDatos(filtradas);
+    } else {
+      modeloTabla.setRowCount(0);
+      for (Vector<Object> f : filtradas) {
+        modeloTabla.addRow(f);
+      }
+      contador.setText("Total: " + filtradas.size() + " registro(s)");
+    }
   }
 }
