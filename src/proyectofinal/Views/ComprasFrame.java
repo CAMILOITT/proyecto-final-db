@@ -40,6 +40,7 @@ import proyectofinal.Widgets.AppButton;
 import proyectofinal.Widgets.AppComboBox;
 import proyectofinal.Widgets.AppTextField;
 import proyectofinal.Widgets.TablaUtils;
+import proyectofinal.Widgets.PanelTitulo;
 import proyectofinal.Widgets.TitleLabel;
 
 /**
@@ -84,9 +85,8 @@ public class ComprasFrame extends JPanel {
     setBackground(Palette.FONDO);
     setLayout(new BorderLayout(8, 8));
 
-    TitleLabel titulo = TitleLabel.principal("ORDEN DE COMPRA");
-    titulo.setBorder(new EmptyBorder(12, 0, 8, 0));
-    add(titulo, BorderLayout.NORTH);
+    PanelTitulo panelTitulo = new PanelTitulo("Compras", Palette.COMPRAS);
+    add(panelTitulo, BorderLayout.NORTH);
 
     cargarCatalogos();
 

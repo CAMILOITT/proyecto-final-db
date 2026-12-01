@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "ProyectoFinal - ejecutar",
+      "request": "launch",
+      "mainClass": "proyectofinal.ProyectoFinal",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    }
+  ]
+}

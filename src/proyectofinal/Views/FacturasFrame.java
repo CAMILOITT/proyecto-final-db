@@ -32,6 +32,7 @@ import proyectofinal.Utils.Validaciones;
 import proyectofinal.Widgets.AppButton;
 import proyectofinal.Widgets.AppComboBox;
 import proyectofinal.Widgets.AppTextField;
+import proyectofinal.Widgets.PanelTitulo;
 import proyectofinal.Widgets.TablaUtils;
 
 public class FacturasFrame extends JPanel {
@@ -83,7 +84,11 @@ public class FacturasFrame extends JPanel {
     setLayout(new BorderLayout(8, 8));
     setBorder(new EmptyBorder(8, 8, 8, 8));
 
-    add(crearBarraSuperior(), BorderLayout.NORTH);
+    JPanel norte = new JPanel(new BorderLayout(0, 4));
+    norte.setOpaque(false);
+    norte.add(new PanelTitulo("Facturas", Palette.VENTAS), BorderLayout.NORTH);
+    norte.add(crearBarraSuperior(), BorderLayout.CENTER);
+    add(norte, BorderLayout.NORTH);
 
     JPanel centro = new JPanel(new BorderLayout(8, 8));
     centro.setOpaque(false);
