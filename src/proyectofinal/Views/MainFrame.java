@@ -13,7 +13,7 @@ import javax.swing.SwingConstants;
 
 import proyectofinal.Utils.Iconos;
 import proyectofinal.Widgets.ModuloPanel;
-import proyectofinal.Widgets.ReportsPanel;
+import proyectofinal.Views.HomePanel;
 import proyectofinal.Widgets.SideMenuPanel;
 
 public class MainFrame extends JFrame {
@@ -37,9 +37,9 @@ public class MainFrame extends JFrame {
     menu = new SideMenuPanel(this);
     getContentPane().add(menu, BorderLayout.WEST);
 
-    ReportsPanel reports = new ReportsPanel(this);
-    centro.add(reports, "reportes");
-    cargados.put("reportes", reports);
+    HomePanel home = new HomePanel(this);
+    centro.add(home, "reportes");
+    cargados.put("reportes", home);
     getContentPane().add(centro, BorderLayout.CENTER);
 
     mostrar("reportes");
@@ -60,7 +60,7 @@ public class MainFrame extends JFrame {
   private JPanel crear(String clave) {
     switch (clave) {
       case "reportes":
-        return new ReportsPanel(this);
+        return new HomePanel(this);
       case "compras":
         return new ComprasFrame(this);
       case "proveedores":
@@ -93,6 +93,20 @@ public class MainFrame extends JFrame {
         return new LogsFrame(this);
       default:
         return new ModuloPanel(this, clave);
+    }
+  }
+
+  public void abrirNuevoProducto() {
+    JPanel p = cargados.get("productos");
+    if (p instanceof ProductosFrame) {
+      ((ProductosFrame) p).abrirNuevo();
+    }
+  }
+
+  public void abrirNuevoCliente() {
+    JPanel p = cargados.get("clientes");
+    if (p instanceof ClientesFrame) {
+      ((ClientesFrame) p).abrirNuevo();
     }
   }
 }

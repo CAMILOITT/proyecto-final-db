@@ -29,6 +29,25 @@ public final class Palette {
   public static final Color GRIS_BOTON = new Color(230, 230, 230);
   public static final Color FONDO_BLANCO = Color.WHITE;
 
+  // Home / Centro de acción
+  public static final Color HOME_FONDO = new Color(0xF8FAFC);
+  public static final Color HOME_CARD = Color.WHITE;
+  public static final Color HOME_BORDE = new Color(0xE2E8F0);
+  public static final Color HOME_TITULO = new Color(0x0F172A);
+  public static final Color HOME_TEXTO = new Color(0x64748B);
+  public static final Color HOME_AZUL = new Color(0x2563EB);
+  public static final Color HOME_AZUL_SUAVE = new Color(0xEFF6FF);
+  public static final Color HOME_VERDE_SUAVE = new Color(0xECFDF5);
+  public static final Color HOME_VERDE_BORDE = new Color(0xA7F3D0);
+  public static final Color HOME_VERDE = new Color(0x10B981);
+  public static final Color HOME_AMBAR_SUAVE = new Color(0xFEF3C7);
+  public static final Color HOME_AMBAR = new Color(0xF59E0B);
+  public static final Color HOME_PURPURA_SUAVE = new Color(0xF3E8FF);
+  public static final Color HOME_PURPURA = new Color(0x8B5CF6);
+  public static final Color HOME_ROJO_SUAVE = new Color(0xFEE2E2);
+  public static final Color HOME_ROJO = new Color(0xEF4444);
+  public static final Color HOME_GRIS_SUAVE = new Color(0xF1F5F9);
+
   private Palette() {
   }
 }

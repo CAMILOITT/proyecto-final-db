@@ -200,6 +200,19 @@ public class ListadoPanel extends JPanel {
     return tabla;
   }
 
+  public void abrirNuevo() {
+    if (nuevo == null) {
+      return;
+    }
+    try {
+      if (nuevo.ejecutar()) {
+        recargar();
+      }
+    } catch (SQLException ex) {
+      Mensajes.errorSql(this, "crear el registro", ex);
+    }
+  }
+
   public void filtrar() {
     String texto = buscar.getText().trim().toLowerCase();
     java.util.List<Vector<Object>> filtradas = new ArrayList<>();

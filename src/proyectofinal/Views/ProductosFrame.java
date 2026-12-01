@@ -14,6 +14,8 @@ import proyectofinal.Widgets.ListadoPanel;
 
 public class ProductosFrame extends JPanel {
 
+  private final ListadoPanel panel;
+
   public ProductosFrame(MainFrame padre) {
     setLayout(new BorderLayout());
     setBackground(Palette.FONDO);
@@ -28,7 +30,7 @@ public class ProductosFrame extends JPanel {
     int colEstado = 14;
     int[] derecha = { 6, 7, 9, 10, 11, 12, 13 };
 
-    ListadoPanel panel = new ListadoPanel(padre, "Productos", Palette.INVENTARIOS, columnas, anchos,
+    panel = new ListadoPanel(padre, "Productos", Palette.INVENTARIOS, columnas, anchos,
         colId, colEstado, derecha,
         () -> {
           List<Vector<Object>> filas = new ArrayList<>();
@@ -67,5 +69,9 @@ public class ProductosFrame extends JPanel {
         });
 
     add(panel, BorderLayout.CENTER);
+  }
+
+  public void abrirNuevo() {
+    panel.abrirNuevo();
   }
 }

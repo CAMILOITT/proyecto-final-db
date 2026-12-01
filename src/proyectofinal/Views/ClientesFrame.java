@@ -19,6 +19,8 @@ import proyectofinal.Widgets.TablaUtils;
 
 public class ClientesFrame extends JPanel {
 
+  private final ListadoPanel panel;
+
   public ClientesFrame(MainFrame padre) {
     setLayout(new BorderLayout());
     setBackground(Palette.FONDO);
@@ -32,7 +34,7 @@ public class ClientesFrame extends JPanel {
     int colEstado = 10;
     int[] derecha = {};
 
-    ListadoPanel panel = new ListadoPanel(padre, "Clientes", Palette.VENTAS, columnas, anchos,
+    panel = new ListadoPanel(padre, "Clientes", Palette.VENTAS, columnas, anchos,
         colId, colEstado, derecha,
         () -> {
           Map<String, String> ciudadNombre = new HashMap<>();
@@ -73,5 +75,9 @@ public class ClientesFrame extends JPanel {
     TablaUtils.instalarCeldaEnriquecida(panel.getTabla(), 3);
     panel.recargar();
     add(panel, BorderLayout.CENTER);
+  }
+
+  public void abrirNuevo() {
+    panel.abrirNuevo();
   }
 }
