@@ -13,6 +13,7 @@ import java.util.List;
 import org.postgresql.util.PGobject;
 
 import proyectofinal.Models.DetalleOrdenCompra;
+import proyectofinal.Models.DatosOrdenCompra;
 import proyectofinal.Models.OrdenCompra;
 import proyectofinal.config.Conexion;
 
@@ -67,6 +68,20 @@ public class OrdenesCompraRepository {
     return null;
   }
 
+  public DatosOrdenCompra datosComplementarios(String codigo) throws SQLException {
+    String sql = "SELECT id_bodega, oc_fecha_entrega FROM compras WHERE id_compra = ?";
+    Connection c = Conexion.get();
+    try (PreparedStatement ps = c.prepareStatement(sql)) {
+      ps.setString(1, codigo);
+      try (ResultSet rs = ps.executeQuery()) {
+        if (rs.next()) {
+          return new DatosOrdenCompra(rs.getString("id_bodega"), rs.getDate("oc_fecha_entrega"));
+        }
+      }
+    }
+    return null;
+  }
+
   public List<DetalleOrdenCompra> listarDetalle(String ocCodigo) throws SQLException {
     List<DetalleOrdenCompra> resultado = new ArrayList<>();
     Connection c = Conexion.get();
@@ -100,10 +115,16 @@ public class OrdenesCompraRepository {
    *
    * @return el id generado por la base de datos (por ejemplo OC0013).
    */
-  public String crear(OrdenCompra orden, List<DetalleOrdenCompra> detalles, String usuario)
-      throws SQLException {
-    if (orden == null) {
-      throw new SQLException("La orden de compra no puede ser nula");
+  public String crear(OrdenCompra orden, List<DetalleOrdenCompra> detalles, String usuario,
+      String bodegaCodigo, String estadoDeseado) throws SQLException {
+    if (orden == null || bodegaCodigo == null || bodegaCodigo.trim().isEmpty()) {
+      throw new SQLException("La orden y la bodega son obligatorias.");
+    }
+    String estado = estadoDeseado == null || estadoDeseado.trim().isEmpty()
+        ? "ABI"
+        : estadoDeseado.trim().toUpperCase();
+    if (!"ABI".equals(estado) && !"APR".equals(estado) && !"ANU".equals(estado)) {
+      throw new SQLException("El estado seleccionado no es válido.");
     }
 
     PGobject json = new PGobject();
@@ -121,12 +142,98 @@ public class OrdenesCompraRepository {
         cs.execute();
 
         String idCompra = cs.getString(1);
+        try (PreparedStatement ps = c.prepareStatement(
+            "UPDATE compras SET id_bodega = ?, oc_fecha_entrega = ? WHERE id_compra = ?")) {
+          ps.setString(1, bodegaCodigo);
+          ps.setDate(2, orden.ocFechaEntregaEstimada());
+          ps.setString(3, idCompra);
+          if (ps.executeUpdate() != 1) {
+            throw new SQLException("No se pudo guardar la bodega de la orden.");
+          }
+        }
+        if ("APR".equals(estado) || "ANU".equals(estado)) {
+          String sqlEstado = "APR".equals(estado) ? SQL_APROBAR : SQL_ANULAR;
+          try (CallableStatement csEstado = c.prepareCall(sqlEstado)) {
+            csEstado.setString(1, idCompra);
+            csEstado.setString(2, usuario(usuario));
+            csEstado.execute();
+          }
+        }
         c.commit();
         return idCompra;
       } catch (SQLException e) {
         revertir(c);
         throw e;
       }
+    } finally {
+      restaurarAutoCommit(c);
+    }
+  }
+
+  /** Actualiza la cabecera y el detalle de una orden que todavía está abierta. */
+  public void actualizar(String id, OrdenCompra orden, List<DetalleOrdenCompra> detalles, String bodegaCodigo)
+      throws SQLException {
+    if (id == null || id.trim().isEmpty() || orden == null || bodegaCodigo == null
+        || bodegaCodigo.trim().isEmpty() || detalles == null || detalles.isEmpty()) {
+      throw new SQLException("La orden, la bodega y sus líneas son obligatorias.");
+    }
+    for (DetalleOrdenCompra detalle : detalles) {
+      if (detalle == null || detalle.prodCodigo() == null || detalle.prodCodigo().trim().isEmpty()
+          || detalle.dtocCantidad() == null || detalle.dtocPrecioUnitario() == null) {
+        throw new SQLException("Todas las líneas deben tener producto, cantidad y precio.");
+      }
+      try {
+        if (detalle.dtocCantidad().intValueExact() <= 0 || detalle.dtocPrecioUnitario().signum() < 0) {
+          throw new SQLException("La cantidad debe ser positiva y el precio no puede ser negativo.");
+        }
+      } catch (ArithmeticException e) {
+        throw new SQLException("La cantidad debe ser un número entero.", e);
+      }
+    }
+
+    Connection c = Conexion.get();
+    try {
+      c.setAutoCommit(false);
+      try (PreparedStatement ps = c.prepareStatement(
+          "UPDATE compras SET id_proveedor = ?, id_bodega = ?, oc_fecha_entrega = ?, "
+              + "oc_subtotal = ?, oc_iva = ? "
+              + "WHERE id_compra = ? AND estado_oc = 'ABI'")) {
+        ps.setString(1, orden.provCodigo());
+        ps.setString(2, bodegaCodigo);
+        ps.setDate(3, orden.ocFechaEntregaEstimada());
+        ps.setBigDecimal(4, orden.ocSubtotal());
+        ps.setBigDecimal(5, orden.ocIva());
+        ps.setString(6, id);
+        if (ps.executeUpdate() != 1) {
+          throw new SQLException("Solo se pueden modificar órdenes de compra abiertas.");
+        }
+      }
+
+      try (PreparedStatement borrar = c.prepareStatement("DELETE FROM proxoc WHERE id_compra = ?");
+          PreparedStatement insertar = c.prepareStatement(
+              "INSERT INTO proxoc (id_compra, id_producto, pxo_cantidad, pxo_valor, estado_pxoc) "
+                  + "VALUES (?, ?, ?, ?, ?)")) {
+        borrar.setString(1, id);
+        borrar.executeUpdate();
+        if (detalles != null) {
+          for (DetalleOrdenCompra detalle : detalles) {
+            if (detalle == null) {
+              continue;
+            }
+            insertar.setString(1, id);
+            insertar.setString(2, detalle.prodCodigo());
+            insertar.setInt(3, detalle.dtocCantidad().intValueExact());
+            insertar.setBigDecimal(4, detalle.dtocPrecioUnitario());
+            insertar.setString(5, detalle.dtocEstado() == null ? "ACT" : detalle.dtocEstado());
+            insertar.addBatch();
+          }
+          insertar.executeBatch();
+        }
+      }
+      c.commit();
+    } catch (SQLException e) {
+      revertir(c);
+      throw e;
     } finally {
       restaurarAutoCommit(c);
     }
@@ -188,7 +295,17 @@ public class OrdenesCompraRepository {
   }
 
   public List<String[]> listarBodegas() throws SQLException {
-    return new ArrayList<>();
+    List<String[]> resultado = new ArrayList<>();
+    String sql = "SELECT id_bodega, bod_nombre FROM bodegas "
+        + "WHERE estado_bod = 'ACT' ORDER BY bod_nombre";
+    Connection c = Conexion.get();
+    try (PreparedStatement ps = c.prepareStatement(sql);
+        ResultSet rs = ps.executeQuery()) {
+      while (rs.next()) {
+        resultado.add(new String[] { rs.getString("id_bodega"), rs.getString("bod_nombre") });
+      }
+    }
+    return resultado;
   }
 
   public List<String[]> listarUnidades() throws SQLException {

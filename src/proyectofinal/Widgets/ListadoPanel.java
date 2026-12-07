@@ -110,39 +110,30 @@ public class ListadoPanel extends JPanel {
       tabla.getColumnModel().getColumn(i).setWidth(anchos[i]);
     }
 
-    // Botones de acción siempre visibles y compactos: editar (azul) y eliminar
-    // (rojo).
-    TablaUtils.instalarColumnaIcono(tabla, 0, "lapiz", "Editar", Palette.AZUL_PILL, (filaModelo) -> {
-      if (editar == null) {
-        return;
-      }
-      String id = String.valueOf(modeloTabla.getValueAt(filaModelo, colId));
-      try {
-        if (editar.ejecutar(id)) {
-          recargar();
+    for (int columna = 0; columna < 2; columna++) {
+      final String accionTexto = columnas[columna];
+      final boolean esEdicion = "Editar".equalsIgnoreCase(accionTexto);
+      final AccionId accion = esEdicion ? editar : eliminar;
+      String icono = esEdicion ? "lapiz" : "equis";
+      Color color = esEdicion ? Palette.AZUL_PILL : Palette.PELIGRO;
+      TablaUtils.instalarColumnaIcono(tabla, columna, icono, accionTexto, color, (filaModelo) -> {
+        if (accion == null) {
+          return;
         }
-      } catch (SQLException ex) {
-        Mensajes.errorSql(this, "editar el registro", ex);
-      }
-    });
-
-    TablaUtils.instalarColumnaIcono(tabla, 1, "equis", "Eliminar", Palette.PELIGRO,
-        (filaModelo) -> {
-          if (eliminar == null) {
-            return;
+        String id = String.valueOf(modeloTabla.getValueAt(filaModelo, colId));
+        if (!esEdicion && !Mensajes.confirmar(this, "¿" + accionTexto + " el registro seleccionado?")) {
+          return;
+        }
+        try {
+          if (accion.ejecutar(id)) {
+            recargar();
           }
-          String id = String.valueOf(modeloTabla.getValueAt(filaModelo, colId));
-          if (!Mensajes.confirmar(this, "¿Eliminar el registro seleccionado?")) {
-            return;
-          }
-          try {
-            if (eliminar.ejecutar(id)) {
-              recargar();
-            }
-          } catch (SQLException ex) {
-            Mensajes.errorSql(this, "Eliminar el registro", ex);
-          }
-        });
+        } catch (SQLException ex) {
+          String accionDescripcion = esEdicion ? "editar" : accionTexto.toLowerCase();
+          Mensajes.errorSql(this, accionDescripcion + " el registro", ex);
+        }
+      });
+    }
 
     centro.setOpaque(false);
 

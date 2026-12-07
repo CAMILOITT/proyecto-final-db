@@ -1,3 +1,7 @@
 # Proyecto final
 
-Este es el proyecto final de db, en donde es la creacion de una aplicacion de java con swing y base de datos en postgresql, actualmente tienen una base de datos de 30 tablas, en donde se encuentran diferentes modulos.
+Aplicacion de escritorio Java Swing con PostgreSQL para la gestion comercial.
+
+El esquema de la base de datos esta en `sql/creacion.sql` y los datos de ejemplo en
+`sql/datos.sql`. Para actualizar una base existente con bodegas y fechas de entrega
+en compras, ejecutar `sql/bodegas.sql` una sola vez antes de usar el modulo.

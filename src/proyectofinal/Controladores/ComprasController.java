@@ -4,6 +4,7 @@ import java.sql.SQLException;
 import java.util.List;
 
 import proyectofinal.Models.DetalleOrdenCompra;
+import proyectofinal.Models.DatosOrdenCompra;
 import proyectofinal.Models.OrdenCompra;
 import proyectofinal.Repositories.OrdenesCompraRepository;
 
@@ -25,12 +26,22 @@ public class ComprasController {
     return repository.buscarPorCodigo(codigo);
   }
 
+  public DatosOrdenCompra datosComplementarios(String codigo) throws SQLException {
+    return repository.datosComplementarios(codigo);
+  }
+
   public List<DetalleOrdenCompra> listarDetalle(String ocCodigo) throws SQLException {
     return repository.listarDetalle(ocCodigo);
   }
 
-  public String guardar(OrdenCompra orden, List<DetalleOrdenCompra> detalles) throws SQLException {
-    return repository.crear(orden, detalles, USUARIO);
+  public String guardar(OrdenCompra orden, List<DetalleOrdenCompra> detalles, String bodegaCodigo,
+      String estadoDeseado) throws SQLException {
+    return repository.crear(orden, detalles, USUARIO, bodegaCodigo, estadoDeseado);
+  }
+
+  public void actualizar(String codigo, OrdenCompra orden, List<DetalleOrdenCompra> detalles, String bodegaCodigo)
+      throws SQLException {
+    repository.actualizar(codigo, orden, detalles, bodegaCodigo);
   }
 
   public void aprobar(String ocCodigo) throws SQLException {

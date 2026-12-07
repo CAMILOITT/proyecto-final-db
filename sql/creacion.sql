@@ -115,6 +115,19 @@ CREATE TABLE public.ciudades (
 
 
 --
+-- Name: bodegas; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.bodegas (
+    id_bodega character varying(10) NOT NULL,
+    bod_nombre character varying(60) NOT NULL,
+    bod_direccion character varying(100),
+    estado_bod character varying(3) DEFAULT 'ACT'::character varying NOT NULL,
+    CONSTRAINT bodegas_estado_bod_check CHECK (((estado_bod)::text = ANY ((ARRAY['ACT'::character varying, 'INA'::character varying])::text[])))
+);
+
+
+--
 -- Name: clientes; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -138,8 +151,10 @@ CREATE TABLE public.clientes (
 CREATE TABLE public.compras (
     id_compra character varying(10) NOT NULL,
     id_proveedor character varying(10) NOT NULL,
+    id_bodega character varying(10),
     id_asiento character varying(10),
     oc_fecha_hora timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    oc_fecha_entrega date,
     oc_subtotal numeric(15,5) DEFAULT 0 NOT NULL,
     oc_iva numeric(15,5) DEFAULT 0 NOT NULL,
     estado_oc character varying(3) DEFAULT 'ACT'::character varying NOT NULL
@@ -591,6 +606,14 @@ ALTER TABLE ONLY public.compras
 
 
 --
+-- Name: bodegas bodegas_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bodegas
+    ADD CONSTRAINT bodegas_pkey PRIMARY KEY (id_bodega);
+
+
+--
 -- Name: ctaxasi ctaxasi_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -884,6 +907,14 @@ ALTER TABLE ONLY public.clientes
 
 ALTER TABLE ONLY public.compras
     ADD CONSTRAINT compras_id_asiento_fkey FOREIGN KEY (id_asiento) REFERENCES public.asientos(id_asiento);
+
+
+--
+-- Name: compras compras_id_bodega_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.compras
+    ADD CONSTRAINT compras_id_bodega_fkey FOREIGN KEY (id_bodega) REFERENCES public.bodegas(id_bodega);
 
 
 --
