@@ -3,3 +3,5 @@ build/
 dist/
 data/
 .vscode/
+# Entorno Python de la impresora
+impresora/venv/

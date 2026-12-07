@@ -95,6 +95,10 @@ public class SideMenuPanel extends JPanel {
         new String[] { "Cuentas", "Asientos contables" },
         new String[] { "cuentas", "asientos" });
     lista.add(Box.createVerticalStrut(2));
+    agregarModulo(lista, "Reportes (P4.4)", "cuadricula", Palette.HOME_AZUL_SUAVE, padre,
+        new String[] { "Reporte de Facturas", "Centro de Reportes" },
+        new String[] { "reporte_facturas", "modulo_reportes" });
+    lista.add(Box.createVerticalStrut(2));
     agregarModulo(lista, "Base de datos", "database", Palette.DATABASE, padre,
         new String[] { "Logs" }, new String[] { "logs" });
 

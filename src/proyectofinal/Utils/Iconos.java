@@ -21,7 +21,8 @@ public final class Iconos {
   }
 
   /**
-   * Devuelve una copia del icono donde los píxeles no transparentes del original se
+   * Devuelve una copia del icono donde los píxeles no transparentes del original
+   * se
    * pintan del color dado, preservando la transparencia. Útil para iconos blancos
    * sobre fondos de color.
    */

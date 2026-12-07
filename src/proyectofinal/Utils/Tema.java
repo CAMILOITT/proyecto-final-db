@@ -3,13 +3,17 @@ package proyectofinal.Utils;
 import java.awt.Color;
 import java.awt.Font;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import javax.swing.UIManager;
 
 public final class Tema {
 
   private static Font base;
+
+  private static final Map<String, Font> cacheFuentes = new HashMap<>();
 
   private Tema() {
   }
@@ -65,6 +69,27 @@ public final class Tema {
   }
 
   public static Font fuente(int estilo, float tam) {
-    return fuente().deriveFont(estilo, tam);
+    String clave = estilo + "-" + tam;
+    if (cacheFuentes.containsKey(clave)) {
+      return cacheFuentes.get(clave);
+    }
+
+    String[] preferidas = { "Plus Jakarta Sans", "Inter", "Segoe UI", "SansSerif" };
+    Font resultado = null;
+
+    for (String nombre : preferidas) {
+      Font f = new Font(nombre, estilo, Math.round(tam));
+      if (!"Dialog".equalsIgnoreCase(f.getFamily()) || "SansSerif".equalsIgnoreCase(nombre)) {
+        resultado = f.deriveFont(estilo, tam);
+        break;
+      }
+    }
+
+    if (resultado == null) {
+      resultado = fuente().deriveFont(estilo, tam);
+    }
+
+    cacheFuentes.put(clave, resultado);
+    return resultado;
   }
 }

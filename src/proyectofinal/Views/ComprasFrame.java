@@ -25,8 +25,6 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.border.EmptyBorder;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 import javax.swing.event.TableModelEvent;
 import javax.swing.event.TableModelListener;
 import javax.swing.table.DefaultTableModel;
@@ -58,7 +56,7 @@ public class ComprasFrame extends JPanel {
   private final ComprasController controlador = new ComprasController();
 
   private final AppComboBox comboNumero = new AppComboBox(new String[0]);
-  private final AppComboBox comboEstado = new AppComboBox("ACT", "APR", "ANU");
+  private final AppComboBox comboEstado = new AppComboBox("ABI", "APR", "ANU");
   private final AppComboBox comboProveedor = new AppComboBox(new String[0]);
   private final AppTextField txtFechaCreacion = new AppTextField(12);
   private final AppComboBox comboBodega = new AppComboBox(new String[0]);
@@ -73,9 +71,14 @@ public class ComprasFrame extends JPanel {
   private final AppTextField txtIva = new AppTextField(12);
   private final AppTextField txtTotal = new AppTextField(12);
 
+  private final AppButton btnGuardar = new AppButton("Guardar OC", "guardar");
+  private final AppButton btnAprobar = new AppButton("Aprobar OC", "aprobar");
+  private final AppButton btnAnular = new AppButton("Anular OC", "anular");
+
   private String depCodigo;
   private String empCodigoSolicita;
   private String ocCodigoActual;
+  private boolean cargandoOrden;
 
   private final Map<String, String> productoDisplay = new HashMap<>();
   private final Map<String, String> unidadDisplay = new HashMap<>();
@@ -115,8 +118,16 @@ public class ComprasFrame extends JPanel {
     configurarTabla();
 
     comboNumero.setEditable(true);
+    comboEstado.setSelectedItem("ABI");
+    comboEstado.setEnabled(false);
+    comboEstado.setFocusable(false);
+    comboEstado.setToolTipText("Estado de la orden (lo controla la base de datos)");
     txtFechaCreacion.setText(LocalDate.now().toString());
     txtFechaCreacion.setEditable(false);
+    txtDescuento.setText("0.00");
+    txtDescuento.setEditable(false);
+    txtDescuento.setEnabled(false);
+    txtDescuento.setToolTipText("La tabla compras no registra descuentos");
     txtSubtotal.setEditable(false);
     txtIva.setEditable(false);
     txtTotal.setEditable(false);
@@ -128,14 +139,14 @@ public class ComprasFrame extends JPanel {
     // Fila 0
     addG(centro, new JLabel("N° Orden"), 0, 0, 1, 1, 0, 0, GridBagConstraints.NONE);
     addG(centro, comboNumero, 1, 0, 1, 1, 0.6, 0, GridBagConstraints.HORIZONTAL);
-    AppButton btnBuscar = new AppButton("Buscar", "buscar");
-    btnBuscar.setFont(FUENTE);
-    btnBuscar.setBackground(Palette.COMPRAS);
-    btnBuscar.setBorderPainted(false);
-    btnBuscar.setFocusPainted(false);
-    btnBuscar.setToolTipText("Buscar orden de compra");
-    btnBuscar.accion(e -> buscar());
-    addG(centro, btnBuscar.build(), 2, 0, 1, 1, 0, 0, GridBagConstraints.NONE);
+    AppButton btnVer = new AppButton("Ver OC", "buscar");
+    btnVer.setFont(FUENTE);
+    btnVer.setBackground(Palette.COMPRAS);
+    btnVer.setBorderPainted(false);
+    btnVer.setFocusPainted(false);
+    btnVer.setToolTipText("Ver / Detalles OC");
+    btnVer.accion(e -> buscar());
+    addG(centro, btnVer.build(), 2, 0, 1, 1, 0, 0, GridBagConstraints.NONE);
 
     addG(centro, new JLabel("Estado"), 3, 0, 1, 1, 0, 0, GridBagConstraints.NONE);
     addG(centro, comboEstado, 4, 0, 2, 1, 0.6, 0, GridBagConstraints.HORIZONTAL);
@@ -241,30 +252,27 @@ public class ComprasFrame extends JPanel {
     sur.setOpaque(false);
     sur.setBorder(new EmptyBorder(4, 14, 8, 14));
 
-    AppButton btnGuardar = new AppButton("Guardar", "guardar");
     btnGuardar.setFont(FUENTE);
     btnGuardar.setBackground(Palette.COMPRAS);
     btnGuardar.setBorderPainted(false);
     btnGuardar.setFocusPainted(false);
-    btnGuardar.setToolTipText("Guardar");
+    btnGuardar.setToolTipText("Crear orden de compra");
     btnGuardar.accion(e -> guardar());
     sur.add(btnGuardar.build());
 
-    AppButton btnAprobar = new AppButton("Aprobar", "aprobar");
     btnAprobar.setFont(FUENTE);
     btnAprobar.setBackground(Palette.INVENTARIOS);
     btnAprobar.setBorderPainted(false);
     btnAprobar.setFocusPainted(false);
-    btnAprobar.setToolTipText("Aprobar");
+    btnAprobar.setToolTipText("Aprobar orden de compra");
     btnAprobar.accion(e -> aprobar());
     sur.add(btnAprobar.build());
 
-    AppButton btnAnular = new AppButton("Anular", "anular");
     btnAnular.setFont(FUENTE);
     btnAnular.setBackground(Palette.CONTABILIDAD);
     btnAnular.setBorderPainted(false);
     btnAnular.setFocusPainted(false);
-    btnAnular.setToolTipText("Anular");
+    btnAnular.setToolTipText("Anular orden de compra");
     btnAnular.accion(e -> anular());
     sur.add(btnAnular.build());
 
@@ -285,22 +293,6 @@ public class ComprasFrame extends JPanel {
       }
     });
 
-    txtDescuento.getDocument().addDocumentListener(new DocumentListener() {
-      @Override
-      public void insertUpdate(DocumentEvent e) {
-        recalcularTotales();
-      }
-
-      @Override
-      public void removeUpdate(DocumentEvent e) {
-        recalcularTotales();
-      }
-
-      @Override
-      public void changedUpdate(DocumentEvent e) {
-        recalcularTotales();
-      }
-    });
   }
 
   private void addG(JPanel p, Component c, int x, int y, int w, int h,
@@ -413,13 +405,15 @@ public class ComprasFrame extends JPanel {
   }
 
   private void recalcularTotales() {
+    if (cargandoOrden) {
+      return;
+    }
     BigDecimal subtotal = BigDecimal.ZERO;
     for (int i = 0; i < modeloLineas.getRowCount(); i++) {
       Object v = modeloLineas.getValueAt(i, 4);
       subtotal = subtotal.add(parseBD(String.valueOf(v == null ? "" : v)));
     }
-    BigDecimal descuento = parseBD(txtDescuento.getText());
-    BigDecimal base = subtotal.subtract(descuento);
+    BigDecimal base = subtotal;
     if (base.compareTo(BigDecimal.ZERO) < 0) {
       base = BigDecimal.ZERO;
     }
@@ -454,40 +448,58 @@ public class ComprasFrame extends JPanel {
 
   private void cargarOrden(OrdenCompra oc) {
     ocCodigoActual = oc.ocCodigo();
-    comboNumero.setSelectedItem(oc.ocNumero());
-    comboEstado.setSelectedItem(oc.ocEstado());
-    seleccionarComboPorCodigo(comboProveedor, oc.provCodigo());
-    txtFechaCreacion.setText(oc.ocFecha() == null ? "" : oc.ocFecha().toString().substring(0, 10));
-    if (oc.ocFechaEntregaEstimada() != null) {
-      txtFechaEntrega.setText(oc.ocFechaEntregaEstimada().toString());
-    } else {
-      txtFechaEntrega.setText("");
+    cargandoOrden = true;
+    try {
+      comboNumero.setSelectedItem(oc.ocNumero());
+      comboEstado.setSelectedItem(oc.ocEstado() == null ? "ABI" : oc.ocEstado());
+      seleccionarComboPorCodigo(comboProveedor, oc.provCodigo());
+      txtFechaCreacion.setText(oc.ocFecha() == null ? "" : oc.ocFecha().toString().substring(0, 10));
+      if (oc.ocFechaEntregaEstimada() != null) {
+        txtFechaEntrega.setText(oc.ocFechaEntregaEstimada().toString());
+      } else {
+        txtFechaEntrega.setText("");
+      }
+      txtObservacion.setText("");
+
+      modeloLineas.setRowCount(0);
+      try {
+        for (DetalleOrdenCompra d : controlador.listarDetalle(oc.ocCodigo())) {
+          String prodDisplay = productoDisplay.getOrDefault(d.prodCodigo(), d.prodCodigo());
+          String uniDisplay = d.uniCodigo() == null ? "" : unidadDisplay.getOrDefault(d.uniCodigo(), d.uniCodigo());
+          BigDecimal sub = d.dtocCantidad().multiply(d.dtocPrecioUnitario());
+          modeloLineas.addRow(new Object[] {
+              prodDisplay, uniDisplay,
+              d.dtocCantidad().toPlainString(),
+              d.dtocPrecioUnitario().toPlainString(),
+              String.format("%.2f", sub),
+              d.dtocEstado()
+          });
+        }
+      } catch (SQLException e) {
+        JOptionPane.showMessageDialog(this, "Error al cargar detalle: " + e.getMessage(),
+            "Error", JOptionPane.ERROR_MESSAGE);
+      }
+    } finally {
+      cargandoOrden = false;
     }
-    txtObservacion.setText("");
+
+    // Totales oficiales: provienen de la BD (fn_consultar_orden_compra).
     txtSubtotal.setText(formatBD(oc.ocSubtotal()));
-    txtDescuento.setText(formatBD(oc.ocDescuento()));
+    txtDescuento.setText("0.00");
     txtIva.setText(formatBD(oc.ocIva()));
     txtTotal.setText(formatBD(oc.ocTotal()));
 
-    modeloLineas.setRowCount(0);
-    try {
-      for (DetalleOrdenCompra d : controlador.listarDetalle(oc.ocCodigo())) {
-        String prodDisplay = productoDisplay.getOrDefault(d.prodCodigo(), d.prodCodigo());
-        String uniDisplay = d.uniCodigo() == null ? "" : unidadDisplay.getOrDefault(d.uniCodigo(), d.uniCodigo());
-        BigDecimal sub = d.dtocCantidad().multiply(d.dtocPrecioUnitario());
-        modeloLineas.addRow(new Object[] {
-            prodDisplay, uniDisplay,
-            d.dtocCantidad().toPlainString(),
-            d.dtocPrecioUnitario().toPlainString(),
-            String.format("%.2f", sub),
-            d.dtocEstado()
-        });
-      }
-    } catch (SQLException e) {
-      JOptionPane.showMessageDialog(this, "Error al cargar detalle: " + e.getMessage(),
-          "Error", JOptionPane.ERROR_MESSAGE);
-    }
-    recalcularTotales();
+    aplicarEstadoBotones(oc.ocEstado());
+  }
+
+  /** Habilita/deshabilita acciones según la máquina de estados de la BD. */
+  private void aplicarEstadoBotones(String estado) {
+    String e = estado == null ? "ABI" : estado.trim().toUpperCase();
+    boolean anulada = "ANU".equals(e);
+    boolean aprobada = "APR".equals(e);
+    btnGuardar.setEnabled(!anulada && !aprobada);
+    btnAprobar.setEnabled(!anulada && !aprobada);
+    btnAnular.setEnabled(!anulada);
   }
 
   private void guardar() {
@@ -497,10 +509,10 @@ public class ComprasFrame extends JPanel {
       JOptionPane.showMessageDialog(this, "Seleccione proveedor", "Aviso", JOptionPane.WARNING_MESSAGE);
       return;
     }
-    String estado = comboEstado.getSelectedItem() == null ? "ACT" : comboEstado.getSelectedItem().toString();
+    String estado = "ABI";
+    // El estado inicial lo fija la BD (sp_crear_orden_compra); la UI no lo cambia.
 
     BigDecimal subtotal = parseBD(txtSubtotal.getText());
-    BigDecimal descuento = parseBD(txtDescuento.getText());
     BigDecimal iva = parseBD(txtIva.getText());
     BigDecimal total = parseBD(txtTotal.getText());
 
@@ -558,7 +570,7 @@ public class ComprasFrame extends JPanel {
     OrdenCompra orden = new OrdenCompra(
         null, numero, empCodigoSolicita, null, provCodigo, depCodigo,
         new Timestamp(System.currentTimeMillis()), fechaEntrega,
-        subtotal, descuento, iva, BigDecimal.ZERO, total, estado);
+        subtotal, BigDecimal.ZERO, iva, BigDecimal.ZERO, total, estado);
 
     try {
       String ret = controlador.guardar(orden, detalles);
@@ -579,7 +591,10 @@ public class ComprasFrame extends JPanel {
     }
     try {
       controlador.aprobar(ocCodigoActual);
-      comboEstado.setSelectedItem("APR");
+      OrdenCompra oc = controlador.buscarPorNumero(ocCodigoActual);
+      if (oc != null) {
+        cargarOrden(oc);
+      }
       JOptionPane.showMessageDialog(this, "Orden aprobada", "Aprobado", JOptionPane.INFORMATION_MESSAGE);
     } catch (SQLException e) {
       JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
@@ -598,7 +613,10 @@ public class ComprasFrame extends JPanel {
     }
     try {
       controlador.anular(ocCodigoActual);
-      comboEstado.setSelectedItem("ANU");
+      OrdenCompra oc = controlador.buscarPorNumero(ocCodigoActual);
+      if (oc != null) {
+        cargarOrden(oc);
+      }
       JOptionPane.showMessageDialog(this, "Orden anulada", "Anulado", JOptionPane.INFORMATION_MESSAGE);
     } catch (SQLException e) {
       JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);

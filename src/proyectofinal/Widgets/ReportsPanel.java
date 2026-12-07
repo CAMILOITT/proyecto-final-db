@@ -43,9 +43,9 @@ public class ReportsPanel extends JPanel {
     filtros.setOpaque(false);
     AppTextField buscar = new AppTextField(20).placeholder("Buscar");
     filtros.add(buscar);
-    filtros.add(new AppComboBox("Type", "A", "B").build());
-    filtros.add(new AppComboBox("Date", "Hoy", "Mes").build());
-    filtros.add(new AppComboBox("Status", "Pending", "Closed", "Declined").build());
+    filtros.add(new AppComboBox("Tipo", "Todos", "Egreso", "Ingreso", "Ajuste").build());
+    filtros.add(new AppComboBox("Fecha", "Hoy", "Este mes", "Este año").build());
+    filtros.add(new AppComboBox("Estado", "Todos", "Pendiente", "Cerrado", "Rechazado").build());
     AppButton lista = new AppButton("Lista", "");
     lista.setFont(FUENTE);
     lista.setBackground(Palette.COMPRAS);
@@ -69,9 +69,9 @@ public class ReportsPanel extends JPanel {
       }
     };
     modelo
-        .addRow(new Object[] { "", "135456", "2021-10-11", "Egreso", "Santiago", "Falta de stock", "Pending", "..." });
-    modelo.addRow(new Object[] { "", "135457", "2021-10-11", "Ingreso", "Maria", "Compra", "Closed", "..." });
-    modelo.addRow(new Object[] { "", "135458", "2021-10-12", "Ajuste", "Juan", "Inventario", "Declined", "..." });
+        .addRow(new Object[] { "", "135456", "2021-10-11", "Egreso", "Santiago", "Falta de stock", "Pendiente", "..." });
+    modelo.addRow(new Object[] { "", "135457", "2021-10-11", "Ingreso", "María", "Compra", "Cerrado", "..." });
+    modelo.addRow(new Object[] { "", "135458", "2021-10-12", "Ajuste", "Juan", "Inventario", "Rechazado", "..." });
 
     // datos para paginador
     java.util.List<java.util.Vector<Object>> datos = new java.util.ArrayList<>();

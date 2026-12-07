@@ -20,6 +20,7 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.TitledBorder;
 import javax.swing.table.DefaultTableModel;
@@ -27,14 +28,17 @@ import javax.swing.table.DefaultTableModel;
 import proyectofinal.Controladores.FacturasController;
 import proyectofinal.Models.DetalleFactura;
 import proyectofinal.Models.Factura;
+import proyectofinal.Utils.Mensajes;
 import proyectofinal.Utils.Palette;
 import proyectofinal.Utils.Validaciones;
 import proyectofinal.Widgets.AppButton;
 import proyectofinal.Widgets.AppComboBox;
 import proyectofinal.Widgets.AppTextField;
 import proyectofinal.Widgets.BuscadorComboBox;
+import proyectofinal.Widgets.DialogoVistaPreviaImpresion;
 import proyectofinal.Widgets.PanelTitulo;
 import proyectofinal.Widgets.TablaUtils;
+import proyectofinal.impresion.FacturaDocumentoImprimible;
 
 public class FacturasFrame extends JPanel {
 
@@ -167,6 +171,15 @@ public class FacturasFrame extends JPanel {
     btnAnular.setFocusPainted(false);
     btnAnular.accion(e -> anular());
     der.add(btnAnular.build());
+
+    AppButton btnImprimir = new AppButton("Imprimir", "imprimir");
+    btnImprimir.setFont(FUENTE);
+    btnImprimir.setBackground(Palette.COMPRAS);
+    btnImprimir.setBorderPainted(false);
+    btnImprimir.setFocusPainted(false);
+    btnImprimir.tooltip("Vista previa e impresión del ticket de la factura");
+    btnImprimir.accion(e -> imprimir());
+    der.add(btnImprimir.build());
 
     barra.add(der, BorderLayout.EAST);
     return barra;
@@ -701,6 +714,72 @@ public class FacturasFrame extends JPanel {
       JOptionPane.showMessageDialog(this, "Factura anulada", "Anulado", JOptionPane.INFORMATION_MESSAGE);
     } catch (SQLException e) {
       JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+    }
+  }
+
+  private void imprimir() {
+    if (facturaActual == null || facturaActual.isBlank()) {
+      Mensajes.aviso(this, "Cargue o guarde una factura antes de imprimir.");
+      return;
+    }
+    if (modeloDetalle.getRowCount() == 0) {
+      Mensajes.aviso(this, "La factura no tiene líneas para imprimir.");
+      return;
+    }
+    try {
+      Object cliSel = comboCliente.getSelectedItem();
+      String cliente = cliSel == null ? "" : cliSel.toString();
+      int idx = cliente.indexOf(" - ");
+      if (idx > 0)
+        cliente = cliente.substring(0, idx).trim();
+
+      List<FacturaDocumentoImprimible.Linea> lineas = new ArrayList<>();
+      for (int i = 0; i < modeloDetalle.getRowCount(); i++) {
+        lineas.add(new FacturaDocumentoImprimible.Linea(
+            String.valueOf(modeloDetalle.getValueAt(i, 5)),
+            String.valueOf(modeloDetalle.getValueAt(i, 2)),
+            String.valueOf(modeloDetalle.getValueAt(i, 6)),
+            String.valueOf(modeloDetalle.getValueAt(i, 8))));
+      }
+
+      BigDecimal sub15 = BigDecimal.ZERO;
+      BigDecimal sub0 = BigDecimal.ZERO;
+      for (int i = 0; i < modeloDetalle.getRowCount(); i++) {
+        BigDecimal sub = parseBD(String.valueOf(modeloDetalle.getValueAt(i, 8)));
+        String iva = String.valueOf(modeloDetalle.getValueAt(i, 7));
+        if (iva.startsWith("15"))
+          sub15 = sub15.add(sub);
+        else
+          sub0 = sub0.add(sub);
+      }
+      BigDecimal descuento = BigDecimal.ZERO;
+      BigDecimal iva = sub15.multiply(new BigDecimal("0.15"));
+      BigDecimal total = sub15.add(sub0).subtract(descuento).add(iva);
+
+      String formaPago = comboFormaPago.getSelectedItem() == null ? ""
+          : comboFormaPago.getSelectedItem().toString();
+
+      FacturaDocumentoImprimible documento = new FacturaDocumentoImprimible(
+          facturaActual,
+          txtFecha.getText().trim(),
+          txtEstado.getText().trim(),
+          cliente,
+          txtRuc.getText().trim(),
+          txtDireccion.getText().trim(),
+          txtTelefono.getText().trim(),
+          txtCiudad.getText().trim(),
+          txtVendedor.getText().trim(),
+          formaPago,
+          txtDescripcion.getText().trim(),
+          lineas,
+          sub15, sub0, descuento, iva, total);
+
+      new DialogoVistaPreviaImpresion(
+          SwingUtilities.getWindowAncestor(this),
+          documento.titulo(),
+          documento.renderizar()).abrir();
+    } catch (Exception e) {
+      Mensajes.error(this, "No se pudo preparar la impresión: " + e.getMessage());
     }
   }
 

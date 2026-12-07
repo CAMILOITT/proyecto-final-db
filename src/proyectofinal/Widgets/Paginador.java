@@ -3,6 +3,7 @@ package proyectofinal.Widgets;
 import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.Dimension;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.util.ArrayList;
@@ -115,6 +116,7 @@ public class Paginador {
     ant.setFont(new Font("Segoe UI", Font.PLAIN, 12));
     ant.setBorderPainted(false);
     ant.setFocusPainted(false);
+    prepararBotonPaginacion(ant);
     ant.setEnabled(paginaActual > 0);
     ant.accion(e -> {
       if (paginaActual > 0) {
@@ -148,6 +150,7 @@ public class Paginador {
     sig.setFont(new Font("Segoe UI", Font.PLAIN, 12));
     sig.setBorderPainted(false);
     sig.setFocusPainted(false);
+    prepararBotonPaginacion(sig);
     sig.setEnabled(paginaActual < totalPaginas - 1);
     sig.accion(e -> {
       if (paginaActual < totalPaginas - 1) {
@@ -166,16 +169,27 @@ public class Paginador {
     btn.setFont(new Font("Segoe UI", Font.PLAIN, 12));
     btn.setBorderPainted(false);
     btn.setFocusPainted(false);
+    prepararBotonPaginacion(btn);
     if (indice == paginaActual) {
       btn.setBackground(acento);
       btn.setForeground(Color.WHITE);
     } else {
       btn.setBackground(new Color(230, 230, 230));
+      btn.setForeground(new Color(31, 41, 55));
     }
     btn.accion(e -> {
       paginaActual = indice;
       render();
     });
     barra.add(btn.build());
+  }
+
+  private void prepararBotonPaginacion(AppButton btn) {
+    btn.setContentAreaFilled(true);
+    btn.setOpaque(true);
+    btn.setMargin(new java.awt.Insets(4, 8, 4, 8));
+    btn.setMinimumSize(new Dimension(38, 32));
+    btn.setPreferredSize(new Dimension(38, 32));
+    btn.setToolTipText(btn.getText());
   }
 }

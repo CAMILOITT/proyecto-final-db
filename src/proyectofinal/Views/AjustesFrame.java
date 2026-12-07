@@ -9,8 +9,8 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.math.BigDecimal;
 import java.sql.SQLException;
-import java.sql.Timestamp;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -25,6 +25,7 @@ import javax.swing.border.TitledBorder;
 import javax.swing.table.DefaultTableModel;
 
 import proyectofinal.Controladores.AjustesController;
+import proyectofinal.Enum.EstadoAsiento;
 import proyectofinal.Models.Ajuste;
 import proyectofinal.Models.DetalleAjuste;
 import proyectofinal.Utils.Palette;
@@ -40,13 +41,13 @@ public class AjustesFrame extends JPanel {
 
   private static final Font FUENTE = new Font("Segoe UI", Font.PLAIN, 12);
   private static final String[] COLUMNAS = {
-      "Quitar", "Código", "Descripción", "UM", "Stock Actual", "Cant. Ajuste",
+      "Eliminar", "Código", "Descripción", "UM", "Stock Actual", "Cant. Ajuste",
       "Nuevo Stock", "Costo Unit.", "Subtotal"
   };
 
   private final AjustesController controlador = new AjustesController();
-  private final MainFrame padre;
 
+  // componentes de la aplicacion
   private final BuscadorComboBox comboBuscar = new BuscadorComboBox();
   private final AppTextField txtCodigo = new AppTextField(12);
   private final AppTextField txtFecha = new AppTextField(12);
@@ -56,12 +57,13 @@ public class AjustesFrame extends JPanel {
   private final AppTextField txtEstado = new AppTextField(6);
   private final AppTextField txtMotivo = new AppTextField(40);
 
+  // componentes de detalle (tabla)
   private DefaultTableModel modeloDetalle;
   private JTable tablaDetalle;
-
   private final AppComboBox comboProducto = new AppComboBox(new String[0]);
   private final AppTextField txtCantidad = new AppTextField(6);
 
+  // informacion de los ajustes
   private final JLabel lblTotalUnidades = new JLabel("Total unidades ajustadas: 0");
   private final JLabel lblTotalValor = new JLabel("Valor total del ajuste: $0.00");
 
@@ -70,7 +72,6 @@ public class AjustesFrame extends JPanel {
   private boolean esNuevo = true;
 
   public AjustesFrame(MainFrame padre) {
-    this.padre = padre;
     setBackground(Palette.FONDO);
     setLayout(new BorderLayout(8, 8));
     setBorder(new EmptyBorder(8, 8, 8, 8));
@@ -352,7 +353,7 @@ public class AjustesFrame extends JPanel {
     esNuevo = false;
     txtCodigo.setText(a.id());
     txtFecha.setText(a.fechaHora() == null ? "" : a.fechaHora().toString().substring(0, 10));
-    txtEstado.setText(a.estado());
+    txtEstado.setText(a.estado().name());
     txtMotivo.setText(a.descripcion() == null ? "" : a.descripcion());
     if (a.descripcion() != null) {
       String d = a.descripcion();
@@ -483,21 +484,24 @@ public class AjustesFrame extends JPanel {
 
   private void guardar() {
     String motivo = txtMotivo.getText().trim();
+
     if (motivo.isEmpty()) {
       JOptionPane.showMessageDialog(this, "El motivo es obligatorio", "Aviso", JOptionPane.WARNING_MESSAGE);
       return;
     }
+
     if (modeloDetalle.getRowCount() == 0) {
       JOptionPane.showMessageDialog(this, "Agregue al menos una línea", "Aviso", JOptionPane.WARNING_MESSAGE);
       return;
     }
+
     int num = modeloDetalle.getRowCount();
     String tipo = comboTipo.getSelectedItem() == null ? "" : comboTipo.getSelectedItem().toString();
     String desc = tipo + " - " + motivo;
+    LocalDateTime fecha;
 
-    Timestamp fecha;
     try {
-      fecha = Timestamp.valueOf(txtFecha.getText().trim() + " 00:00:00");
+      fecha = LocalDateTime.parse(txtFecha.getText().trim() + "T00:00:00");
     } catch (Exception e) {
       JOptionPane.showMessageDialog(this, "Fecha inválida (yyyy-MM-dd)", "Aviso", JOptionPane.WARNING_MESSAGE);
       return;
@@ -511,13 +515,14 @@ public class AjustesFrame extends JPanel {
         cant = Integer.parseInt(String.valueOf(modeloDetalle.getValueAt(i, 5)).trim());
       } catch (Exception ignored) {
       }
+
       detalles.add(new DetalleAjuste(ajusteActual, prod, cant, cant, "ABI"));
     }
 
-    Ajuste ajuste = new Ajuste(ajusteActual, usuarioActual, null, desc, fecha, num, "ABI");
+    Ajuste ajuste = new Ajuste(ajusteActual, usuarioActual, null, desc, fecha, num, EstadoAsiento.ABI);
     try {
       controlador.guardar(ajuste, detalles);
-      txtEstado.setText("ABI");
+      txtEstado.setText(EstadoAsiento.ABI.name());
       JOptionPane.showMessageDialog(this, "Ajuste guardado. Código " + ajusteActual, "Guardado",
           JOptionPane.INFORMATION_MESSAGE);
     } catch (SQLException e) {
@@ -546,8 +551,8 @@ public class AjustesFrame extends JPanel {
   private void anular() {
     if (ajusteActual == null)
       return;
-    int resp = JOptionPane.showConfirmDialog(this, "¿Anular el ajuste?", "Confirmar",
-        JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+    int resp = JOptionPane.showConfirmDialog(this, "¿Anular el ajuste?", "Confirmar", JOptionPane.YES_NO_OPTION,
+        JOptionPane.WARNING_MESSAGE);
     if (resp != JOptionPane.YES_OPTION)
       return;
     try {

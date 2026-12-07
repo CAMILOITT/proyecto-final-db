@@ -101,7 +101,11 @@ public class RolPagoFrame extends JPanel {
 
     cargarCatalogos();
     comboBuscar.buscarCon(texto -> {
-      try { return controlador.buscarCodigos(texto); } catch (SQLException e) { return List.of(); }
+      try {
+        return controlador.buscarCodigos(texto);
+      } catch (SQLException e) {
+        return List.of();
+      }
     }).alSeleccionar(e -> buscar());
     comboBuscar.setPreferredSize(new java.awt.Dimension(180, 26));
     comboBuscar.consultarAhora();
@@ -424,6 +428,7 @@ public class RolPagoFrame extends JPanel {
         BigDecimal desc = (BigDecimal) d[5];
         BigDecimal neto = (BigDecimal) d[6];
         BigDecimal iess = desc; // simplificacion: descuentos incluyen IESS
+
         // separar IESS (9.45%) aproximado
         BigDecimal iessCalc = sueldo.multiply(new BigDecimal("0.0945"));
         BigDecimal otrosDesc = desc.subtract(iessCalc);
@@ -631,3 +636,5 @@ public class RolPagoFrame extends JPanel {
     }
   }
 }
+
+// total 6273

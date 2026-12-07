@@ -36,10 +36,13 @@ public class ProveedoresFrame extends JPanel {
         colId, colEstado, derecha,
         () -> {
           Map<String, String> ciudadNombre = new HashMap<>();
+
           for (String[] c : ctrl.ciudades()) {
             ciudadNombre.put(c[0], c[1]);
           }
+
           List<Vector<Object>> filas = new ArrayList<>();
+
           for (Proveedor p : ctrl.listar()) {
             Vector<Object> f = new Vector<>();
             f.add("");
@@ -55,6 +58,7 @@ public class ProveedoresFrame extends JPanel {
             f.add(Estados.general(p.estado()));
             filas.add(f);
           }
+
           return filas;
         },
         (id) -> {

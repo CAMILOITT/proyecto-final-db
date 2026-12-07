@@ -87,8 +87,10 @@ public class ListadoPanel extends JPanel {
           Mensajes.errorSql(this, "crear el registro", ex);
         }
       });
+      btnNuevo.setForeground(Palette.VERDE_OK);
       panelTitulo.addAccion(btnNuevo);
     }
+
     add(panelTitulo, BorderLayout.NORTH);
 
     modeloTabla = new DefaultTableModel(new Vector<>(), new Vector<>(Arrays.asList(columnas))) {
@@ -100,7 +102,7 @@ public class ListadoPanel extends JPanel {
 
     tabla = new JTable(modeloTabla);
     TablaUtils.estilizar(tabla, colEstado, true, columnasDerecha);
-    tabla.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+    tabla.setAutoResizeMode(JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS);
     TablaUtils.instalarPillEstado(tabla, colEstado);
 
     for (int i = 0; i < anchos.length && i < tabla.getColumnCount(); i++) {
@@ -147,7 +149,7 @@ public class ListadoPanel extends JPanel {
     JPanel barra = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
     barra.setOpaque(false);
     barra.add(new JLabel("Buscar:"));
-    buscar.setPreferredSize(new Dimension(260, 26));
+    buscar.setPreferredSize(new Dimension(260, 34));
     buscar.getDocument().addDocumentListener(new DocumentListener() {
       @Override
       public void insertUpdate(DocumentEvent e) {

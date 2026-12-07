@@ -2,6 +2,7 @@ package proyectofinal.Widgets;
 
 import java.awt.Color;
 import java.awt.Insets;
+import java.awt.Dimension;
 import java.awt.event.ActionListener;
 import java.awt.event.FocusEvent;
 import java.awt.event.FocusListener;
@@ -18,7 +19,7 @@ public class AppTextField extends JTextField {
 
   private static final Color TEXTO = Color.BLACK;
   private static final Color FONDO = Color.WHITE;
-  private static final Color PLACEHOLDER = new Color(160, 160, 160);
+  private static final Color PLACEHOLDER = new Color(100, 116, 139);
 
   /** Texto del placeholder (vacío si no se configuró). */
   private String placeholder = "";
@@ -91,6 +92,8 @@ public class AppTextField extends JTextField {
     setBackground(FONDO);
     setCaretColor(TEXTO);
     setMargin(new Insets(4, 8, 4, 8));
+    setMinimumSize(new Dimension(80, 34));
+    setPreferredSize(new Dimension(Math.max(120, super.getPreferredSize().width), 34));
     instalarPlaceholder();
   }
 

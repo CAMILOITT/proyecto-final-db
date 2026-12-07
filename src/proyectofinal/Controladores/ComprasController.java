@@ -1,8 +1,6 @@
 package proyectofinal.Controladores;
 
-import java.math.BigDecimal;
 import java.sql.SQLException;
-import java.util.ArrayList;
 import java.util.List;
 
 import proyectofinal.Models.DetalleOrdenCompra;
@@ -10,6 +8,8 @@ import proyectofinal.Models.OrdenCompra;
 import proyectofinal.Repositories.OrdenesCompraRepository;
 
 public class ComprasController {
+
+  private static final String USUARIO = "admin";
 
   private final OrdenesCompraRepository repository = new OrdenesCompraRepository();
 
@@ -30,63 +30,38 @@ public class ComprasController {
   }
 
   public String guardar(OrdenCompra orden, List<DetalleOrdenCompra> detalles) throws SQLException {
-    String ocCodigo = (orden.ocCodigo() == null || orden.ocCodigo().isBlank())
-        ? repository.siguienteCodigoCompra()
-        : orden.ocCodigo().trim();
-
-    String ocNumero = (orden.ocNumero() == null || orden.ocNumero().isBlank())
-        ? ocCodigo
-        : orden.ocNumero().trim();
-
-    List<DetalleOrdenCompra> nuevos = new ArrayList<>();
-    if (detalles != null) {
-      for (DetalleOrdenCompra d : detalles) {
-        nuevos.add(new DetalleOrdenCompra(
-            null, ocCodigo, d.prodCodigo(), d.uniCodigo(),
-            d.dtocCantidad(), d.dtocPrecioUnitario(), d.dtocEstado()));
-      }
-    }
-
-    OrdenCompra nueva = new OrdenCompra(
-        ocCodigo, ocNumero, orden.empCodigoSolicita(), orden.empCodigoAprueba(),
-        orden.provCodigo(), orden.depCodigo(), orden.ocFecha(), orden.ocFechaEntregaEstimada(),
-        orden.ocSubtotal(), orden.ocDescuento() == null ? BigDecimal.ZERO : orden.ocDescuento(),
-        orden.ocIva(), orden.ocIce() == null ? BigDecimal.ZERO : orden.ocIce(),
-        orden.ocTotal(), orden.ocEstado());
-
-    repository.insertar(nueva, nuevos);
-    return ocNumero;
+    return repository.crear(orden, detalles, USUARIO);
   }
 
   public void aprobar(String ocCodigo) throws SQLException {
-    repository.actualizarEstado(ocCodigo, "APR");
+    repository.aprobar(ocCodigo, USUARIO);
   }
 
   public void anular(String ocCodigo) throws SQLException {
-    repository.actualizarEstado(ocCodigo, "ANU");
+    repository.anular(ocCodigo, USUARIO);
   }
 
   public List<String[]> proveedores() throws SQLException {
-    return repository.listarProveedores();
+    return repository.proveedores();
   }
 
   public List<String[]> bodegas() throws SQLException {
-    return repository.listarBodegas();
+    return repository.bodegas();
   }
 
   public List<String[]> unidades() throws SQLException {
-    return repository.listarUnidades();
+    return repository.unidades();
   }
 
   public List<String[]> productos() throws SQLException {
-    return repository.listarProductos();
+    return repository.productos();
   }
 
   public List<String[]> departamentos() throws SQLException {
-    return repository.listarDepartamentos();
+    return repository.departamentos();
   }
 
   public List<String[]> empleados() throws SQLException {
-    return repository.listarEmpleados();
+    return repository.empleados();
   }
 }

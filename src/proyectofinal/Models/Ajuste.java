@@ -1,7 +1,20 @@
 package proyectofinal.Models;
 
-import java.sql.Timestamp;
+import java.time.LocalDateTime;
 
-public record Ajuste(String id, String idUsuario, String idAsiento, String descripcion,
-    Timestamp fechaHora, int numProductos, String estado) {
+import proyectofinal.Enum.EstadoAsiento;
+
+public record Ajuste(String id,
+    String idUsuario,
+    String idAsiento,
+    String descripcion,
+    LocalDateTime fechaHora,
+    int numProductos,
+    EstadoAsiento estado) {
+
+  // public Ajuste(String id, String idUsuario, String idAsiento, String
+  // descripcion, LocalDateTime localDateTime,
+  // int int1, EstadoAsiento valueOf) {
+  // // TODO Auto-generated constructor stub
+  // }
 }

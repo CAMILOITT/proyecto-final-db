@@ -59,8 +59,12 @@ public class RolPagoRepository {
         + "OR COALESCE(pag_descripcion, '') ILIKE ? ORDER BY id_pago LIMIT 20";
     String patron = "%" + (texto == null ? "" : texto.trim()) + "%";
     try (Connection c = Conexion.get(); PreparedStatement ps = c.prepareStatement(sql)) {
-      ps.setString(1, patron); ps.setString(2, patron);
-      try (ResultSet rs = ps.executeQuery()) { while (rs.next()) resultado.add(rs.getString(1)); }
+      ps.setString(1, patron);
+      ps.setString(2, patron);
+      try (ResultSet rs = ps.executeQuery()) {
+        while (rs.next())
+          resultado.add(rs.getString(1));
+      }
     }
     return resultado;
   }

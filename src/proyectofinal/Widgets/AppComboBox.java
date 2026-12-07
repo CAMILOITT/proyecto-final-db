@@ -2,6 +2,7 @@ package proyectofinal.Widgets;
 
 import java.awt.Color;
 import java.awt.event.ActionListener;
+import java.awt.Dimension;
 import java.util.Vector;
 
 import javax.swing.DefaultComboBoxModel;
@@ -64,6 +65,8 @@ public class AppComboBox extends JComboBox<String> {
     setBackground(Color.WHITE);
     setForeground(Color.BLACK);
     setFocusable(true);
+    setMinimumSize(new Dimension(100, 34));
+    setPreferredSize(new Dimension(Math.max(140, super.getPreferredSize().width), 34));
   }
 
   public AppComboBox soloLectura() {

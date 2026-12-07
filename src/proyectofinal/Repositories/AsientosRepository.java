@@ -45,12 +45,22 @@ public class AsientosRepository {
 
   public List<String> buscarCodigos(String texto) throws SQLException {
     List<String> resultado = new ArrayList<>();
-    String sql = "SELECT id_asiento FROM asientos WHERE id_asiento ILIKE ? "
-        + "OR COALESCE(asi_descripcion, '') ILIKE ? ORDER BY id_asiento LIMIT 20";
+
+    String sql = """
+        SELECT id_asiento
+        FROM asientos
+        WHERE id_asiento ILIKE ?
+          OR COALESCE(asi_descripcion, '') ILIKE ?
+        ORDER BY id_asiento LIMIT 20""";
+
     String patron = "%" + (texto == null ? "" : texto.trim()) + "%";
     try (Connection c = Conexion.get(); PreparedStatement ps = c.prepareStatement(sql)) {
-      ps.setString(1, patron); ps.setString(2, patron);
-      try (ResultSet rs = ps.executeQuery()) { while (rs.next()) resultado.add(rs.getString(1)); }
+      ps.setString(1, patron);
+      ps.setString(2, patron);
+      try (ResultSet rs = ps.executeQuery()) {
+        while (rs.next())
+          resultado.add(rs.getString(1));
+      }
     }
     return resultado;
   }
@@ -66,7 +76,23 @@ public class AsientosRepository {
   }
 
   public boolean esAutomatico(String id) throws SQLException {
-    String sql = "SELECT 1 FROM facturas WHERE id_asiento = ? UNION SELECT 1 FROM compras WHERE id_asiento = ? UNION SELECT 1 FROM ajustes WHERE id_asiento = ? UNION SELECT 1 FROM pagos WHERE id_asiento = ?";
+    String sql = """
+        SELECT 1
+        FROM facturas
+        WHERE id_asiento = ?
+        UNION
+        SELECT 1
+        FROM compras
+        WHERE id_asiento = ?
+        UNION
+        SELECT 1
+        FROM ajustes
+        WHERE id_asiento = ?
+        UNION
+        SELECT 1
+        FROM pagos
+        WHERE id_asiento = ?""";
+
     try (Connection c = Conexion.get(); PreparedStatement ps = c.prepareStatement(sql)) {
       ps.setString(1, id);
       ps.setString(2, id);
@@ -80,7 +106,14 @@ public class AsientosRepository {
 
   public List<String[]> cuentasParaCombo() throws SQLException {
     List<String[]> r = new ArrayList<>();
-    String sql = "SELECT id_cuenta, cue_descripcion FROM cuentas WHERE estado_cue = 'ACT' AND cue_nivel >= 4 ORDER BY id_cuenta";
+
+    String sql = """
+        SELECT id_cuenta, cue_descripcion
+        FROM cuentas
+        WHERE estado_cue = 'ACT'
+          AND cue_nivel >= 4
+        ORDER BY id_cuenta""";
+
     try (Connection c = Conexion.get();
         PreparedStatement ps = c.prepareStatement(sql);
         ResultSet rs = ps.executeQuery()) {

@@ -9,11 +9,10 @@ import java.util.Map;
 import javax.swing.ImageIcon;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
-import javax.swing.SwingConstants;
 
 import proyectofinal.Utils.Iconos;
 import proyectofinal.Widgets.ModuloPanel;
-import proyectofinal.Views.HomePanel;
+import proyectofinal.Widgets.PieAplicacion;
 import proyectofinal.Widgets.SideMenuPanel;
 
 public class MainFrame extends JFrame {
@@ -24,24 +23,28 @@ public class MainFrame extends JFrame {
   private SideMenuPanel menu;
 
   public MainFrame() {
-    super("MiTienda | Sistema Comercial");
+    super("MiTienda");
     setDefaultCloseOperation(EXIT_ON_CLOSE);
     setMinimumSize(new Dimension(1024, 700));
     setExtendedState(MAXIMIZED_BOTH);
     ImageIcon ic = Iconos.imagen("ventas", 64);
+
     if (ic != null) {
       setIconImage(ic.getImage());
     }
+
     getContentPane().setLayout(new BorderLayout());
 
     menu = new SideMenuPanel(this);
+
     getContentPane().add(menu, BorderLayout.WEST);
 
     HomePanel home = new HomePanel(this);
     centro.add(home, "reportes");
     cargados.put("reportes", home);
-    getContentPane().add(centro, BorderLayout.CENTER);
 
+    getContentPane().add(centro, BorderLayout.CENTER);
+    getContentPane().add(new PieAplicacion(), BorderLayout.SOUTH);
     mostrar("reportes");
   }
 
@@ -89,6 +92,10 @@ public class MainFrame extends JFrame {
         return new ModuloPanel(this, "Contabilidad");
       case "database":
         return new ModuloPanel(this, "Base de datos");
+      case "reporte_facturas":
+        return new ReporteFacturasFrame(this);
+      case "modulo_reportes":
+        return new ReportesFrame(this);
       case "logs":
         return new LogsFrame(this);
       default:
