@@ -15,6 +15,7 @@ import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.RenderingHints;
+import java.awt.Rectangle;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.awt.event.MouseAdapter;
@@ -28,6 +29,7 @@ import javax.swing.BoxLayout;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.Scrollable;
 import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
@@ -42,7 +44,7 @@ import proyectofinal.Widgets.BordeRedondeado;
 
 public class HomePanel extends JPanel {
 
-  private static final int MAX_W = 1000;
+  private static final int MAX_W = 1320;
   private static final Locale LOCALE_ES = Locale.forLanguageTag("es-EC");
   private static final DateTimeFormatter HORA_FMT = DateTimeFormatter.ofPattern("hh:mm:ss a", LOCALE_ES);
   private static final DateTimeFormatter FECHA_FMT = DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM 'de' yyyy",
@@ -51,11 +53,12 @@ public class HomePanel extends JPanel {
   private final MainFrame padre;
   private final JLabel lblHora = new JLabel();
   private final JLabel lblFecha = new JLabel();
-  private final JPanel gridAcciones = new JPanel(new GridLayout(0, 1, 16, 16));
-  private final JPanel gridModulos = new JPanel(new GridLayout(0, 1, 16, 16));
+  private final JPanel gridAcciones = new JPanel(new GridLayout(0, 1, 12, 10));
+  private final JPanel gridModulos = new JPanel(new GridLayout(0, 1, 12, 10));
   private final JPanel bannerCard = tarjeta();
   private final JPanel bannerIzq = new JPanel(new FlowLayout(FlowLayout.LEFT, 16, 0));
   private final JPanel bannerDer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
+  private final JLabel tituloBanner = new JLabel("Buenos días, Camilo Torres");
   private final JScrollPane scroll;
   private boolean bannerApilado = false;
 
@@ -67,9 +70,10 @@ public class HomePanel extends JPanel {
     JPanel contenido = new JPanel();
     contenido.setOpaque(false);
     contenido.setLayout(new BoxLayout(contenido, BoxLayout.Y_AXIS));
-    contenido.setBorder(new EmptyBorder(24, 24, 24, 24));
+    contenido.setBorder(new EmptyBorder(16, 24, 16, 24));
+    contenido.setMaximumSize(new Dimension(MAX_W, Integer.MAX_VALUE));
 
-    JPanel wrap = new JPanel(new GridBagLayout());
+    JPanel wrap = new PanelDesplazable();
     wrap.setOpaque(false);
     GridBagConstraints gc = new GridBagConstraints();
     gc.gridx = 0;
@@ -77,7 +81,6 @@ public class HomePanel extends JPanel {
     gc.weightx = 1;
     gc.fill = GridBagConstraints.HORIZONTAL;
     gc.anchor = GridBagConstraints.NORTH;
-    contenido.setMaximumSize(new Dimension(MAX_W, 500));
     contenido.setAlignmentX(Component.CENTER_ALIGNMENT);
     wrap.add(contenido, gc);
     gc.gridy = 1;
@@ -93,9 +96,9 @@ public class HomePanel extends JPanel {
     add(scroll, BorderLayout.CENTER);
 
     contenido.add(crearBanner());
-    contenido.add(Box.createVerticalStrut(24));
+    contenido.add(Box.createVerticalStrut(16));
     contenido.add(crearAccionesRapidas());
-    contenido.add(Box.createVerticalStrut(24));
+    contenido.add(Box.createVerticalStrut(16));
     contenido.add(crearModulos());
     contenido.add(Box.createVerticalGlue());
 
@@ -106,6 +109,37 @@ public class HomePanel extends JPanel {
       }
     });
     SwingUtilities.invokeLater(this::actualizarResponsive);
+  }
+
+  private static class PanelDesplazable extends JPanel implements Scrollable {
+    PanelDesplazable() {
+      super(new GridBagLayout());
+    }
+
+    @Override
+    public Dimension getPreferredScrollableViewportSize() {
+      return getPreferredSize();
+    }
+
+    @Override
+    public int getScrollableUnitIncrement(Rectangle visibleRect, int orientation, int direction) {
+      return 16;
+    }
+
+    @Override
+    public int getScrollableBlockIncrement(Rectangle visibleRect, int orientation, int direction) {
+      return Math.max(16, visibleRect.height - 16);
+    }
+
+    @Override
+    public boolean getScrollableTracksViewportWidth() {
+      return true;
+    }
+
+    @Override
+    public boolean getScrollableTracksViewportHeight() {
+      return false;
+    }
   }
 
   private JPanel crearBanner() {
@@ -126,11 +160,10 @@ public class HomePanel extends JPanel {
     info.setOpaque(false);
     info.setLayout(new BoxLayout(info, BoxLayout.Y_AXIS));
 
-    JLabel titulo = new JLabel("Buenos días, Camilo Torres");
-    titulo.setFont(Tema.fuente(Font.BOLD, 28f));
-    titulo.setForeground(Palette.HOME_TITULO);
-    titulo.setAlignmentX(Component.LEFT_ALIGNMENT);
-    info.add(titulo);
+    tituloBanner.setFont(Tema.fuente(Font.BOLD, 28f));
+    tituloBanner.setForeground(Palette.HOME_TITULO);
+    tituloBanner.setAlignmentX(Component.LEFT_ALIGNMENT);
+    info.add(tituloBanner);
     info.add(Box.createVerticalStrut(6));
 
     JPanel badgeRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
@@ -171,10 +204,11 @@ public class HomePanel extends JPanel {
   private JPanel crearAccionesRapidas() {
     JPanel sec = seccion();
     sec.add(crearEncabezado("rayo", "ACCIONES RÁPIDAS", "Atajos operativos frecuentes"));
-    sec.add(Box.createVerticalStrut(12));
+    sec.add(Box.createVerticalStrut(8));
 
     gridAcciones.setOpaque(false);
     gridAcciones.setAlignmentX(Component.LEFT_ALIGNMENT);
+    gridAcciones.setMaximumSize(new Dimension(Integer.MAX_VALUE, gridAcciones.getPreferredSize().height));
     gridAcciones
         .add(tarjetaAccion("nueva-factura", Palette.HOME_AZUL_SUAVE, "Nueva Factura", "Registrar venta POS", "F2",
             () -> padre.mostrar("facturas")));
@@ -193,6 +227,7 @@ public class HomePanel extends JPanel {
               padre.mostrar("clientes");
               SwingUtilities.invokeLater(padre::abrirNuevoCliente);
             }));
+    limitarAlturaRejilla(gridAcciones);
     sec.add(gridAcciones);
     return sec;
   }
@@ -200,9 +235,9 @@ public class HomePanel extends JPanel {
   private JPanel tarjetaAccion(String icono, Color fondoIcono, String titulo, String subtitulo, String tecla,
       Runnable accion) {
     JPanel card = tarjetaInteractiva(accion);
-    card.setLayout(new BorderLayout(12, 0));
+    card.setLayout(new BorderLayout(8, 0));
     card.setBorder(BorderFactory.createCompoundBorder(new BordeRedondeado(14, Palette.HOME_BORDE),
-        new EmptyBorder(14, 14, 14, 14)));
+        new EmptyBorder(8, 8, 8, 8)));
 
     JLabel ic = new JLabel(Iconos.imagen(icono, 24), SwingConstants.CENTER) {
       @Override
@@ -216,8 +251,8 @@ public class HomePanel extends JPanel {
       }
     };
     ic.setOpaque(false);
-    ic.setPreferredSize(new Dimension(44, 44));
-    ic.setMinimumSize(new Dimension(44, 44));
+    ic.setPreferredSize(new Dimension(40, 40));
+    ic.setMinimumSize(new Dimension(40, 40));
     ic.setToolTipText(titulo);
     card.add(ic, BorderLayout.WEST);
 
@@ -255,10 +290,11 @@ public class HomePanel extends JPanel {
   private JPanel crearModulos() {
     JPanel sec = seccion();
     sec.add(crearEncabezado("cuadricula", "MÓDULOS DEL SISTEMA", null));
-    sec.add(Box.createVerticalStrut(12));
+    sec.add(Box.createVerticalStrut(8));
 
     gridModulos.setOpaque(false);
     gridModulos.setAlignmentX(Component.LEFT_ALIGNMENT);
+    gridModulos.setMaximumSize(new Dimension(Integer.MAX_VALUE, gridModulos.getPreferredSize().height));
     gridModulos.add(tarjetaModulo("mod-compras", Palette.HOME_GRIS_SUAVE, "Compras",
         "Órdenes de compra y directorio de proveedores.", "compras"));
     gridModulos.add(tarjetaModulo("mod-inventarios", Palette.HOME_AMBAR_SUAVE, "Inventarios",
@@ -269,15 +305,16 @@ public class HomePanel extends JPanel {
         "Gestión de empleados y emisión de roles de pago.", "empleados"));
     gridModulos.add(tarjetaModulo("mod-contabilidad", Palette.HOME_ROJO_SUAVE, "Contabilidad",
         "Plan de cuentas y registro de asientos contables.", "cuentas"));
+    limitarAlturaRejilla(gridModulos);
     sec.add(gridModulos);
     return sec;
   }
 
   private JPanel tarjetaModulo(String icono, Color fondoIcono, String titulo, String descripcion, String clave) {
     JPanel card = tarjetaInteractiva(() -> padre.mostrar(clave));
-    card.setLayout(new BorderLayout(0, 10));
+    card.setLayout(new BorderLayout(0, 6));
     card.setBorder(BorderFactory.createCompoundBorder(new BordeRedondeado(14, Palette.HOME_BORDE),
-        new EmptyBorder(18, 18, 18, 18)));
+        new EmptyBorder(12, 12, 12, 12)));
 
     JLabel ic = new JLabel(Iconos.imagen(icono, 28), SwingConstants.CENTER) {
       @Override
@@ -291,8 +328,8 @@ public class HomePanel extends JPanel {
       }
     };
     ic.setOpaque(false);
-    ic.setPreferredSize(new Dimension(48, 48));
-    ic.setMinimumSize(new Dimension(48, 48));
+    ic.setPreferredSize(new Dimension(40, 40));
+    ic.setMinimumSize(new Dimension(40, 40));
     ic.setToolTipText(titulo);
     JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
     top.setOpaque(false);
@@ -307,7 +344,7 @@ public class HomePanel extends JPanel {
     t.setForeground(Palette.HOME_TITULO);
     t.setAlignmentX(Component.LEFT_ALIGNMENT);
     body.add(t);
-    body.add(Box.createVerticalStrut(8));
+    body.add(Box.createVerticalStrut(4));
     JTextArea d = new JTextArea(descripcion);
     d.setFont(Tema.fuente(Font.PLAIN, 12f));
     d.setForeground(Palette.HOME_TEXTO);
@@ -365,10 +402,11 @@ public class HomePanel extends JPanel {
     if (w <= 0) {
       w = getWidth();
     }
-    int contenidoW = Math.max(320, w - 48);
+    int contenidoW = Math.max(0, Math.min(MAX_W, w) - 48);
 
-    int colsAcc = contenidoW >= 1100 ? 4 : contenidoW >= 820 ? 3 : contenidoW >= 560 ? 2 : 1;
-    int colsMod = contenidoW >= 1200 ? 5 : contenidoW >= 900 ? 3 : contenidoW >= 560 ? 2 : 1;
+    int colsAcc = contenidoW >= 900 ? 4 : contenidoW >= 700 ? 3 : contenidoW >= 500 ? 2 : 1;
+    int colsMod = contenidoW >= 1200 ? 5 : contenidoW >= 900 ? 4 : contenidoW >= 600 ? 3
+        : contenidoW >= 420 ? 2 : 1;
     GridLayout lAcc = (GridLayout) gridAcciones.getLayout();
     GridLayout lMod = (GridLayout) gridModulos.getLayout();
     if (lAcc.getColumns() != colsAcc) {
@@ -377,17 +415,28 @@ public class HomePanel extends JPanel {
     if (lMod.getColumns() != colsMod) {
       lMod.setColumns(colsMod);
     }
+    limitarAlturaRejilla(gridAcciones);
+    limitarAlturaRejilla(gridModulos);
 
-    boolean apilar = contenidoW < 980;
+    boolean apilar = contenidoW < 560;
     if (apilar != bannerApilado) {
       bannerApilado = apilar;
       aplicarLayoutBanner();
     }
+    float tamanioTitulo = contenidoW < 420 ? 18f : contenidoW < 700 ? 22f : 28f;
+    tituloBanner.setFont(Tema.fuente(Font.BOLD, tamanioTitulo));
+    tituloBanner.setText(contenidoW < 420
+        ? "<html>Buenos días,<br>Camilo Torres</html>"
+        : "Buenos días, Camilo Torres");
 
     gridAcciones.revalidate();
     gridModulos.revalidate();
     revalidate();
     repaint();
+  }
+
+  private void limitarAlturaRejilla(JPanel rejilla) {
+    rejilla.setMaximumSize(new Dimension(Integer.MAX_VALUE, rejilla.getPreferredSize().height));
   }
 
   private JPanel tarjeta() {

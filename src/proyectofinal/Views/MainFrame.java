@@ -25,7 +25,7 @@ public class MainFrame extends JFrame {
   public MainFrame() {
     super("MiTienda");
     setDefaultCloseOperation(EXIT_ON_CLOSE);
-    setMinimumSize(new Dimension(1024, 700));
+    setMinimumSize(new Dimension(800, 560));
     setExtendedState(MAXIMIZED_BOTH);
     ImageIcon ic = Iconos.imagen("ventas", 64);
 
