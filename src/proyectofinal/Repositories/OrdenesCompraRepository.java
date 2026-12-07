@@ -224,7 +224,7 @@ public class OrdenesCompraRepository {
             insertar.setString(2, detalle.prodCodigo());
             insertar.setInt(3, detalle.dtocCantidad().intValueExact());
             insertar.setBigDecimal(4, detalle.dtocPrecioUnitario());
-            insertar.setString(5, detalle.dtocEstado() == null ? "ACT" : detalle.dtocEstado());
+            insertar.setString(5, "ABI");
             insertar.addBatch();
           }
           insertar.executeBatch();

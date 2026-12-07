@@ -36,6 +36,7 @@ import proyectofinal.Models.DetalleOrdenCompra;
 import proyectofinal.Models.DatosOrdenCompra;
 import proyectofinal.Models.OrdenCompra;
 import proyectofinal.Utils.Estados;
+import proyectofinal.Utils.Mensajes;
 import proyectofinal.Utils.Palette;
 import proyectofinal.Widgets.AppButton;
 import proyectofinal.Widgets.AppComboBox;
@@ -99,6 +100,10 @@ public class ComprasFrame extends JPanel {
 
     PanelTitulo panelTitulo = new PanelTitulo("Compras", Palette.COMPRAS);
     AppButton btnSalir = new AppButton("Salir", "regresar").primario();
+    btnSalir.setBackground(Palette.PELIGRO);
+    btnSalir.setForeground(Color.WHITE);
+    btnSalir.setBorderPainted(false);
+    btnSalir.setFocusPainted(false);
     btnSalir.setToolTipText("Volver al listado de compras");
     btnSalir.accion(e -> salirFormulario());
     panelTitulo.addAccion(btnSalir);
@@ -109,7 +114,7 @@ public class ComprasFrame extends JPanel {
     modeloLineas = new DefaultTableModel(COLUMNAS, 0) {
       @Override
       public boolean isCellEditable(int fila, int columna) {
-        return columna == 0 || columna == 1 || columna == 2 || columna == 3;
+        return columna == 0 || columna == 1 || columna == 2;
       }
 
       @Override
@@ -244,22 +249,28 @@ public class ComprasFrame extends JPanel {
     gTot.insets = new Insets(6, 4, 4, 4);
     centro.add(panelTotales, gTot);
 
-    formulario.add(centro, BorderLayout.CENTER);
-
-    // SUR
-    JPanel sur = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 8));
-    sur.setOpaque(false);
-    sur.setBorder(new EmptyBorder(4, 14, 8, 14));
-
+    JPanel panelGuardar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+    panelGuardar.setOpaque(false);
     btnGuardar.setFont(FUENTE);
-    btnGuardar.setBackground(Palette.COMPRAS);
+    btnGuardar.setBackground(Palette.VERDE_OK);
+    btnGuardar.setForeground(Color.WHITE);
     btnGuardar.setBorderPainted(false);
     btnGuardar.setFocusPainted(false);
     btnGuardar.setToolTipText("Crear orden de compra");
     btnGuardar.accion(e -> guardar());
-    sur.add(btnGuardar.build());
+    panelGuardar.add(btnGuardar.build());
 
-    formulario.add(sur, BorderLayout.SOUTH);
+    GridBagConstraints gGuardar = new GridBagConstraints();
+    gGuardar.gridx = 3;
+    gGuardar.gridy = 6;
+    gGuardar.gridwidth = 3;
+    gGuardar.weightx = 1.0;
+    gGuardar.fill = GridBagConstraints.HORIZONTAL;
+    gGuardar.anchor = GridBagConstraints.EAST;
+    gGuardar.insets = new Insets(2, 4, 8, 4);
+    centro.add(panelGuardar, gGuardar);
+
+    formulario.add(centro, BorderLayout.CENTER);
 
     modeloLineas.addTableModelListener(new TableModelListener() {
       @Override
@@ -467,8 +478,7 @@ public class ComprasFrame extends JPanel {
       // campos
       this.comboProdEditor = comboProd;
     } catch (SQLException e) {
-      JOptionPane.showMessageDialog(this, "No se pudo cargar catálogos: " + e.getMessage(),
-          "Error", JOptionPane.ERROR_MESSAGE);
+      Mensajes.errorSql(this, "cargar los catálogos de compras", e);
     }
   }
 
@@ -485,6 +495,10 @@ public class ComprasFrame extends JPanel {
     }
     TablaUtils.instalarColumnaIcono(tablaLineas, 0, "equis", "Eliminar producto", Palette.PELIGRO,
         filaModelo -> modeloLineas.removeRow(filaModelo));
+    TableColumn columnaEliminar = tablaLineas.getColumnModel().getColumn(0);
+    columnaEliminar.setPreferredWidth(52);
+    columnaEliminar.setWidth(52);
+    columnaEliminar.setMaxWidth(52);
   }
 
   private void agregarLinea() {
@@ -566,8 +580,7 @@ public class ComprasFrame extends JPanel {
           txtFechaEntrega.setText(datos.fechaEntrega() == null ? "" : datos.fechaEntrega().toString());
         }
       } catch (SQLException e) {
-        JOptionPane.showMessageDialog(this, "Error al cargar bodega y fecha: " + e.getMessage(),
-            "Error", JOptionPane.ERROR_MESSAGE);
+        Mensajes.errorSql(this, "cargar la bodega y fecha de entrega", e);
       }
       txtFechaCreacion.setText(oc.ocFecha() == null ? "" : oc.ocFecha().toString().substring(0, 10));
 
@@ -584,8 +597,7 @@ public class ComprasFrame extends JPanel {
           });
         }
       } catch (SQLException e) {
-        JOptionPane.showMessageDialog(this, "Error al cargar detalle: " + e.getMessage(),
-            "Error", JOptionPane.ERROR_MESSAGE);
+        Mensajes.errorSql(this, "cargar los productos de la orden", e);
       }
     } finally {
       cargandoOrden = false;
@@ -668,7 +680,7 @@ public class ComprasFrame extends JPanel {
             JOptionPane.WARNING_MESSAGE);
         return;
       }
-      detalles.add(new DetalleOrdenCompra(null, null, prodCodigo, null, q, p, "ACT"));
+      detalles.add(new DetalleOrdenCompra(null, null, prodCodigo, null, q, p, "ABI"));
     }
 
     OrdenCompra orden = new OrdenCompra(
@@ -696,7 +708,7 @@ public class ComprasFrame extends JPanel {
         mostrarListado();
       }
     } catch (SQLException e) {
-      JOptionPane.showMessageDialog(this, "Error al guardar: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+      Mensajes.errorSql(this, "guardar la orden de compra", e);
     }
   }
 
@@ -749,8 +761,7 @@ public class ComprasFrame extends JPanel {
       }
     } catch (SQLException e) {
       comboEstado.setSelectedItem(opcionEstado(estadoOriginal));
-      JOptionPane.showMessageDialog(this, "No se pudo cambiar el estado: " + e.getMessage(),
-          "Error", JOptionPane.ERROR_MESSAGE);
+      Mensajes.errorSql(this, "cambiar el estado de la orden de compra", e);
       return;
     }
 
@@ -767,8 +778,8 @@ public class ComprasFrame extends JPanel {
           "Orden " + ("APR".equals(seleccionado) ? "aprobada" : "anulada") + ".",
           "Estado actualizado", JOptionPane.INFORMATION_MESSAGE);
     } catch (SQLException e) {
-      JOptionPane.showMessageDialog(this, "El estado cambió, pero no se pudo actualizar la vista: " + e.getMessage(),
-          "Error", JOptionPane.ERROR_MESSAGE);
+      Mensajes.errorSql(this, "actualizar la vista de la orden",
+          "El estado se guardó, pero no se pudo actualizar la pantalla. Vuelva a abrir la orden.", e);
     }
   }
 

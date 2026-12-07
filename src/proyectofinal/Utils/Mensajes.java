@@ -1,11 +1,15 @@
 package proyectofinal.Utils;
 
-import java.sql.SQLException;
-
 import java.awt.Component;
+import java.sql.SQLException;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
 import javax.swing.JOptionPane;
 
 public final class Mensajes {
+
+  private static final Logger LOG = Logger.getLogger(Mensajes.class.getName());
 
   private Mensajes() {
   }
@@ -28,19 +32,37 @@ public final class Mensajes {
   }
 
   public static void errorSql(Component padre, String accion, SQLException e) {
-    String mensaje;
+    registrarErrorSql(accion, e);
     String estado = e.getSQLState();
     if ("23505".equals(estado)) {
-      mensaje = "Ya existe un registro con ese dato único (RUC/cédula, email o código).";
+      error(padre, "Ya existe un registro con esa información. Revise los datos ingresados.");
     } else if ("23503".equals(estado)) {
-      mensaje = "No se puede completar: el registro está en uso por otros datos.";
+      error(padre, "No se puede completar la operación porque el registro está relacionado con otros datos.");
     } else if ("23502".equals(estado)) {
-      mensaje = "Falta un dato obligatorio.";
+      error(padre, "Complete todos los campos obligatorios e inténtelo de nuevo.");
     } else if ("22001".equals(estado)) {
-      mensaje = "Un texto es demasiado largo.";
+      error(padre, "Uno de los textos supera la longitud permitida.");
+    } else if ("23514".equals(estado)) {
+      error(padre, "Uno o más datos no cumplen las reglas permitidas. Revise las cantidades, los precios y el estado.");
+    } else if ("P0001".equals(estado)) {
+      error(padre, "No se pudo completar la operación porque algún dato seleccionado no es válido "
+          + "o ya no está disponible. Revise la información e inténtelo de nuevo.");
     } else {
-      mensaje = "No se pudo " + accion + ": " + e.getMessage();
+      error(padre, mensajeGenerico(accion));
     }
-    error(padre, mensaje);
+  }
+
+  public static void errorSql(Component padre, String accion, String mensajeUsuario, SQLException e) {
+    registrarErrorSql(accion, e);
+    error(padre, mensajeUsuario);
+  }
+
+  private static String mensajeGenerico(String accion) {
+    return "No se pudo " + accion
+        + ". Revise la información e inténtelo de nuevo. Si el problema continúa, contacte al administrador.";
+  }
+
+  private static void registrarErrorSql(String accion, SQLException e) {
+    LOG.log(Level.SEVERE, "Error SQL al " + accion, e);
   }
 }
