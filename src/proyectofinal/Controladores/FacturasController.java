@@ -3,6 +3,7 @@ package proyectofinal.Controladores;
 import java.sql.SQLException;
 import java.util.List;
 
+import proyectofinal.Enum.EstadoDocumento;
 import proyectofinal.Models.DetalleFactura;
 import proyectofinal.Models.Factura;
 import proyectofinal.Repositories.FacturasRepository;
@@ -51,7 +52,7 @@ public class FacturasController {
     repository.guardar(f, detalles);
   }
 
-  public void cambiarEstado(String id, String estado) throws SQLException {
+  public void cambiarEstado(String id, EstadoDocumento estado) throws SQLException {
     repository.cambiarEstado(id, estado);
   }
 

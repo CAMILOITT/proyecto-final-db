@@ -9,9 +9,9 @@ import java.sql.SQLException;
 import javax.swing.JPanel;
 
 import proyectofinal.Controladores.EmpleadosController;
+import proyectofinal.Enum.EstadoGeneral;
 import proyectofinal.Models.Empleado;
 import proyectofinal.Widgets.ComboUtils;
-import proyectofinal.Utils.Estados;
 import proyectofinal.Utils.Mensajes;
 import proyectofinal.Utils.Validaciones;
 import proyectofinal.Widgets.AppComboBox;
@@ -105,7 +105,7 @@ public class EmpleadoDialog extends DialogoFormulario {
         txtSueldo.setText(existente.sueldo() == null ? "" : existente.sueldo().toPlainString());
         txtEmailInstitucional.setText(existente.mail());
         txtEmailPersonal.setText(existente.mailPersonal());
-        cmbEstado.setSelectedItem(Estados.general(existente.estado()));
+        cmbEstado.setSelectedItem(existente.estado().getEtiqueta());
       }
     } else {
       txtCodigo.setText(ctrl.generarCodigo());
@@ -189,7 +189,7 @@ public class EmpleadoDialog extends DialogoFormulario {
           new BigDecimal(sueldo.replace(",", ".")),
           txtEmailInstitucional.getText().trim(),
           txtEmailPersonal.getText().trim(),
-          Estados.codigoGeneral(String.valueOf(cmbEstado.getSelectedItem())));
+          EstadoGeneral.fromEtiqueta(String.valueOf(cmbEstado.getSelectedItem())));
       if (id == null) {
         ctrl.insertar(e);
       } else {

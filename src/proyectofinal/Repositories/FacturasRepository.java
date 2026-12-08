@@ -7,6 +7,8 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
+import proyectofinal.Enum.EstadoDocumento;
+import proyectofinal.Enum.EstadoGeneral;
 import proyectofinal.Models.DetalleFactura;
 import proyectofinal.Models.Factura;
 import proyectofinal.config.Conexion;
@@ -34,7 +36,7 @@ public class FacturasRepository {
           return new Factura(rs.getString("id_factura"), rs.getString("id_cliente"),
               rs.getString("id_asiento"), rs.getString("fac_descripcion"),
               rs.getTimestamp("fac_fecha_hora"), rs.getBigDecimal("fac_subtotal"),
-              rs.getBigDecimal("fac_iva"), rs.getString("estado_fac"));
+              rs.getBigDecimal("fac_iva"), EstadoDocumento.fromCodigo(rs.getString("estado_fac")));
         }
       }
     }
@@ -148,7 +150,8 @@ public class FacturasRepository {
           r.add(new Object[] { rs.getString("id_producto"), rs.getString("pro_descripcion"),
               rs.getString("pro_um_venta"), rs.getInt("pro_saldo_final"),
               rs.getBigDecimal("pro_precio_venta"), rs.getBoolean("pro_grava_iva"),
-              rs.getInt("pxf_cantidad"), rs.getBigDecimal("pxf_valor"), rs.getString("estado_pxf") });
+              rs.getInt("pxf_cantidad"), rs.getBigDecimal("pxf_valor"),
+              rs.getString("estado_pxf") });
         }
       }
     }
@@ -169,7 +172,7 @@ public class FacturasRepository {
           ps.setTimestamp(3, f.fechaHora());
           ps.setBigDecimal(4, f.subtotal());
           ps.setBigDecimal(5, f.iva());
-          ps.setString(6, f.estado());
+          ps.setString(6, f.estado().getCodigo());
           ps.setString(7, f.id());
           ps.executeUpdate();
         }
@@ -187,7 +190,7 @@ public class FacturasRepository {
           ps.setTimestamp(5, f.fechaHora());
           ps.setBigDecimal(6, f.subtotal());
           ps.setBigDecimal(7, f.iva());
-          ps.setString(8, f.estado());
+          ps.setString(8, f.estado().getCodigo());
           ps.executeUpdate();
         }
       }
@@ -198,7 +201,7 @@ public class FacturasRepository {
           ps.setString(2, d.idProducto());
           ps.setInt(3, d.cantidad());
           ps.setBigDecimal(4, d.valor());
-          ps.setString(5, d.estado());
+          ps.setString(5, d.estado().getCodigo());
           ps.addBatch();
         }
         ps.executeBatch();
@@ -212,16 +215,16 @@ public class FacturasRepository {
     }
   }
 
-  public void cambiarEstado(String id, String estado) throws SQLException {
+  public void cambiarEstado(String id, EstadoDocumento estado) throws SQLException {
     String sql = "UPDATE facturas SET estado_fac = ? WHERE id_factura = ?";
     try (Connection c = Conexion.get(); PreparedStatement ps = c.prepareStatement(sql)) {
-      ps.setString(1, estado);
+      ps.setString(1, estado.getCodigo());
       ps.setString(2, id);
       ps.executeUpdate();
     }
     try (Connection c = Conexion.get();
         PreparedStatement ps = c.prepareStatement("UPDATE proxfac SET estado_pxf = ? WHERE id_factura = ?")) {
-      ps.setString(1, estado);
+      ps.setString(1, estado.getCodigo());
       ps.setString(2, id);
       ps.executeUpdate();
     }
@@ -263,7 +266,7 @@ public class FacturasRepository {
         ps.setString(3, usuario == null ? "" : usuario);
         ps.setString(4, "Entrega de " + id);
         ps.setInt(5, det.size());
-        ps.setString(6, "ACT");
+        ps.setString(6, EstadoGeneral.ACTIVO.getCodigo());
         ps.executeUpdate();
       }
       String sqlPE = "INSERT INTO proxent (id_entrega, id_producto, pxe_cantidad, pxe_qty_entregada, estado_pxe) VALUES (?,?,?,?,?)";
@@ -273,17 +276,19 @@ public class FacturasRepository {
           ps.setString(2, (String) d[0]);
           ps.setInt(3, (Integer) d[6]);
           ps.setInt(4, (Integer) d[6]);
-          ps.setString(5, "ACT");
+          ps.setString(5, EstadoGeneral.ACTIVO.getCodigo());
           ps.addBatch();
         }
         ps.executeBatch();
       }
-      try (PreparedStatement ps = c.prepareStatement("UPDATE facturas SET estado_fac = 'APR' WHERE id_factura = ?")) {
-        ps.setString(1, id);
+      try (PreparedStatement ps = c.prepareStatement("UPDATE facturas SET estado_fac = ? WHERE id_factura = ?")) {
+        ps.setString(1, EstadoDocumento.APROBADO.getCodigo());
+        ps.setString(2, id);
         ps.executeUpdate();
       }
-      try (PreparedStatement ps = c.prepareStatement("UPDATE proxfac SET estado_pxf = 'APR' WHERE id_factura = ?")) {
-        ps.setString(1, id);
+      try (PreparedStatement ps = c.prepareStatement("UPDATE proxfac SET estado_pxf = ? WHERE id_factura = ?")) {
+        ps.setString(1, EstadoDocumento.APROBADO.getCodigo());
+        ps.setString(2, id);
         ps.executeUpdate();
       }
       c.commit();
@@ -307,13 +312,13 @@ public class FacturasRepository {
 
   public void anular(String id) throws SQLException {
     Factura f = buscarPorId(id);
-    String estadoActual = (f == null) ? null : f.estado();
-    List<Object[]> det = "APR".equals(estadoActual) ? listarDetalleConProducto(id) : null;
+    EstadoDocumento estadoActual = (f == null) ? null : f.estado();
+    List<Object[]> det = EstadoDocumento.APROBADO.equals(estadoActual) ? listarDetalleConProducto(id) : null;
     Connection c = Conexion.get();
     boolean prev = c.getAutoCommit();
     c.setAutoCommit(false);
     try {
-      if ("APR".equals(estadoActual)) {
+      if (EstadoDocumento.APROBADO.equals(estadoActual)) {
         // revertir stock segun proxent
         for (Object[] d : det) {
           String prod = (String) d[0];
@@ -327,22 +332,26 @@ public class FacturasRepository {
           }
         }
         // anular entregas
-        try (PreparedStatement ps = c.prepareStatement("UPDATE entregas SET estado_ent = 'ANU' WHERE id_factura = ?")) {
-          ps.setString(1, id);
+        try (PreparedStatement ps = c.prepareStatement("UPDATE entregas SET estado_ent = ? WHERE id_factura = ?")) {
+          ps.setString(1, EstadoDocumento.ANULADO.getCodigo());
+          ps.setString(2, id);
           ps.executeUpdate();
         }
         try (PreparedStatement ps = c.prepareStatement(
-            "UPDATE proxent SET estado_pxe = 'ANU' WHERE id_entrega IN (SELECT id_entrega FROM entregas WHERE id_factura = ?)")) {
-          ps.setString(1, id);
+            "UPDATE proxent SET estado_pxe = ? WHERE id_entrega IN (SELECT id_entrega FROM entregas WHERE id_factura = ?)")) {
+          ps.setString(1, EstadoDocumento.ANULADO.getCodigo());
+          ps.setString(2, id);
           ps.executeUpdate();
         }
       }
-      try (PreparedStatement ps = c.prepareStatement("UPDATE facturas SET estado_fac = 'ANU' WHERE id_factura = ?")) {
-        ps.setString(1, id);
+      try (PreparedStatement ps = c.prepareStatement("UPDATE facturas SET estado_fac = ? WHERE id_factura = ?")) {
+        ps.setString(1, EstadoDocumento.ANULADO.getCodigo());
+        ps.setString(2, id);
         ps.executeUpdate();
       }
-      try (PreparedStatement ps = c.prepareStatement("UPDATE proxfac SET estado_pxf = 'ANU' WHERE id_factura = ?")) {
-        ps.setString(1, id);
+      try (PreparedStatement ps = c.prepareStatement("UPDATE proxfac SET estado_pxf = ? WHERE id_factura = ?")) {
+        ps.setString(1, EstadoDocumento.ANULADO.getCodigo());
+        ps.setString(2, id);
         ps.executeUpdate();
       }
       c.commit();

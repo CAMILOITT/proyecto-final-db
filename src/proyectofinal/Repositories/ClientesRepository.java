@@ -7,6 +7,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
+import proyectofinal.Enum.EstadoGeneral;
 import proyectofinal.Models.Cliente;
 import proyectofinal.config.Conexion;
 
@@ -22,7 +23,8 @@ public class ClientesRepository {
         resultado.add(new Cliente(
             rs.getString("id_cliente"), rs.getString("id_ciudad"), rs.getString("cli_nombre"),
             rs.getString("cli_ruc_ced"), rs.getString("cli_telefono"), rs.getString("cli_celular"),
-            rs.getString("cli_mail"), rs.getString("cli_direccion"), rs.getString("estado_cli")));
+            rs.getString("cli_mail"), rs.getString("cli_direccion"),
+            EstadoGeneral.fromCodigo(rs.getString("estado_cli"))));
       }
     }
     return resultado;
@@ -50,7 +52,8 @@ public class ClientesRepository {
           return new Cliente(
               rs.getString("id_cliente"), rs.getString("id_ciudad"), rs.getString("cli_nombre"),
               rs.getString("cli_ruc_ced"), rs.getString("cli_telefono"), rs.getString("cli_celular"),
-              rs.getString("cli_mail"), rs.getString("cli_direccion"), rs.getString("estado_cli"));
+              rs.getString("cli_mail"), rs.getString("cli_direccion"),
+              EstadoGeneral.fromCodigo(rs.getString("estado_cli")));
         }
       }
     }
@@ -68,7 +71,7 @@ public class ClientesRepository {
       ps.setString(6, c.celular());
       ps.setString(7, c.mail());
       ps.setString(8, c.direccion());
-      ps.setString(9, c.estado());
+      ps.setString(9, c.estado().getCodigo());
       ps.executeUpdate();
     }
   }
@@ -83,7 +86,7 @@ public class ClientesRepository {
       ps.setString(5, c.celular());
       ps.setString(6, c.mail());
       ps.setString(7, c.direccion());
-      ps.setString(8, c.estado());
+      ps.setString(8, c.estado().getCodigo());
       ps.setString(9, c.id());
       ps.executeUpdate();
     }
@@ -101,10 +104,10 @@ public class ClientesRepository {
     return r;
   }
 
-  public void cambiarEstado(String id, String estado) throws SQLException {
+  public void cambiarEstado(String id, EstadoGeneral estado) throws SQLException {
     String sql = "UPDATE clientes SET estado_cli = ? WHERE id_cliente = ?";
     try (Connection c = Conexion.get(); PreparedStatement ps = c.prepareStatement(sql)) {
-      ps.setString(1, estado);
+      ps.setString(1, estado.getCodigo());
       ps.setString(2, id);
       ps.executeUpdate();
     }

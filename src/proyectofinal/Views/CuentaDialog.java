@@ -9,9 +9,9 @@ import java.util.Map;
 import javax.swing.JPanel;
 
 import proyectofinal.Controladores.CuentasController;
+import proyectofinal.Enum.EstadoGeneral;
 import proyectofinal.Models.Cuenta;
 import proyectofinal.Widgets.ComboUtils;
-import proyectofinal.Utils.Estados;
 import proyectofinal.Utils.Mensajes;
 import proyectofinal.Utils.Validaciones;
 import proyectofinal.Widgets.AppComboBox;
@@ -86,7 +86,7 @@ public class CuentaDialog extends DialogoFormulario {
         ComboUtils.seleccionar(cmbTipo, existente.tipo());
         txtNivel.setText(String.valueOf(existente.nivel()));
         txtDescripcion.setText(existente.descripcion());
-        cmbEstado.setSelectedItem(Estados.general(existente.estado()));
+        cmbEstado.setSelectedItem(existente.estado().getEtiqueta());
 
         cmbPadre.setEnabled(false);
         cmbTipo.setEnabled(false);
@@ -178,7 +178,7 @@ public class CuentaDialog extends DialogoFormulario {
           tipo,
           nivel,
           descripcion,
-          Estados.codigoGeneral(String.valueOf(cmbEstado.getSelectedItem())));
+          EstadoGeneral.fromEtiqueta(String.valueOf(cmbEstado.getSelectedItem())));
       if (id == null) {
         ctrl.insertar(c);
       } else {

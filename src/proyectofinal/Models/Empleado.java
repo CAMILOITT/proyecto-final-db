@@ -3,6 +3,8 @@ package proyectofinal.Models;
 import java.math.BigDecimal;
 import java.sql.Date;
 
+import proyectofinal.Enum.EstadoGeneral;
+
 public record Empleado(String id,
     String idDepartamento,
     String idRol,
@@ -16,5 +18,5 @@ public record Empleado(String id,
     BigDecimal sueldo,
     String mail,
     String mailPersonal,
-    String estado) {
+    EstadoGeneral estado) {
 }

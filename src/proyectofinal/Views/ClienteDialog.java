@@ -1,19 +1,19 @@
 package proyectofinal.Views;
 
-import java.awt.Window;
 import java.awt.BorderLayout;
+import java.awt.Window;
 import java.sql.SQLException;
 
 import javax.swing.JPanel;
 
 import proyectofinal.Controladores.ClientesController;
+import proyectofinal.Enum.EstadoGeneral;
 import proyectofinal.Models.Cliente;
-import proyectofinal.Widgets.ComboUtils;
-import proyectofinal.Utils.Estados;
 import proyectofinal.Utils.Mensajes;
 import proyectofinal.Utils.Validaciones;
 import proyectofinal.Widgets.AppComboBox;
 import proyectofinal.Widgets.AppTextField;
+import proyectofinal.Widgets.ComboUtils;
 import proyectofinal.Widgets.DialogoFormulario;
 import proyectofinal.Widgets.FormularioPanel;
 
@@ -80,7 +80,7 @@ public class ClienteDialog extends DialogoFormulario {
         txtCelular.setText(existente.celular());
         txtEmail.setText(existente.mail());
         txtDireccion.setText(existente.direccion());
-        cmbEstado.setSelectedItem(Estados.general(existente.estado()));
+        cmbEstado.setSelectedItem(existente.estado().getEtiqueta());
       }
     } else {
       txtCodigo.setText(ctrl.generarCodigo());
@@ -140,7 +140,7 @@ public class ClienteDialog extends DialogoFormulario {
           txtCelular.getText().trim(),
           txtEmail.getText().trim(),
           txtDireccion.getText().trim(),
-          Estados.codigoGeneral(String.valueOf(cmbEstado.getSelectedItem())));
+          EstadoGeneral.fromEtiqueta(String.valueOf(cmbEstado.getSelectedItem())));
       if (id == null) {
         ctrl.insertar(c);
       } else {

@@ -8,6 +8,8 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
+import proyectofinal.Enum.EstadoDocumento;
+import proyectofinal.Enum.EstadoGeneral;
 import proyectofinal.Models.Asiento;
 import proyectofinal.Models.LineaAsiento;
 import proyectofinal.config.Conexion;
@@ -28,7 +30,11 @@ public class AsientosRepository {
   }
 
   public Asiento buscarPorId(String id) throws SQLException {
-    String sql = "SELECT id_asiento, id_usuario, asi_descripcion, asi_fechahora, asi_total_debe, asi_total_haber, estado_asi FROM asientos WHERE id_asiento = ?";
+    String sql = """
+        SELECT id_asiento, id_usuario, asi_descripcion, asi_fechahora, asi_total_debe, asi_total_haber, estado_asi
+        FROM asientos
+        WHERE id_asiento = ?""";
+
     try (Connection c = Conexion.get(); PreparedStatement ps = c.prepareStatement(sql)) {
       ps.setString(1, id);
       try (ResultSet rs = ps.executeQuery()) {
@@ -36,7 +42,7 @@ public class AsientosRepository {
           return new Asiento(rs.getString("id_asiento"), rs.getString("id_usuario"),
               rs.getString("asi_descripcion"), rs.getTimestamp("asi_fechahora"),
               rs.getBigDecimal("asi_total_debe"), rs.getBigDecimal("asi_total_haber"),
-              rs.getString("estado_asi"));
+              EstadoDocumento.fromCodigo(rs.getString("estado_asi")));
         }
       }
     }
@@ -45,8 +51,11 @@ public class AsientosRepository {
 
   public List<Object[]> listar() throws SQLException {
     List<Object[]> resultado = new ArrayList<>();
-    String sql = "SELECT id_asiento, asi_fechahora, asi_descripcion, asi_total_debe, asi_total_haber, estado_asi "
-        + "FROM asientos ORDER BY asi_fechahora DESC, id_asiento DESC";
+    String sql = """
+        SELECT id_asiento, asi_fechahora, asi_descripcion, asi_total_debe, asi_total_haber, estado_asi
+        FROM asientos
+        ORDER BY asi_fechahora DESC,
+            id_asiento DESC""";
     try (Connection c = Conexion.get();
         PreparedStatement ps = c.prepareStatement(sql);
         ResultSet rs = ps.executeQuery()) {
@@ -192,8 +201,7 @@ public class AsientosRepository {
           ps.setString(1, a.descripcion());
           ps.setTimestamp(2, a.fechaHora());
           ps.setBigDecimal(3, a.totalDebe());
-          ps.setBigDecimal(4, a.totalHaber());
-          ps.setString(5, a.estado());
+          ps.setString(5, a.estado().getCodigo());
           ps.setString(6, a.id());
           ps.executeUpdate();
         }
@@ -209,8 +217,7 @@ public class AsientosRepository {
           ps.setString(3, a.descripcion());
           ps.setTimestamp(4, a.fechaHora());
           ps.setBigDecimal(5, a.totalDebe());
-          ps.setBigDecimal(6, a.totalHaber());
-          ps.setString(7, a.estado());
+          ps.setString(7, a.estado().getCodigo());
           ps.executeUpdate();
         }
       }
@@ -222,7 +229,7 @@ public class AsientosRepository {
           ps.setString(3, l.idCuenta());
           ps.setBigDecimal(4, l.debe());
           ps.setBigDecimal(5, l.haber());
-          ps.setString(6, l.estado());
+          ps.setString(6, l.estado().getCodigo());
           ps.addBatch();
         }
         ps.executeBatch();
@@ -262,9 +269,13 @@ public class AsientosRepository {
         BigDecimal d = (BigDecimal) l[3];
         BigDecimal h = (BigDecimal) l[4];
         // upsert saldo
-        String upsert = "INSERT INTO saldos_cuenta (id_cuenta, sal_anio, sal_mes, sal_debe, sal_haber) VALUES (?,?,?,?,?) "
-            +
-            "ON CONFLICT (id_cuenta, sal_anio, sal_mes) DO UPDATE SET sal_debe = saldos_cuenta.sal_debe + EXCLUDED.sal_debe, sal_haber = saldos_cuenta.sal_haber + EXCLUDED.sal_haber";
+        String upsert = """
+            INSERT INTO saldos_cuenta (id_cuenta, sal_anio, sal_mes, sal_debe, sal_haber)
+            VALUES (?,?,?,?,?)
+            ON CONFLICT (id_cuenta, sal_anio, sal_mes)
+            DO UPDATE SET
+              sal_debe = saldos_cuenta.sal_debe + EXCLUDED.sal_debe,
+              sal_haber = saldos_cuenta.sal_haber + EXCLUDED.sal_haber""";
         try (PreparedStatement ps = c.prepareStatement(upsert)) {
           ps.setString(1, cuenta);
           ps.setInt(2, anio);
@@ -275,10 +286,11 @@ public class AsientosRepository {
         }
       }
       try (PreparedStatement ps = c.prepareStatement(
-          "UPDATE asientos SET estado_asi = 'MAY', asi_total_debe = ?, asi_total_haber = ? WHERE id_asiento = ?")) {
-        ps.setBigDecimal(1, debe);
-        ps.setBigDecimal(2, haber);
-        ps.setString(3, id);
+          "UPDATE asientos SET estado_asi = ?, asi_total_debe = ?, asi_total_haber = ? WHERE id_asiento = ?")) {
+        ps.setString(1, EstadoDocumento.MAYORIZADO.getCodigo());
+        ps.setBigDecimal(2, debe);
+        ps.setBigDecimal(3, haber);
+        ps.setString(4, id);
         ps.executeUpdate();
       }
       c.commit();
@@ -298,7 +310,7 @@ public class AsientosRepository {
       Asiento a = buscarPorId(id);
       if (a == null)
         throw new SQLException("Asiento no encontrado");
-      if ("MAY".equals(a.estado())) {
+      if (EstadoDocumento.MAYORIZADO.equals(a.estado())) {
         // revertir saldos
         List<Object[]> lineas = listarLineas(id);
         int anio = a.fechaHora().toLocalDateTime().getYear();
@@ -307,9 +319,12 @@ public class AsientosRepository {
           String cuenta = (String) l[1];
           BigDecimal d = (BigDecimal) l[3];
           BigDecimal h = (BigDecimal) l[4];
-          String upsert = "INSERT INTO saldos_cuenta (id_cuenta, sal_anio, sal_mes, sal_debe, sal_haber) VALUES (?,?,?,?,?) "
-              +
-              "ON CONFLICT (id_cuenta, sal_anio, sal_mes) DO UPDATE SET sal_debe = saldos_cuenta.sal_debe - EXCLUDED.sal_debe, sal_haber = saldos_cuenta.sal_haber - EXCLUDED.sal_haber";
+          String upsert = """
+              INSERT INTO saldos_cuenta (id_cuenta, sal_anio, sal_mes, sal_debe, sal_haber) VALUES (?,?,?,?,?)
+              ON CONFLICT (id_cuenta, sal_anio, sal_mes)
+              DO UPDATE SET sal_debe = saldos_cuenta.sal_debe - EXCLUDED.sal_debe,
+                  sal_haber = saldos_cuenta.sal_haber - EXCLUDED.sal_haber""";
+
           try (PreparedStatement ps = c.prepareStatement(upsert)) {
             ps.setString(1, cuenta);
             ps.setInt(2, anio);
@@ -320,12 +335,14 @@ public class AsientosRepository {
           }
         }
       }
-      try (PreparedStatement ps = c.prepareStatement("UPDATE asientos SET estado_asi = 'ANU' WHERE id_asiento = ?")) {
-        ps.setString(1, id);
+      try (PreparedStatement ps = c.prepareStatement("UPDATE asientos SET estado_asi = ? WHERE id_asiento = ?")) {
+        ps.setString(1, EstadoDocumento.ANULADO.getCodigo());
+        ps.setString(2, id);
         ps.executeUpdate();
       }
-      try (PreparedStatement ps = c.prepareStatement("UPDATE ctaxasi SET estado_cxa = 'INA' WHERE id_asiento = ?")) {
-        ps.setString(1, id);
+      try (PreparedStatement ps = c.prepareStatement("UPDATE ctaxasi SET estado_cxa = ? WHERE id_asiento = ?")) {
+        ps.setString(1, EstadoGeneral.INACTIVO.getCodigo());
+        ps.setString(2, id);
         ps.executeUpdate();
       }
       c.commit();
@@ -337,10 +354,10 @@ public class AsientosRepository {
     }
   }
 
-  public void cambiarEstado(String id, String estado) throws SQLException {
+  public void cambiarEstado(String id, EstadoDocumento estado) throws SQLException {
     String sql = "UPDATE asientos SET estado_asi = ? WHERE id_asiento = ?";
     try (Connection c = Conexion.get(); PreparedStatement ps = c.prepareStatement(sql)) {
-      ps.setString(1, estado);
+      ps.setString(1, estado.getCodigo());
       ps.setString(2, id);
       ps.executeUpdate();
     }

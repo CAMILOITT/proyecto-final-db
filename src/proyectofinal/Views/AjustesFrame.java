@@ -27,7 +27,7 @@ import javax.swing.border.TitledBorder;
 import javax.swing.table.DefaultTableModel;
 
 import proyectofinal.Controladores.AjustesController;
-import proyectofinal.Enum.EstadoAsiento;
+import proyectofinal.Enum.EstadoDocumento;
 import proyectofinal.Models.Ajuste;
 import proyectofinal.Models.DetalleAjuste;
 import proyectofinal.Utils.Palette;
@@ -196,7 +196,7 @@ public class AjustesFrame extends JPanel {
           return filas;
         },
         id -> {
-          controlador.cambiarEstado(id, "ANU");
+          controlador.cambiarEstado(id, EstadoDocumento.ANULADO);
           return true;
         },
         id -> {
@@ -394,7 +394,7 @@ public class AjustesFrame extends JPanel {
     txtCodigo.setText(ajusteActual);
     txtFecha.setText(LocalDate.now().toString());
     comboTipo.setSelectedIndex(0);
-    txtEstado.setText("ABI");
+    txtEstado.setText(EstadoDocumento.ABIERTO.getCodigo());
     txtMotivo.setText("");
     modeloDetalle.setRowCount(0);
     recalcularTotales();
@@ -424,7 +424,7 @@ public class AjustesFrame extends JPanel {
     esNuevo = false;
     txtCodigo.setText(a.id());
     txtFecha.setText(a.fechaHora() == null ? "" : a.fechaHora().toString().substring(0, 10));
-    txtEstado.setText(a.estado().name());
+    txtEstado.setText(a.estado().getCodigo());
     txtMotivo.setText(a.descripcion() == null ? "" : a.descripcion());
     if (a.descripcion() != null) {
       String d = a.descripcion();
@@ -587,13 +587,13 @@ public class AjustesFrame extends JPanel {
       } catch (Exception ignored) {
       }
 
-      detalles.add(new DetalleAjuste(ajusteActual, prod, cant, cant, "ABI"));
+      detalles.add(new DetalleAjuste(ajusteActual, prod, cant, cant, EstadoDocumento.ABIERTO));
     }
 
-    Ajuste ajuste = new Ajuste(ajusteActual, usuarioActual, null, desc, fecha, num, EstadoAsiento.ABI);
+    Ajuste ajuste = new Ajuste(ajusteActual, usuarioActual, null, desc, fecha, num, EstadoDocumento.ABIERTO);
     try {
       controlador.guardar(ajuste, detalles);
-      txtEstado.setText(EstadoAsiento.ABI.name());
+      txtEstado.setText(EstadoDocumento.ABIERTO.getCodigo());
       JOptionPane.showMessageDialog(this, "Ajuste guardado. Código " + ajusteActual, "Guardado",
           JOptionPane.INFORMATION_MESSAGE);
     } catch (SQLException e) {
@@ -611,7 +611,7 @@ public class AjustesFrame extends JPanel {
       return;
     try {
       controlador.aprobar(ajusteActual);
-      txtEstado.setText("APR");
+      txtEstado.setText(EstadoDocumento.APROBADO.getCodigo());
       JOptionPane.showMessageDialog(this, "Ajuste aprobado y stock actualizado", "Aprobado",
           JOptionPane.INFORMATION_MESSAGE);
     } catch (SQLException e) {
@@ -627,8 +627,8 @@ public class AjustesFrame extends JPanel {
     if (resp != JOptionPane.YES_OPTION)
       return;
     try {
-      controlador.cambiarEstado(ajusteActual, "ANU");
-      txtEstado.setText("ANU");
+      controlador.cambiarEstado(ajusteActual, EstadoDocumento.ANULADO);
+      txtEstado.setText(EstadoDocumento.ANULADO.getCodigo());
       JOptionPane.showMessageDialog(this, "Ajuste anulado", "Anulado", JOptionPane.INFORMATION_MESSAGE);
     } catch (SQLException e) {
       JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);

@@ -11,7 +11,6 @@ import javax.swing.JPanel;
 
 import proyectofinal.Controladores.ClientesController;
 import proyectofinal.Models.Cliente;
-import proyectofinal.Utils.Estados;
 import proyectofinal.Utils.Palette;
 import proyectofinal.Widgets.CeldaEnriquecida;
 import proyectofinal.Widgets.ListadoPanel;
@@ -54,7 +53,7 @@ public class ClientesFrame extends JPanel {
             f.add(c.celular());
             f.add(c.mail());
             f.add(c.direccion());
-            f.add(Estados.general(c.estado()));
+            f.add(c.estado().getEtiqueta());
             filas.add(f);
           }
           return filas;

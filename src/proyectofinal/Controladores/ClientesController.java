@@ -3,6 +3,7 @@ package proyectofinal.Controladores;
 import java.sql.SQLException;
 import java.util.List;
 
+import proyectofinal.Enum.EstadoGeneral;
 import proyectofinal.Models.Cliente;
 import proyectofinal.Repositories.ClientesRepository;
 
@@ -34,6 +35,6 @@ public class ClientesController {
   }
 
   public void eliminar(String id) throws SQLException {
-    repository.cambiarEstado(id, "INA");
+    repository.cambiarEstado(id, EstadoGeneral.INACTIVO);
   }
 }

@@ -28,6 +28,7 @@ import javax.swing.border.TitledBorder;
 import javax.swing.table.DefaultTableModel;
 
 import proyectofinal.Controladores.FacturasController;
+import proyectofinal.Enum.EstadoDocumento;
 import proyectofinal.Models.DetalleFactura;
 import proyectofinal.Models.Factura;
 import proyectofinal.Utils.Mensajes;
@@ -504,7 +505,7 @@ public class FacturasFrame extends JPanel {
     esNuevo = true;
     txtCodigo.setText(facturaActual);
     txtFecha.setText(LocalDate.now().toString());
-    txtEstado.setText("ABI");
+    txtEstado.setText(EstadoDocumento.ABIERTO.getCodigo());
     txtDescripcion.setText("");
     modeloDetalle.setRowCount(0);
     recalcularTotales();
@@ -534,7 +535,7 @@ public class FacturasFrame extends JPanel {
     esNuevo = false;
     txtCodigo.setText(f.id());
     txtFecha.setText(f.fechaHora() == null ? "" : f.fechaHora().toString().substring(0, 10));
-    txtEstado.setText(f.estado());
+    txtEstado.setText(f.estado().getCodigo());
     txtDescripcion.setText(f.descripcion() == null ? "" : f.descripcion());
     // seleccionar cliente
     for (int i = 0; i < comboCliente.getItemCount(); i++) {
@@ -744,13 +745,13 @@ public class FacturasFrame extends JPanel {
       } catch (Exception ignored) {
       }
       BigDecimal valor = parseBD(String.valueOf(modeloDetalle.getValueAt(i, 6)));
-      detalles.add(new DetalleFactura(facturaActual, prod, cant, valor, "ABI"));
+      detalles.add(new DetalleFactura(facturaActual, prod, cant, valor, EstadoDocumento.ABIERTO));
     }
 
-    Factura factura = new Factura(facturaActual, idCliente, null, desc, fecha, subtotal, iva, "ABI");
+    Factura factura = new Factura(facturaActual, idCliente, null, desc, fecha, subtotal, iva, EstadoDocumento.ABIERTO);
     try {
       controlador.guardar(factura, detalles);
-      txtEstado.setText("ABI");
+      txtEstado.setText(EstadoDocumento.ABIERTO.getCodigo());
       JOptionPane.showMessageDialog(this, "Factura guardada. N° " + facturaActual, "Guardado",
           JOptionPane.INFORMATION_MESSAGE);
     } catch (SQLException e) {
@@ -768,7 +769,7 @@ public class FacturasFrame extends JPanel {
       return;
     try {
       controlador.aprobar(facturaActual);
-      txtEstado.setText("APR");
+      txtEstado.setText(EstadoDocumento.APROBADO.getCodigo());
       JOptionPane.showMessageDialog(this, "Factura aprobada", "Aprobado", JOptionPane.INFORMATION_MESSAGE);
     } catch (SQLException e) {
       JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
@@ -784,7 +785,7 @@ public class FacturasFrame extends JPanel {
       return;
     try {
       controlador.anular(facturaActual);
-      txtEstado.setText("ANU");
+      txtEstado.setText(EstadoDocumento.ANULADO.getCodigo());
       JOptionPane.showMessageDialog(this, "Factura anulada", "Anulado", JOptionPane.INFORMATION_MESSAGE);
     } catch (SQLException e) {
       JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);

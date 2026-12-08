@@ -11,7 +11,6 @@ import javax.swing.JPanel;
 
 import proyectofinal.Controladores.CuentasController;
 import proyectofinal.Models.Cuenta;
-import proyectofinal.Utils.Estados;
 import proyectofinal.Utils.Palette;
 import proyectofinal.Widgets.ListadoPanel;
 
@@ -47,7 +46,7 @@ public class CuentasFrame extends JPanel {
             f.add(tipoDesc.getOrDefault(c.tipo(), c.tipo()));
             f.add(c.nivel());
             f.add(c.descripcion());
-            f.add(Estados.general(c.estado()));
+            f.add(c.estado().getEtiqueta());
             filas.add(f);
           }
           return filas;

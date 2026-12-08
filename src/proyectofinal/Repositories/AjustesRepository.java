@@ -8,7 +8,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-import proyectofinal.Enum.EstadoAsiento;
+import proyectofinal.Enum.EstadoDocumento;
 import proyectofinal.Models.Ajuste;
 import proyectofinal.Models.DetalleAjuste;
 import proyectofinal.config.Conexion;
@@ -31,7 +31,11 @@ public class AjustesRepository {
   }
 
   public Ajuste buscarPorId(String id) throws SQLException {
-    String sql = "SELECT id_ajuste, id_usuario, id_asiento, aju_descripcion, aju_fechahora, aju_num_produc, estado_aju FROM ajustes WHERE id_ajuste = ?";
+    String sql = """
+        SELECT
+          id_ajuste, id_usuario, id_asiento, aju_descripcion, aju_fechahora, aju_num_produc, estado_aju
+        FROM ajustes
+        WHERE id_ajuste = ?""";
     try (Connection c = Conexion.get(); PreparedStatement ps = c.prepareStatement(sql)) {
       ps.setString(1, id);
       try (ResultSet rs = ps.executeQuery()) {
@@ -43,7 +47,7 @@ public class AjustesRepository {
               rs.getString("aju_descripcion"),
               rs.getObject("aju_fechahora", LocalDateTime.class),
               rs.getInt("aju_num_produc"),
-              EstadoAsiento.valueOf(rs.getString("estado_aju")));
+              EstadoDocumento.fromCodigo(rs.getString("estado_aju")));
         }
       }
     }
@@ -52,8 +56,12 @@ public class AjustesRepository {
 
   public List<Object[]> listar() throws SQLException {
     List<Object[]> resultado = new ArrayList<>();
-    String sql = "SELECT id_ajuste, aju_fechahora, aju_descripcion, aju_num_produc, estado_aju "
-        + "FROM ajustes ORDER BY aju_fechahora DESC, id_ajuste DESC";
+    String sql = """
+        SELECT id_ajuste, aju_fechahora, aju_descripcion, aju_num_produc, estado_aju
+        FROM ajustes
+        ORDER BY aju_fechahora DESC,
+          id_ajuste DESC""";
+
     try (Connection c = Conexion.get();
         PreparedStatement ps = c.prepareStatement(sql);
         ResultSet rs = ps.executeQuery()) {
@@ -72,9 +80,12 @@ public class AjustesRepository {
 
   public List<String> buscarCodigos(String texto) throws SQLException {
     List<String> resultado = new ArrayList<>();
-    String sql = "SELECT id_ajuste FROM ajustes "
-        + "WHERE id_ajuste ILIKE ? OR COALESCE(aju_descripcion, '') ILIKE ? "
-        + "ORDER BY id_ajuste LIMIT 20";
+    String sql = """
+        SELECT id_ajuste
+          FROM ajustes
+        WHERE id_ajuste ILIKE ?
+          OR COALESCE(aju_descripcion, '') ILIKE ?
+        ORDER BY id_ajuste LIMIT 20""";
     String patron = "%" + (texto == null ? "" : texto.trim()) + "%";
     try (Connection c = Conexion.get(); PreparedStatement ps = c.prepareStatement(sql)) {
       ps.setString(1, patron);
@@ -174,7 +185,7 @@ public class AjustesRepository {
         try (PreparedStatement ps = c.prepareStatement(sql)) {
           ps.setString(1, a.descripcion());
           ps.setInt(2, a.numProductos());
-          ps.setObject(3, a.estado());
+          ps.setString(3, a.estado().getCodigo());
           ps.setString(4, a.id());
           ps.executeUpdate();
         }
@@ -191,7 +202,7 @@ public class AjustesRepository {
           ps.setString(4, a.descripcion());
           ps.setObject(5, a.fechaHora());
           ps.setInt(6, a.numProductos());
-          ps.setObject(7, a.estado());
+          ps.setString(7, a.estado().getCodigo());
           ps.executeUpdate();
         }
       }
@@ -202,7 +213,7 @@ public class AjustesRepository {
           ps.setString(2, d.idProducto());
           ps.setInt(3, d.cantidad());
           ps.setInt(4, d.qtyAjustada());
-          ps.setString(5, d.estado());
+          ps.setString(5, d.estado().getCodigo());
           ps.addBatch();
         }
         ps.executeBatch();
@@ -216,16 +227,16 @@ public class AjustesRepository {
     }
   }
 
-  public void cambiarEstado(String id, String estado) throws SQLException {
+  public void cambiarEstado(String id, EstadoDocumento estado) throws SQLException {
     String sql = "UPDATE ajustes SET estado_aju = ? WHERE id_ajuste = ?";
     try (Connection c = Conexion.get(); PreparedStatement ps = c.prepareStatement(sql)) {
-      ps.setString(1, estado);
+      ps.setString(1, estado.getCodigo());
       ps.setString(2, id);
       ps.executeUpdate();
     }
     try (Connection c = Conexion.get();
         PreparedStatement ps = c.prepareStatement("UPDATE proxaju SET estado_pxa = ? WHERE id_ajuste = ?")) {
-      ps.setString(1, estado);
+      ps.setString(1, estado.getCodigo());
       ps.setString(2, id);
       ps.executeUpdate();
     }
@@ -250,12 +261,12 @@ public class AjustesRepository {
         }
       }
       try (PreparedStatement ps = c.prepareStatement("UPDATE ajustes SET estado_aju = ? WHERE id_ajuste = ?")) {
-        ps.setString(1, EstadoAsiento.APR.name());
+        ps.setString(1, EstadoDocumento.APROBADO.getCodigo());
         ps.setString(2, id);
         ps.executeUpdate();
       }
       try (PreparedStatement ps = c.prepareStatement("UPDATE proxaju SET estado_pxa = ? WHERE id_ajuste = ?")) {
-        ps.setString(1, EstadoAsiento.APR.name());
+        ps.setString(1, EstadoDocumento.APROBADO.getCodigo());
         ps.setString(2, id);
         ps.executeUpdate();
       }

@@ -2,12 +2,14 @@ package proyectofinal.Models;
 
 import java.sql.Timestamp;
 
+import proyectofinal.Enum.EstadoDocumento;
+
 public record Asiento(
     String id,
     String idUsuario,
     String descripcion,
     Timestamp fechaHora,
-    java.math.BigDecimal totalDebe,
     java.math.BigDecimal totalHaber,
-    String estado) {
+    java.math.BigDecimal totalDebe,
+    EstadoDocumento estado) {
 }

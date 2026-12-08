@@ -3,6 +3,7 @@ package proyectofinal.Controladores;
 import java.sql.SQLException;
 import java.util.List;
 
+import proyectofinal.Enum.EstadoDocumento;
 import proyectofinal.Models.DetalleOrdenCompra;
 import proyectofinal.Models.DatosOrdenCompra;
 import proyectofinal.Models.OrdenCompra;
@@ -35,7 +36,7 @@ public class ComprasController {
   }
 
   public String guardar(OrdenCompra orden, List<DetalleOrdenCompra> detalles, String bodegaCodigo,
-      String estadoDeseado) throws SQLException {
+      EstadoDocumento estadoDeseado) throws SQLException {
     return repository.crear(orden, detalles, USUARIO, bodegaCodigo, estadoDeseado);
   }
 

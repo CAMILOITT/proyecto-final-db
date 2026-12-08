@@ -10,9 +10,9 @@ import javax.swing.JPanel;
 
 import proyectofinal.Controladores.CatalogosController;
 import proyectofinal.Controladores.ProductosController;
+import proyectofinal.Enum.EstadoGeneral;
 import proyectofinal.Models.Producto;
 import proyectofinal.Widgets.ComboUtils;
-import proyectofinal.Utils.Estados;
 import proyectofinal.Utils.Mensajes;
 import proyectofinal.Utils.Validaciones;
 import proyectofinal.Widgets.AppComboBox;
@@ -87,7 +87,7 @@ public class ProductoDialog extends DialogoFormulario {
         chkGravaIva.setSelected(existente.gravaIva());
         txtSaldoInicial.setText(String.valueOf(existente.saldoInicial()));
         txtSaldoInicial.soloLectura();
-        cmbEstado.setSelectedItem(Estados.general(existente.estado()));
+        cmbEstado.setSelectedItem(existente.estado().getEtiqueta());
       }
     } else {
       txtCodigo.setText(ctrl.generarCodigo());
@@ -159,7 +159,7 @@ public class ProductoDialog extends DialogoFormulario {
           id == null ? 0 : existente.qtyEgresos(),
           id == null ? 0 : existente.qtyAjustes(),
           id == null ? saldoIni : existente.saldoFinal(),
-          Estados.codigoGeneral(String.valueOf(cmbEstado.getSelectedItem())));
+          EstadoGeneral.fromEtiqueta(String.valueOf(cmbEstado.getSelectedItem())));
       if (id == null) {
         ctrl.insertar(p);
       } else {

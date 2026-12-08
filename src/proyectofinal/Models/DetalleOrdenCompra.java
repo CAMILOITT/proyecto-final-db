@@ -2,6 +2,8 @@ package proyectofinal.Models;
 
 import java.math.BigDecimal;
 
+import proyectofinal.Enum.EstadoDocumento;
+
 public record DetalleOrdenCompra(
     String dtocCodigo,
     String ocCodigo,
@@ -9,5 +11,5 @@ public record DetalleOrdenCompra(
     String uniCodigo,
     BigDecimal dtocCantidad,
     BigDecimal dtocPrecioUnitario,
-    String dtocEstado) {
+    EstadoDocumento dtocEstado) {
 }

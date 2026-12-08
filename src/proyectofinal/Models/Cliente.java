@@ -1,5 +1,7 @@
 package proyectofinal.Models;
 
+import proyectofinal.Enum.EstadoGeneral;
+
 public record Cliente(String id,
     String idCiudad,
     String nombre,
@@ -8,5 +10,5 @@ public record Cliente(String id,
     String celular,
     String mail,
     String direccion,
-    String estado) {
+    EstadoGeneral estado) {
 }

@@ -24,9 +24,8 @@ import proyectofinal.Views.MainFrame;
 public class SideMenuPanel extends JPanel {
 
   private final MainFrame padre;
-  private final Map<String, AppButton> subBotones = new HashMap<>();
-  private final Map<String, JPanel> submenuPorClave = new HashMap<>();
-  private final Map<String, AppButton> headers = new HashMap<>();
+  private final Map<String, MenuDespegable> modulos = new HashMap<>();
+  private final Map<String, MenuDespegable> moduloPorClave = new HashMap<>();
   private AppButton inicioBtn;
 
   public SideMenuPanel(MainFrame padre) {
@@ -37,21 +36,22 @@ public class SideMenuPanel extends JPanel {
     setBorder(BorderFactory.createMatteBorder(0, 0, 0, 1, Palette.BORDE_SUAVE));
 
     JPanel north = new JPanel(new BorderLayout());
-    north.setOpaque(false);
     north.setBorder(new EmptyBorder(16, 14, 16, 14));
+
     JLabel logo = new JLabel("MiTienda");
     logo.setFont(logo.getFont().deriveFont(Font.BOLD, 18f));
     logo.setForeground(Palette.TITULO);
     north.add(logo, BorderLayout.CENTER);
+
     JLabel sub = new JLabel("Sistema Comercial");
     sub.setFont(sub.getFont().deriveFont(Font.PLAIN, 11f));
     sub.setForeground(Palette.TEXTO_SUAVE);
     north.add(sub, BorderLayout.SOUTH);
+
     add(north, BorderLayout.NORTH);
 
     JPanel lista = new JPanel();
     lista.setLayout(new BoxLayout(lista, BoxLayout.Y_AXIS));
-    lista.setOpaque(false);
     lista.setBackground(Palette.FONDO);
     lista.setBorder(new EmptyBorder(2, 8, 2, 8));
 
@@ -65,7 +65,6 @@ public class SideMenuPanel extends JPanel {
     inicioBtn.setFocusPainted(false);
     inicioBtn.setBorderPainted(false);
     inicioBtn.setContentAreaFilled(false);
-    inicioBtn.setOpaque(false);
     inicioBtn.setMargin(new java.awt.Insets(4, 10, 4, 10));
     inicioBtn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 28));
     inicioBtn.setToolTipText("Inicio");
@@ -73,39 +72,37 @@ public class SideMenuPanel extends JPanel {
     inicioBtn.setAlignmentX(Component.LEFT_ALIGNMENT);
     lista.add(inicioBtn);
     lista.add(Box.createVerticalStrut(4));
-    subBotones.put("reportes", inicioBtn);
 
-    agregarModulo(lista, "Compras", "compras", Palette.COMPRAS, padre,
+    agregarModulo(lista, "Compras", "compras", Palette.COMPRAS,
         new String[] { "Compras", "Proveedores" },
         new String[] { "compras", "proveedores" });
     lista.add(Box.createVerticalStrut(2));
-    agregarModulo(lista, "Inventarios", "inventarios", Palette.INVENTARIOS, padre,
+    agregarModulo(lista, "Inventarios", "inventarios", Palette.INVENTARIOS,
         new String[] { "Productos", "Ajustes" },
         new String[] { "productos", "ajustes" });
     lista.add(Box.createVerticalStrut(2));
-    agregarModulo(lista, "Ventas", "ventas", Palette.VENTAS, padre,
+    agregarModulo(lista, "Ventas", "ventas", Palette.VENTAS,
         new String[] { "Clientes", "Facturas" },
         new String[] { "clientes", "facturas" });
     lista.add(Box.createVerticalStrut(2));
-    agregarModulo(lista, "Talento Humano", "talento", Palette.TALENTO, padre,
+    agregarModulo(lista, "Talento Humano", "talento", Palette.TALENTO,
         new String[] { "Empleados", "Rol de pago" },
         new String[] { "empleados", "rolpago" });
     lista.add(Box.createVerticalStrut(2));
-    agregarModulo(lista, "Contabilidad", "contabilidad", Palette.CONTABILIDAD, padre,
+    agregarModulo(lista, "Contabilidad", "contabilidad", Palette.CONTABILIDAD,
         new String[] { "Cuentas", "Asientos contables" },
         new String[] { "cuentas", "asientos" });
     lista.add(Box.createVerticalStrut(2));
-    agregarModulo(lista, "Reportes (P4.4)", "cuadricula", Palette.HOME_AZUL_SUAVE, padre,
+    agregarModulo(lista, "Reportes (P4.4)", "cuadricula", Palette.HOME_AZUL_SUAVE,
         new String[] { "Reporte de Facturas", "Centro de Reportes" },
         new String[] { "reporte_facturas", "modulo_reportes" });
     lista.add(Box.createVerticalStrut(2));
-    agregarModulo(lista, "Base de datos", "database", Palette.DATABASE, padre,
+    agregarModulo(lista, "Base de datos", "database", Palette.DATABASE,
         new String[] { "Logs" }, new String[] { "logs" });
 
     JScrollPane scroll = new JScrollPane(lista);
     scroll.setBorder(null);
-    scroll.setOpaque(false);
-    scroll.getViewport().setOpaque(false);
+    scroll.getViewport();
     scroll.getViewport().setBackground(Palette.FONDO);
     scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
     scroll.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
@@ -113,8 +110,8 @@ public class SideMenuPanel extends JPanel {
     add(scroll, BorderLayout.CENTER);
 
     JPanel south = new JPanel(new BorderLayout());
-    south.setOpaque(false);
     south.setBorder(new EmptyBorder(6, 8, 6, 8));
+
     AppButton salir = new AppButton("Salir", "regresar", 20);
     salir.setFont(salir.getFont().deriveFont(Font.BOLD, 12f));
     salir.setForeground(Color.WHITE);
@@ -125,98 +122,38 @@ public class SideMenuPanel extends JPanel {
     salir.setFocusPainted(false);
     salir.setBorderPainted(false);
     salir.setContentAreaFilled(true);
-    salir.setOpaque(true);
     salir.setMargin(new java.awt.Insets(6, 12, 6, 12));
     salir.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
     salir.setToolTipText("Salir del sistema");
+
     salir.accion(e -> {
       if (Mensajes.confirmar(this, "¿Desea salir del sistema?")) {
         System.exit(0);
       }
     });
+
     salir.setAlignmentX(Component.LEFT_ALIGNMENT);
     south.add(salir, BorderLayout.CENTER);
     add(south, BorderLayout.SOUTH);
   }
 
   private void agregarModulo(JPanel lista, String titulo, String icono, Color color,
-      MainFrame padre, String[] subTitulos, String[] subClaves) {
-    AppButton header = new AppButton(titulo, icono, 18);
-    header.setFont(header.getFont().deriveFont(Font.BOLD, 13f));
-    header.setForeground(Color.BLACK);
-    header.setBackground(color);
-    header.setHorizontalAlignment(SwingConstants.LEFT);
-    header.setHorizontalTextPosition(SwingConstants.RIGHT);
-    header.setIconTextGap(10);
-    header.setFocusPainted(false);
-    header.setBorderPainted(false);
-    header.setContentAreaFilled(true);
-    header.setOpaque(true);
-    header.setMargin(new java.awt.Insets(5, 12, 5, 12));
-    header.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
-    header.setToolTipText("Módulo de " + titulo);
-    header.setAlignmentX(Component.LEFT_ALIGNMENT);
+      String[] subTitulos, String[] subClaves) {
+    MenuDespegable modulo = new MenuDespegable(titulo, icono, color, subTitulos, subClaves, padre::mostrar);
+    modulos.put(titulo, modulo);
 
-    JPanel sub = new JPanel();
-    sub.setLayout(new BoxLayout(sub, BoxLayout.Y_AXIS));
-    sub.setOpaque(false);
-    sub.setVisible(true);
-    sub.setBorder(new EmptyBorder(2, 8, 2, 8));
+    for (String clave : subClaves)
+      moduloPorClave.put(clave, modulo);
 
-    for (int i = 0; i < subTitulos.length; i++) {
-      final String clave = subClaves[i];
-      AppButton sb = new AppButton(subTitulos[i], icono, 14);
-      sb.setFont(sb.getFont().deriveFont(Font.PLAIN, 11f));
-      sb.setForeground(new Color(70, 70, 70));
-      sb.setHorizontalAlignment(SwingConstants.LEFT);
-      sb.setHorizontalTextPosition(SwingConstants.RIGHT);
-      sb.setIconTextGap(8);
-      sb.setBorderPainted(false);
-      sb.setContentAreaFilled(false);
-      sb.setFocusPainted(false);
-      sb.setOpaque(false);
-      sb.setMargin(new java.awt.Insets(3, 20, 3, 10));
-      sb.setMaximumSize(new Dimension(Integer.MAX_VALUE, 26));
-      sb.setToolTipText(subTitulos[i]);
-      sb.accion(e -> padre.mostrar(clave));
-      sb.setAlignmentX(Component.LEFT_ALIGNMENT);
-      sub.add(sb);
-      sub.add(Box.createVerticalStrut(1));
-      subBotones.put(clave, sb);
-      submenuPorClave.put(clave, sub);
-    }
-    int alto = sub.getPreferredSize().height;
-    if (alto <= 0) {
-      alto = subTitulos.length * 26;
-    }
-    sub.setMaximumSize(new Dimension(Integer.MAX_VALUE, alto + 4));
-
-    header.accion(e -> {
-      sub.setVisible(!sub.isVisible());
-      revalidate();
-      repaint();
-    });
-
-    headers.put(titulo, header);
-    lista.add(header);
-    lista.add(sub);
+    lista.add(modulo);
   }
 
   public void marcarActivo(String clave) {
-    // reset subbotones
-    for (Map.Entry<String, AppButton> e : subBotones.entrySet()) {
-      AppButton b = e.getValue();
-      b.setFont(b.getFont().deriveFont(Font.PLAIN, 11f));
-      if (b == inicioBtn) {
-        b.setForeground(new Color(50, 50, 50));
-      } else {
-        b.setForeground(new Color(70, 70, 70));
-      }
+    for (MenuDespegable modulo : modulos.values()) {
+      modulo.limpiarActivo();
     }
-    // reset headers
-    for (AppButton h : headers.values()) {
-      h.setForeground(Color.BLACK);
-    }
+    inicioBtn.setFont(inicioBtn.getFont().deriveFont(Font.PLAIN, 12f));
+    inicioBtn.setForeground(new Color(50, 50, 50));
 
     if ("reportes".equals(clave)) {
       inicioBtn.setFont(inicioBtn.getFont().deriveFont(Font.BOLD, 12f));
@@ -224,28 +161,9 @@ public class SideMenuPanel extends JPanel {
       return;
     }
 
-    AppButton activo = subBotones.get(clave);
-    if (activo != null) {
-      activo.setFont(activo.getFont().deriveFont(Font.BOLD, 11f));
-      activo.setForeground(Palette.TITULO);
-      JPanel sub = submenuPorClave.get(clave);
-      if (sub != null) {
-        sub.setVisible(true);
-      }
-      if (sub != null && sub.getParent() != null) {
-        java.awt.Container parent = sub.getParent();
-        int idx = -1;
-        for (int i = 0; i < parent.getComponentCount(); i++) {
-          if (parent.getComponent(i) == sub) {
-            idx = i;
-            break;
-          }
-        }
-        if (idx > 0 && parent.getComponent(idx - 1) instanceof AppButton) {
-          AppButton h = (AppButton) parent.getComponent(idx - 1);
-          h.setForeground(Palette.TITULO);
-        }
-      }
+    MenuDespegable moduloActivo = moduloPorClave.get(clave);
+    if (moduloActivo != null) {
+      moduloActivo.marcarActivo(clave);
     }
   }
 }

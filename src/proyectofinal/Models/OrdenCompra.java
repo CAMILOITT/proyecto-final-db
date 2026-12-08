@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.sql.Date;
 import java.sql.Timestamp;
 
+import proyectofinal.Enum.EstadoDocumento;
+
 public record OrdenCompra(
     String ocCodigo,
     String ocNumero,
@@ -18,5 +20,5 @@ public record OrdenCompra(
     BigDecimal ocIva,
     BigDecimal ocIce,
     BigDecimal ocTotal,
-    String ocEstado) {
+    EstadoDocumento ocEstado) {
 }

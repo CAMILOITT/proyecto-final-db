@@ -8,6 +8,7 @@ import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
 
+import proyectofinal.Enum.EstadoGeneral;
 import proyectofinal.Models.Cuenta;
 import proyectofinal.config.Conexion;
 
@@ -23,7 +24,7 @@ public class CuentasRepository {
         resultado.add(new Cuenta(
             rs.getString("id_cuenta"), rs.getString("id_cuenta_padre"),
             rs.getString("cue_tipo"), rs.getInt("cue_nivel"),
-            rs.getString("cue_descripcion"), rs.getString("estado_cue")));
+            rs.getString("cue_descripcion"), EstadoGeneral.fromCodigo(rs.getString("estado_cue"))));
       }
     }
     return resultado;
@@ -88,7 +89,7 @@ public class CuentasRepository {
           return new Cuenta(
               rs.getString("id_cuenta"), rs.getString("id_cuenta_padre"),
               rs.getString("cue_tipo"), rs.getInt("cue_nivel"),
-              rs.getString("cue_descripcion"), rs.getString("estado_cue"));
+              rs.getString("cue_descripcion"), EstadoGeneral.fromCodigo(rs.getString("estado_cue")));
         }
       }
     }
@@ -106,7 +107,7 @@ public class CuentasRepository {
       ps.setString(3, c.tipo());
       ps.setInt(4, c.nivel());
       ps.setString(5, c.descripcion());
-      ps.setString(6, c.estado());
+      ps.setString(6, c.estado().getCodigo());
       ps.executeUpdate();
     }
   }
@@ -115,7 +116,7 @@ public class CuentasRepository {
     String sql = "UPDATE cuentas SET cue_descripcion=?, estado_cue=? WHERE id_cuenta=?";
     try (Connection conn = Conexion.get(); PreparedStatement ps = conn.prepareStatement(sql)) {
       ps.setString(1, c.descripcion());
-      ps.setString(2, c.estado());
+      ps.setString(2, c.estado().getCodigo());
       ps.setString(3, c.id());
       ps.executeUpdate();
     }
@@ -145,10 +146,10 @@ public class CuentasRepository {
     return r;
   }
 
-  public void cambiarEstado(String id, String estado) throws SQLException {
+  public void cambiarEstado(String id, EstadoGeneral estado) throws SQLException {
     String sql = "UPDATE cuentas SET estado_cue = ? WHERE id_cuenta = ?";
     try (Connection c = Conexion.get(); PreparedStatement ps = c.prepareStatement(sql)) {
-      ps.setString(1, estado);
+      ps.setString(1, estado.getCodigo());
       ps.setString(2, id);
       ps.executeUpdate();
     }

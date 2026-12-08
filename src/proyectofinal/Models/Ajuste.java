@@ -2,7 +2,7 @@ package proyectofinal.Models;
 
 import java.time.LocalDateTime;
 
-import proyectofinal.Enum.EstadoAsiento;
+import proyectofinal.Enum.EstadoDocumento;
 
 public record Ajuste(String id,
     String idUsuario,
@@ -10,11 +10,5 @@ public record Ajuste(String id,
     String descripcion,
     LocalDateTime fechaHora,
     int numProductos,
-    EstadoAsiento estado) {
-
-  // public Ajuste(String id, String idUsuario, String idAsiento, String
-  // descripcion, LocalDateTime localDateTime,
-  // int int1, EstadoAsiento valueOf) {
-  // // TODO Auto-generated constructor stub
-  // }
+    EstadoDocumento estado) {
 }

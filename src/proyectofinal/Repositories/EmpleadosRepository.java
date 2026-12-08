@@ -7,6 +7,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
+import proyectofinal.Enum.EstadoGeneral;
 import proyectofinal.Models.Empleado;
 import proyectofinal.config.Conexion;
 
@@ -24,7 +25,8 @@ public class EmpleadosRepository {
             rs.getString("emp_cedula"), rs.getString("emp_apellido1"), rs.getString("emp_apellido2"),
             rs.getString("emp_nombre1"), rs.getString("emp_nombre2"), rs.getString("emp_sexo"),
             rs.getDate("emp_fechanacimiento"), rs.getBigDecimal("emp_sueldo"),
-            rs.getString("emp_mail"), rs.getString("emp_mail_personal"), rs.getString("estado_emp")));
+            rs.getString("emp_mail"), rs.getString("emp_mail_personal"),
+            EstadoGeneral.fromCodigo(rs.getString("estado_emp"))));
       }
     }
     return resultado;
@@ -44,7 +46,10 @@ public class EmpleadosRepository {
   }
 
   public Empleado buscarPorId(String id) throws SQLException {
-    String sql = "SELECT id_empleado, id_departamento, id_rol, emp_cedula, emp_apellido1, emp_apellido2, emp_nombre1, emp_nombre2, emp_sexo, emp_fechanacimiento, emp_sueldo, emp_mail, emp_mail_personal, estado_emp FROM empleados WHERE id_empleado = ?";
+    String sql = """
+        SELECT id_empleado, id_departamento, id_rol, emp_cedula, emp_apellido1, emp_apellido2, emp_nombre1, emp_nombre2, emp_sexo, emp_fechanacimiento, emp_sueldo, emp_mail, emp_mail_personal, estado_emp
+        FROM empleados WHERE id_empleado = ?""";
+
     try (Connection c = Conexion.get(); PreparedStatement ps = c.prepareStatement(sql)) {
       ps.setString(1, id);
       try (ResultSet rs = ps.executeQuery()) {
@@ -54,7 +59,8 @@ public class EmpleadosRepository {
               rs.getString("emp_cedula"), rs.getString("emp_apellido1"), rs.getString("emp_apellido2"),
               rs.getString("emp_nombre1"), rs.getString("emp_nombre2"), rs.getString("emp_sexo"),
               rs.getDate("emp_fechanacimiento"), rs.getBigDecimal("emp_sueldo"),
-              rs.getString("emp_mail"), rs.getString("emp_mail_personal"), rs.getString("estado_emp"));
+              rs.getString("emp_mail"), rs.getString("emp_mail_personal"),
+              EstadoGeneral.fromCodigo(rs.getString("estado_emp")));
         }
       }
     }
@@ -77,13 +83,29 @@ public class EmpleadosRepository {
       ps.setBigDecimal(11, e.sueldo());
       ps.setString(12, e.mail());
       ps.setString(13, e.mailPersonal());
-      ps.setString(14, e.estado());
+      ps.setString(14, e.estado().getCodigo());
       ps.executeUpdate();
     }
   }
 
   public void actualizar(Empleado e) throws SQLException {
-    String sql = "UPDATE empleados SET id_departamento=?, id_rol=?, emp_cedula=?, emp_apellido1=?, emp_apellido2=?, emp_nombre1=?, emp_nombre2=?, emp_sexo=?, emp_fechanacimiento=?, emp_sueldo=?, emp_mail=?, emp_mail_personal=?, estado_emp=? WHERE id_empleado=?";
+    String sql = """
+        UPDATE empleados
+        SET id_departamento=?,
+            id_rol=?,
+            emp_cedula=?,
+            emp_apellido1=?,
+            emp_apellido2=?,
+            emp_nombre1=?,
+            emp_nombre2=?,
+            emp_sexo=?,
+            emp_fechanacimiento=?,
+            emp_sueldo=?,
+            emp_mail=?,
+            emp_mail_personal=?,
+            estado_emp=?
+        WHERE id_empleado=?
+        """;
     try (Connection conn = Conexion.get(); PreparedStatement ps = conn.prepareStatement(sql)) {
       ps.setString(1, e.idDepartamento());
       ps.setString(2, e.idRol());
@@ -97,7 +119,7 @@ public class EmpleadosRepository {
       ps.setBigDecimal(10, e.sueldo());
       ps.setString(11, e.mail());
       ps.setString(12, e.mailPersonal());
-      ps.setString(13, e.estado());
+      ps.setString(13, e.estado().getCodigo());
       ps.setString(14, e.id());
       ps.executeUpdate();
     }
@@ -127,10 +149,10 @@ public class EmpleadosRepository {
     return r;
   }
 
-  public void cambiarEstado(String id, String estado) throws SQLException {
+  public void cambiarEstado(String id, EstadoGeneral estado) throws SQLException {
     String sql = "UPDATE empleados SET estado_emp = ? WHERE id_empleado = ?";
     try (Connection c = Conexion.get(); PreparedStatement ps = c.prepareStatement(sql)) {
-      ps.setString(1, estado);
+      ps.setString(1, estado.getCodigo());
       ps.setString(2, id);
       ps.executeUpdate();
     }

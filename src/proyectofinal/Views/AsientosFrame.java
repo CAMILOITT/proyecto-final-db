@@ -27,6 +27,8 @@ import javax.swing.border.TitledBorder;
 import javax.swing.table.DefaultTableModel;
 
 import proyectofinal.Controladores.AsientosController;
+import proyectofinal.Enum.EstadoDocumento;
+import proyectofinal.Enum.EstadoGeneral;
 import proyectofinal.Models.Asiento;
 import proyectofinal.Models.LineaAsiento;
 import proyectofinal.Utils.Palette;
@@ -105,7 +107,11 @@ public class AsientosFrame extends JPanel {
 
     cargarCatalogos();
     comboBuscar.buscarCon(texto -> {
-      try { return controlador.buscarCodigos(texto); } catch (SQLException e) { return List.of(); }
+      try {
+        return controlador.buscarCodigos(texto);
+      } catch (SQLException e) {
+        return List.of();
+      }
     }).alSeleccionar(e -> buscar());
     comboBuscar.setPreferredSize(new java.awt.Dimension(180, 26));
     comboBuscar.consultarAhora();
@@ -400,7 +406,7 @@ public class AsientosFrame extends JPanel {
     soloLectura = false;
     txtCodigo.setText(asientoActual);
     txtFecha.setText(LocalDate.now().toString());
-    txtEstado.setText("ABI");
+    txtEstado.setText(EstadoDocumento.ABIERTO.getCodigo());
     txtGlosa.setText("");
     txtOrigen.setText("Manual");
     comboTipo.setSelectedIndex(0);
@@ -433,7 +439,7 @@ public class AsientosFrame extends JPanel {
     esNuevo = false;
     txtCodigo.setText(a.id());
     txtFecha.setText(a.fechaHora() == null ? "" : a.fechaHora().toString().substring(0, 10));
-    txtEstado.setText(a.estado());
+    txtEstado.setText(a.estado().getCodigo());
     txtGlosa.setText(a.descripcion() == null ? "" : a.descripcion());
 
     modeloDetalle.setRowCount(0);
@@ -554,13 +560,14 @@ public class AsientosFrame extends JPanel {
         ref = "";
       BigDecimal d = parseBD(String.valueOf(modeloDetalle.getValueAt(i, 4)));
       BigDecimal h = parseBD(String.valueOf(modeloDetalle.getValueAt(i, 5)));
-      lineas.add(new LineaAsiento(asientoActual, i + 1, cuenta, d, h, "ACT"));
+      lineas.add(new LineaAsiento(asientoActual, i + 1, cuenta, d, h, EstadoGeneral.ACTIVO));
     }
 
-    Asiento asiento = new Asiento(asientoActual, usuarioActual, desc, fecha, debe, haber, "ABI");
+    Asiento asiento = new Asiento(asientoActual, usuarioActual, desc, fecha, haber, debe, EstadoDocumento.ABIERTO);
+
     try {
       controlador.guardar(asiento, lineas);
-      txtEstado.setText("ABI");
+      txtEstado.setText(EstadoDocumento.ABIERTO.getCodigo());
       JOptionPane.showMessageDialog(this, "Asiento guardado. N° " + asientoActual, "Guardado",
           JOptionPane.INFORMATION_MESSAGE);
     } catch (SQLException e) {
@@ -588,7 +595,7 @@ public class AsientosFrame extends JPanel {
       return;
     try {
       controlador.mayorizar(asientoActual);
-      txtEstado.setText("MAY");
+      txtEstado.setText(EstadoDocumento.MAYORIZADO.getCodigo());
       JOptionPane.showMessageDialog(this, "Asiento mayorizado", "Mayorizado", JOptionPane.INFORMATION_MESSAGE);
     } catch (SQLException e) {
       JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
@@ -604,7 +611,7 @@ public class AsientosFrame extends JPanel {
       return;
     try {
       controlador.anular(asientoActual);
-      txtEstado.setText("ANU");
+      txtEstado.setText(EstadoDocumento.ANULADO.getCodigo());
       JOptionPane.showMessageDialog(this, "Asiento anulado", "Anulado", JOptionPane.INFORMATION_MESSAGE);
     } catch (SQLException e) {
       JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);

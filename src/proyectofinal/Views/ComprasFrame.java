@@ -31,10 +31,10 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
 
 import proyectofinal.Controladores.ComprasController;
+import proyectofinal.Enum.EstadoDocumento;
 import proyectofinal.Models.DatosOrdenCompra;
 import proyectofinal.Models.DetalleOrdenCompra;
 import proyectofinal.Models.OrdenCompra;
-import proyectofinal.Utils.Estados;
 import proyectofinal.Utils.Mensajes;
 import proyectofinal.Utils.Palette;
 import proyectofinal.Widgets.AppButton;
@@ -62,7 +62,9 @@ public class ComprasFrame extends JPanel {
   private final ComprasController controlador = new ComprasController();
 
   private final AppComboBox comboEstado = new AppComboBox(
-      "ABI - Abierto", "APR - Aprobado", "ANU - Anulado");
+      opcionEstado(EstadoDocumento.ABIERTO),
+      opcionEstado(EstadoDocumento.APROBADO),
+      opcionEstado(EstadoDocumento.ANULADO));
   private final BuscadorComboBox comboProveedor = new BuscadorComboBox();
   private final AppTextField txtFechaCreacion = new AppTextField(12);
   private final BuscadorComboBox comboBodega = new BuscadorComboBox();
@@ -81,8 +83,8 @@ public class ComprasFrame extends JPanel {
   private String depCodigo;
   private String empCodigoSolicita;
   private String ocCodigoActual;
-  private String estadoOriginal = "ABI";
-  private String estadoNuevo = "ABI";
+  private EstadoDocumento estadoOriginal = EstadoDocumento.ABIERTO;
+  private EstadoDocumento estadoNuevo = EstadoDocumento.ABIERTO;
   private boolean cargandoOrden;
   private boolean cambiosPendientes;
 
@@ -143,7 +145,7 @@ public class ComprasFrame extends JPanel {
 
     configurarTabla();
 
-    comboEstado.setSelectedItem(opcionEstado("ABI"));
+    comboEstado.setSelectedItem(opcionEstado(EstadoDocumento.ABIERTO));
     comboEstado.setEnabled(false);
     cambiosPendientes = false;
     comboEstado.setToolTipText("Seleccione el estado para aprobar o anular la orden");
@@ -312,7 +314,7 @@ public class ComprasFrame extends JPanel {
             fila.add(formatBD(orden.ocSubtotal()));
             fila.add(formatBD(orden.ocIva()));
             fila.add(formatBD(orden.ocTotal()));
-            fila.add(Estados.documento(orden.ocEstado()));
+            fila.add(orden.ocEstado().getEtiqueta());
             filas.add(fila);
           }
           return filas;
@@ -457,10 +459,10 @@ public class ComprasFrame extends JPanel {
 
   private void nuevaOrden() {
     ocCodigoActual = null;
-    estadoOriginal = "ABI";
-    estadoNuevo = "ABI";
+    estadoOriginal = EstadoDocumento.ABIERTO;
+    estadoNuevo = EstadoDocumento.ABIERTO;
     cargandoOrden = true;
-    comboEstado.setSelectedItem(opcionEstado("ABI"));
+    comboEstado.setSelectedItem(opcionEstado(EstadoDocumento.ABIERTO));
     if (comboProveedor.getItemCount() > 0) {
       comboProveedor.setSelectedIndex(0);
     } else {
@@ -478,7 +480,7 @@ public class ComprasFrame extends JPanel {
     btnGuardar.setText("Guardar OC");
     btnGuardar.setToolTipText("Crear orden de compra");
     btnGuardar.setEnabled(true);
-    comboEstado.setSelectedItem(opcionEstado("ABI"));
+    comboEstado.setSelectedItem(opcionEstado(EstadoDocumento.ABIERTO));
     comboEstado.setEnabled(true);
     cambiosPendientes = false;
   }
@@ -521,8 +523,8 @@ public class ComprasFrame extends JPanel {
     }
   }
 
-  private String opcionEstado(String codigo) {
-    return codigo + " - " + Estados.documento(codigo);
+  private static String opcionEstado(EstadoDocumento estado) {
+    return estado.getCodigo() + " - " + estado.getEtiqueta();
   }
 
   private void addG(JPanel p, Component c, int x, int y, int w, int h,
@@ -696,7 +698,7 @@ public class ComprasFrame extends JPanel {
     ocCodigoActual = oc.ocCodigo();
     cargandoOrden = true;
     try {
-      estadoOriginal = oc.ocEstado() == null ? "ABI" : oc.ocEstado().trim().toUpperCase();
+      estadoOriginal = oc.ocEstado() == null ? EstadoDocumento.ABIERTO : oc.ocEstado();
       comboEstado.setSelectedItem(opcionEstado(estadoOriginal));
       seleccionarComboPorCodigo(comboProveedor, oc.provCodigo());
       restaurarOpcionesBodega(null);
@@ -742,14 +744,14 @@ public class ComprasFrame extends JPanel {
   }
 
   /** Habilita la selección de transición solo para órdenes abiertas. */
-  private void aplicarEstadoControles(String estado) {
-    String e = estado == null ? "ABI" : estado.trim().toUpperCase();
-    boolean anulada = "ANU".equals(e);
-    boolean aprobada = "APR".equals(e);
+  private void aplicarEstadoControles(EstadoDocumento estado) {
+    EstadoDocumento e = estado == null ? EstadoDocumento.ABIERTO : estado;
+    boolean anulada = e == EstadoDocumento.ANULADO;
+    boolean aprobada = e == EstadoDocumento.APROBADO;
     btnGuardar.setText("Guardar cambios");
     btnGuardar.setToolTipText("Guardar cambios en la orden de compra");
     btnGuardar.setEnabled(!anulada && !aprobada);
-    comboEstado.setEnabled("ABI".equals(e));
+    comboEstado.setEnabled(e == EstadoDocumento.ABIERTO);
   }
 
   private void guardar() {
@@ -766,7 +768,7 @@ public class ComprasFrame extends JPanel {
           JOptionPane.WARNING_MESSAGE);
       return;
     }
-    String estado = "ABI";
+    EstadoDocumento estado = EstadoDocumento.ABIERTO;
     // El estado inicial lo fija la BD (sp_crear_orden_compra); la UI no lo cambia.
 
     BigDecimal subtotal = parseBD(txtSubtotal.getText());
@@ -808,7 +810,7 @@ public class ComprasFrame extends JPanel {
             JOptionPane.WARNING_MESSAGE);
         return;
       }
-      detalles.add(new DetalleOrdenCompra(null, null, prodCodigo, null, q, p, "ABI"));
+      detalles.add(new DetalleOrdenCompra(null, null, prodCodigo, null, q, p, EstadoDocumento.ABIERTO));
     }
 
     OrdenCompra orden = new OrdenCompra(
@@ -844,12 +846,12 @@ public class ComprasFrame extends JPanel {
     if (cargandoOrden) {
       return;
     }
-    String seleccionado = comboEstado.getSelectedItem() == null
+    EstadoDocumento seleccionado = comboEstado.getSelectedItem() == null
         ? estadoOriginal
-        : extraerCodigo(comboEstado.getSelectedItem().toString());
+        : EstadoDocumento.fromCodigo(extraerCodigo(comboEstado.getSelectedItem().toString()));
     if (ocCodigoActual == null) {
       estadoNuevo = seleccionado;
-      if (!"ABI".equals(seleccionado)) {
+      if (seleccionado != EstadoDocumento.ABIERTO) {
         marcarCambio();
       }
       return;
@@ -863,14 +865,14 @@ public class ComprasFrame extends JPanel {
           "Cambios pendientes", JOptionPane.WARNING_MESSAGE);
       return;
     }
-    if (!"ABI".equals(estadoOriginal)) {
+    if (estadoOriginal != EstadoDocumento.ABIERTO) {
       comboEstado.setSelectedItem(opcionEstado(estadoOriginal));
       return;
     }
     String confirmacion;
-    if ("APR".equals(seleccionado)) {
+    if (seleccionado == EstadoDocumento.APROBADO) {
       confirmacion = "¿Aprobar la orden? Esta acción actualizará el inventario.";
-    } else if ("ANU".equals(seleccionado)) {
+    } else if (seleccionado == EstadoDocumento.ANULADO) {
       confirmacion = "¿Anular la orden?";
     } else {
       comboEstado.setSelectedItem(opcionEstado(estadoOriginal));
@@ -882,7 +884,7 @@ public class ComprasFrame extends JPanel {
       return;
     }
     try {
-      if ("APR".equals(seleccionado)) {
+      if (seleccionado == EstadoDocumento.APROBADO) {
         controlador.aprobar(ocCodigoActual);
       } else {
         controlador.anular(ocCodigoActual);
@@ -903,7 +905,7 @@ public class ComprasFrame extends JPanel {
         return;
       }
       JOptionPane.showMessageDialog(this,
-          "Orden " + ("APR".equals(seleccionado) ? "aprobada" : "anulada") + ".",
+          "Orden " + (seleccionado == EstadoDocumento.APROBADO ? "aprobada" : "anulada") + ".",
           "Estado actualizado", JOptionPane.INFORMATION_MESSAGE);
     } catch (SQLException e) {
       Mensajes.errorSql(this, "actualizar la vista de la orden",

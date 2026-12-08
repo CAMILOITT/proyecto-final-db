@@ -2,6 +2,8 @@ package proyectofinal.Models;
 
 import java.math.BigDecimal;
 
+import proyectofinal.Enum.EstadoGeneral;
+
 public record Producto(String id,
     String descripcion,
     String umCompra,
@@ -14,5 +16,5 @@ public record Producto(String id,
     int qtyEgresos,
     int qtyAjustes,
     int saldoFinal,
-    String estado) {
+    EstadoGeneral estado) {
 }

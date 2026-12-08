@@ -7,9 +7,9 @@ import java.sql.SQLException;
 import javax.swing.JPanel;
 
 import proyectofinal.Controladores.ProveedoresController;
+import proyectofinal.Enum.EstadoGeneral;
 import proyectofinal.Models.Proveedor;
 import proyectofinal.Widgets.ComboUtils;
-import proyectofinal.Utils.Estados;
 import proyectofinal.Utils.Mensajes;
 import proyectofinal.Utils.Validaciones;
 import proyectofinal.Widgets.AppComboBox;
@@ -80,7 +80,7 @@ public class ProveedorDialog extends DialogoFormulario {
         txtCelular.setText(existente.celular());
         txtEmail.setText(existente.mail());
         txtDireccion.setText(existente.direccion());
-        cmbEstado.setSelectedItem(Estados.general(existente.estado()));
+        cmbEstado.setSelectedItem(existente.estado().getEtiqueta());
       }
     } else {
       txtCodigo.setText(ctrl.generarCodigo());
@@ -135,7 +135,7 @@ public class ProveedorDialog extends DialogoFormulario {
           txtCelular.getText().trim(),
           txtEmail.getText().trim(),
           txtDireccion.getText().trim(),
-          Estados.codigoGeneral(String.valueOf(cmbEstado.getSelectedItem())));
+          EstadoGeneral.fromEtiqueta(String.valueOf(cmbEstado.getSelectedItem())));
       if (id == null) {
         ctrl.insertar(p);
       } else {

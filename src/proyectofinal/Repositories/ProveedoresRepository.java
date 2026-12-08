@@ -7,6 +7,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
+import proyectofinal.Enum.EstadoGeneral;
 import proyectofinal.Models.Proveedor;
 import proyectofinal.config.Conexion;
 
@@ -28,7 +29,7 @@ public class ProveedoresRepository {
             rs.getString("prv_celular"),
             rs.getString("prv_mail"),
             rs.getString("prv_direccion"),
-            rs.getString("estado_prv")));
+            EstadoGeneral.fromCodigo(rs.getString("estado_prv"))));
       }
     }
     return resultado;
@@ -62,7 +63,7 @@ public class ProveedoresRepository {
               rs.getString("prv_celular"),
               rs.getString("prv_mail"),
               rs.getString("prv_direccion"),
-              rs.getString("estado_prv"));
+              EstadoGeneral.fromCodigo(rs.getString("estado_prv")));
         }
       }
     }
@@ -80,7 +81,7 @@ public class ProveedoresRepository {
       ps.setString(6, p.celular());
       ps.setString(7, p.mail());
       ps.setString(8, p.direccion());
-      ps.setString(9, p.estado());
+      ps.setString(9, p.estado().getCodigo());
       ps.executeUpdate();
     }
   }
@@ -95,7 +96,7 @@ public class ProveedoresRepository {
       ps.setString(5, p.celular());
       ps.setString(6, p.mail());
       ps.setString(7, p.direccion());
-      ps.setString(8, p.estado());
+      ps.setString(8, p.estado().getCodigo());
       ps.setString(9, p.id());
       ps.executeUpdate();
     }
@@ -113,10 +114,10 @@ public class ProveedoresRepository {
     return r;
   }
 
-  public void cambiarEstado(String id, String estado) throws SQLException {
+  public void cambiarEstado(String id, EstadoGeneral estado) throws SQLException {
     String sql = "UPDATE proveedores SET estado_prv = ? WHERE id_proveedor = ?";
     try (Connection c = Conexion.get(); PreparedStatement ps = c.prepareStatement(sql)) {
-      ps.setString(1, estado);
+      ps.setString(1, estado.getCodigo());
       ps.setString(2, id);
       ps.executeUpdate();
     }

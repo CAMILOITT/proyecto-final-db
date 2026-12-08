@@ -12,8 +12,9 @@ import java.util.List;
 
 import org.postgresql.util.PGobject;
 
-import proyectofinal.Models.DetalleOrdenCompra;
+import proyectofinal.Enum.EstadoDocumento;
 import proyectofinal.Models.DatosOrdenCompra;
+import proyectofinal.Models.DetalleOrdenCompra;
 import proyectofinal.Models.OrdenCompra;
 import proyectofinal.config.Conexion;
 
@@ -103,7 +104,7 @@ public class OrdenesCompraRepository {
               null,
               BigDecimal.valueOf(cantidad),
               rs.getBigDecimal("pxo_valor"),
-              rs.getString("estado_pxoc")));
+              EstadoDocumento.fromCodigo(rs.getString("estado_pxoc"))));
         }
       }
     }
@@ -116,14 +117,14 @@ public class OrdenesCompraRepository {
    * @return el id generado por la base de datos (por ejemplo OC0013).
    */
   public String crear(OrdenCompra orden, List<DetalleOrdenCompra> detalles, String usuario,
-      String bodegaCodigo, String estadoDeseado) throws SQLException {
+      String bodegaCodigo, EstadoDocumento estadoDeseado) throws SQLException {
     if (orden == null || bodegaCodigo == null || bodegaCodigo.trim().isEmpty()) {
       throw new SQLException("La orden y la bodega son obligatorias.");
     }
-    String estado = estadoDeseado == null || estadoDeseado.trim().isEmpty()
-        ? "ABI"
-        : estadoDeseado.trim().toUpperCase();
-    if (!"ABI".equals(estado) && !"APR".equals(estado) && !"ANU".equals(estado)) {
+    EstadoDocumento estado = estadoDeseado == null ? EstadoDocumento.ABIERTO : estadoDeseado;
+    if (estado != EstadoDocumento.ABIERTO
+        && estado != EstadoDocumento.APROBADO
+        && estado != EstadoDocumento.ANULADO) {
       throw new SQLException("El estado seleccionado no es válido.");
     }
 
@@ -151,8 +152,8 @@ public class OrdenesCompraRepository {
             throw new SQLException("No se pudo guardar la bodega de la orden.");
           }
         }
-        if ("APR".equals(estado) || "ANU".equals(estado)) {
-          String sqlEstado = "APR".equals(estado) ? SQL_APROBAR : SQL_ANULAR;
+        if (estado == EstadoDocumento.APROBADO || estado == EstadoDocumento.ANULADO) {
+          String sqlEstado = estado == EstadoDocumento.APROBADO ? SQL_APROBAR : SQL_ANULAR;
           try (CallableStatement csEstado = c.prepareCall(sqlEstado)) {
             csEstado.setString(1, idCompra);
             csEstado.setString(2, usuario(usuario));
@@ -197,13 +198,14 @@ public class OrdenesCompraRepository {
       try (PreparedStatement ps = c.prepareStatement(
           "UPDATE compras SET id_proveedor = ?, id_bodega = ?, oc_fecha_entrega = ?, "
               + "oc_subtotal = ?, oc_iva = ? "
-              + "WHERE id_compra = ? AND estado_oc = 'ABI'")) {
+              + "WHERE id_compra = ? AND estado_oc = ?")) {
         ps.setString(1, orden.provCodigo());
         ps.setString(2, bodegaCodigo);
         ps.setDate(3, orden.ocFechaEntregaEstimada());
         ps.setBigDecimal(4, orden.ocSubtotal());
         ps.setBigDecimal(5, orden.ocIva());
         ps.setString(6, id);
+        ps.setString(7, EstadoDocumento.ABIERTO.getCodigo());
         if (ps.executeUpdate() != 1) {
           throw new SQLException("Solo se pueden modificar órdenes de compra abiertas.");
         }
@@ -224,7 +226,7 @@ public class OrdenesCompraRepository {
             insertar.setString(2, detalle.prodCodigo());
             insertar.setInt(3, detalle.dtocCantidad().intValueExact());
             insertar.setBigDecimal(4, detalle.dtocPrecioUnitario());
-            insertar.setString(5, "ABI");
+            insertar.setString(5, EstadoDocumento.ABIERTO.getCodigo());
             insertar.addBatch();
           }
           insertar.executeBatch();
@@ -428,7 +430,7 @@ public class OrdenesCompraRepository {
         valor(rs, "oc_iva"),
         BigDecimal.ZERO,
         valor(rs, "oc_total"),
-        rs.getString("estado_oc"));
+        EstadoDocumento.fromCodigo(rs.getString("estado_oc")));
   }
 
   private static BigDecimal valor(ResultSet rs, String columna) throws SQLException {

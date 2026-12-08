@@ -50,7 +50,7 @@ public class ProductosFrame extends JPanel {
             f.add(p.qtyEgresos());
             f.add(p.qtyAjustes());
             f.add(p.saldoFinal());
-            f.add(proyectofinal.Utils.Estados.general(p.estado()));
+            f.add(p.estado().getEtiqueta());
             filas.add(f);
           }
           return filas;

@@ -11,7 +11,6 @@ import javax.swing.JPanel;
 
 import proyectofinal.Controladores.EmpleadosController;
 import proyectofinal.Models.Empleado;
-import proyectofinal.Utils.Estados;
 import proyectofinal.Utils.Palette;
 import proyectofinal.Widgets.ListadoPanel;
 
@@ -61,7 +60,7 @@ public class EmpleadosFrame extends JPanel {
             f.add(e.sueldo() == null ? "" : String.format("%.2f", e.sueldo()));
             f.add(e.mail());
             f.add(e.mailPersonal());
-            f.add(Estados.general(e.estado()));
+            f.add(e.estado().getEtiqueta());
             filas.add(f);
           }
           return filas;

@@ -7,6 +7,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
+import proyectofinal.Enum.EstadoGeneral;
 import proyectofinal.Models.Producto;
 import proyectofinal.config.Conexion;
 
@@ -26,7 +27,7 @@ public class ProductosRepository {
             rs.getBoolean("pro_grava_iva"), rs.getInt("pro_saldo_inicial"),
             rs.getInt("pro_qty_ingresos"), rs.getInt("pro_qty_egresos"),
             rs.getInt("pro_qty_ajustes"), rs.getInt("pro_saldo_final"),
-            rs.getString("estado_prod")));
+            EstadoGeneral.fromCodigo(rs.getString("estado_prod"))));
       }
     }
     return resultado;
@@ -58,7 +59,7 @@ public class ProductosRepository {
               rs.getBoolean("pro_grava_iva"), rs.getInt("pro_saldo_inicial"),
               rs.getInt("pro_qty_ingresos"), rs.getInt("pro_qty_egresos"),
               rs.getInt("pro_qty_ajustes"), rs.getInt("pro_saldo_final"),
-              rs.getString("estado_prod"));
+              EstadoGeneral.fromCodigo(rs.getString("estado_prod")));
         }
       }
     }
@@ -77,7 +78,7 @@ public class ProductosRepository {
       ps.setBoolean(7, p.gravaIva());
       ps.setInt(8, p.saldoInicial());
       ps.setInt(9, p.saldoFinal());
-      ps.setString(10, p.estado());
+      ps.setString(10, p.estado().getCodigo());
       ps.executeUpdate();
     }
   }
@@ -91,16 +92,16 @@ public class ProductosRepository {
       ps.setBigDecimal(4, p.valorCompra());
       ps.setBigDecimal(5, p.precioVenta());
       ps.setBoolean(6, p.gravaIva());
-      ps.setString(7, p.estado());
+      ps.setString(7, p.estado().getCodigo());
       ps.setString(8, p.id());
       ps.executeUpdate();
     }
   }
 
-  public void cambiarEstado(String id, String estado) throws SQLException {
+  public void cambiarEstado(String id, EstadoGeneral estado) throws SQLException {
     String sql = "UPDATE productos SET estado_prod = ? WHERE id_producto = ?";
     try (Connection c = Conexion.get(); PreparedStatement ps = c.prepareStatement(sql)) {
-      ps.setString(1, estado);
+      ps.setString(1, estado.getCodigo());
       ps.setString(2, id);
       ps.executeUpdate();
     }

@@ -1,5 +1,7 @@
 package proyectofinal.Models;
 
+import proyectofinal.Enum.EstadoGeneral;
+
 public record Proveedor(String id,
     String ciudad,
     String nombre,
@@ -8,5 +10,5 @@ public record Proveedor(String id,
     String celular,
     String mail,
     String direccion,
-    String estado) {
+    EstadoGeneral estado) {
 }

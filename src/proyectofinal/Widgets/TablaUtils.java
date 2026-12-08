@@ -5,22 +5,17 @@ import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
 import java.awt.Insets;
-import java.awt.RenderingHints;
 import java.awt.event.ActionEvent;
 import java.util.function.IntConsumer;
 
 import javax.swing.AbstractCellEditor;
-import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.SwingConstants;
 import javax.swing.UIManager;
-import javax.swing.border.EmptyBorder;
 import javax.swing.border.MatteBorder;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
@@ -45,14 +40,18 @@ public final class TablaUtils {
     tabla.setIntercellSpacing(new Dimension(0, 0));
     tabla.setFillsViewportHeight(true);
     tabla.getTableHeader().setReorderingAllowed(false);
+
     if (ordenar) {
       tabla.setAutoCreateRowSorter(true);
     }
+
     Color selBg = UIManager.getColor("Table.selectionBackground");
     Color selFg = UIManager.getColor("Table.selectionForeground");
+
     if (selBg != null) {
       tabla.setSelectionBackground(selBg);
     }
+
     if (selFg != null) {
       tabla.setSelectionForeground(selFg);
     }
@@ -110,6 +109,7 @@ public final class TablaUtils {
         return c;
       }
     };
+
     tabla.setDefaultRenderer(Object.class, renderer);
   }
 
@@ -123,9 +123,11 @@ public final class TablaUtils {
 
   /**
    * Instala una columna de acción con el botón SIEMPRE visible, fondo de color,
-   * icono blanco y esquinas redondeadas. Ocupa el menor espacio razonable (44 px).
+   * icono blanco y esquinas redondeadas. Ocupa el menor espacio razonable (44
+   * px).
    *
-   * @param fondo color de fondo del botón (ej. azul para editar, rojo para eliminar).
+   * @param fondo color de fondo del botón (ej. azul para editar, rojo para
+   *              eliminar).
    */
   public static void instalarColumnaIcono(JTable tabla, int col, String icono, String tooltip,
       Color fondo, IntConsumer accion) {

@@ -8,6 +8,8 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
+import proyectofinal.Enum.EstadoDocumento;
+import proyectofinal.Enum.EstadoGeneral;
 import proyectofinal.Models.DetallePago;
 import proyectofinal.Models.Pago;
 import proyectofinal.Models.Rubro;
@@ -46,7 +48,7 @@ public class RolPagoRepository {
         if (rs.next()) {
           return new Pago(rs.getString("id_pago"), rs.getString("id_asiento"),
               rs.getString("pag_descripcion"), rs.getDate("pag_fecha_inicio"),
-              rs.getDate("pag_fecha_fin"), rs.getString("estado_pag"));
+              rs.getDate("pag_fecha_fin"), EstadoDocumento.fromCodigo(rs.getString("estado_pag")));
         }
       }
     }
@@ -213,7 +215,7 @@ public class RolPagoRepository {
           ps.setString(1, p.descripcion());
           ps.setDate(2, p.fechaInicio());
           ps.setDate(3, p.fechaFin());
-          ps.setString(4, p.estado());
+          ps.setString(4, p.estado().getCodigo());
           ps.setString(5, p.id());
           ps.executeUpdate();
         }
@@ -229,7 +231,7 @@ public class RolPagoRepository {
           ps.setString(3, p.descripcion());
           ps.setDate(4, p.fechaInicio());
           ps.setDate(5, p.fechaFin());
-          ps.setString(6, p.estado());
+          ps.setString(6, p.estado().getCodigo());
           ps.executeUpdate();
         }
       }
@@ -242,7 +244,7 @@ public class RolPagoRepository {
           ps.setBigDecimal(4, d.bonificaciones());
           ps.setBigDecimal(5, d.descuentos());
           ps.setBigDecimal(6, d.valorNeto());
-          ps.setString(7, d.estado());
+          ps.setString(7, d.estado().getCodigo());
           ps.addBatch();
         }
         ps.executeBatch();
@@ -256,16 +258,18 @@ public class RolPagoRepository {
     }
   }
 
-  public void cambiarEstado(String id, String estado) throws SQLException {
+  public void cambiarEstado(String id, EstadoDocumento estado) throws SQLException {
     String sql = "UPDATE pagos SET estado_pag = ? WHERE id_pago = ?";
     try (Connection c = Conexion.get(); PreparedStatement ps = c.prepareStatement(sql)) {
-      ps.setString(1, estado);
+      ps.setString(1, estado.getCodigo());
       ps.setString(2, id);
       ps.executeUpdate();
     }
     try (Connection c = Conexion.get();
         PreparedStatement ps = c.prepareStatement("UPDATE pagxemp SET estado_pxe = ? WHERE id_pago = ?")) {
-      ps.setString(1, estado.equals("ANU") ? "INA" : "ACT");
+      ps.setString(1, estado == EstadoDocumento.ANULADO
+          ? EstadoGeneral.INACTIVO.getCodigo()
+          : EstadoGeneral.ACTIVO.getCodigo());
       ps.setString(2, id);
       ps.executeUpdate();
     }
@@ -314,7 +318,7 @@ public class RolPagoRepository {
         ps.setTimestamp(4, new java.sql.Timestamp(System.currentTimeMillis()));
         ps.setBigDecimal(5, totalIngresos);
         ps.setBigDecimal(6, totalIngresos);
-        ps.setString(7, "MAY");
+        ps.setString(7, EstadoDocumento.MAYORIZADO.getCodigo());
         ps.executeUpdate();
       }
       // lineas ctaxasi: Debe Gasto Sueldos; Haber IESS por Pagar; Haber Sueldos por
@@ -328,7 +332,7 @@ public class RolPagoRepository {
         ps.setString(3, "5.02.01");
         ps.setBigDecimal(4, totalIngresos);
         ps.setBigDecimal(5, BigDecimal.ZERO);
-        ps.setString(6, "ACT");
+        ps.setString(6, EstadoGeneral.ACTIVO.getCodigo());
         ps.addBatch();
         // Haber IESS
         ps.setString(1, idAsiento);
@@ -336,7 +340,7 @@ public class RolPagoRepository {
         ps.setString(3, "2.01.07.02");
         ps.setBigDecimal(4, BigDecimal.ZERO);
         ps.setBigDecimal(5, totalIESS);
-        ps.setString(6, "ACT");
+        ps.setString(6, EstadoGeneral.ACTIVO.getCodigo());
         ps.addBatch();
         // Haber Sueldos por Pagar (liquido)
         ps.setString(1, idAsiento);
@@ -344,15 +348,16 @@ public class RolPagoRepository {
         ps.setString(3, "2.01.07.03");
         ps.setBigDecimal(4, BigDecimal.ZERO);
         ps.setBigDecimal(5, totalLiquido);
-        ps.setString(6, "ACT");
+        ps.setString(6, EstadoGeneral.ACTIVO.getCodigo());
         ps.addBatch();
         ps.executeBatch();
       }
 
       try (PreparedStatement ps = c
-          .prepareStatement("UPDATE pagos SET estado_pag = 'CER', id_asiento = ? WHERE id_pago = ?")) {
-        ps.setString(1, idAsiento);
-        ps.setString(2, id);
+          .prepareStatement("UPDATE pagos SET estado_pag = ?, id_asiento = ? WHERE id_pago = ?")) {
+        ps.setString(1, EstadoDocumento.CERRADO.getCodigo());
+        ps.setString(2, idAsiento);
+        ps.setString(3, id);
         ps.executeUpdate();
       }
       c.commit();

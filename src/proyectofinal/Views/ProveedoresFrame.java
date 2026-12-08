@@ -11,7 +11,6 @@ import javax.swing.JPanel;
 
 import proyectofinal.Controladores.ProveedoresController;
 import proyectofinal.Models.Proveedor;
-import proyectofinal.Utils.Estados;
 import proyectofinal.Utils.Palette;
 import proyectofinal.Widgets.CeldaEnriquecida;
 import proyectofinal.Widgets.ListadoPanel;
@@ -55,7 +54,7 @@ public class ProveedoresFrame extends JPanel {
             f.add(p.celular());
             f.add(p.mail());
             f.add(p.direccion());
-            f.add(Estados.general(p.estado()));
+            f.add(p.estado().getEtiqueta());
             filas.add(f);
           }
 

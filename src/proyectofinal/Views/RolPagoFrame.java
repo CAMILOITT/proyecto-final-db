@@ -27,6 +27,8 @@ import javax.swing.border.TitledBorder;
 import javax.swing.table.DefaultTableModel;
 
 import proyectofinal.Controladores.RolPagoController;
+import proyectofinal.Enum.EstadoDocumento;
+import proyectofinal.Enum.EstadoGeneral;
 import proyectofinal.Models.DetallePago;
 import proyectofinal.Models.Pago;
 import proyectofinal.Models.Rubro;
@@ -208,7 +210,7 @@ public class RolPagoFrame extends JPanel {
           return filas;
         },
         id -> {
-          controlador.cambiarEstado(id, "ANU");
+          controlador.cambiarEstado(id, EstadoDocumento.ANULADO);
           return true;
         },
         id -> {
@@ -457,7 +459,7 @@ public class RolPagoFrame extends JPanel {
     esNuevo = true;
     txtCodigo.setText(pagoActual);
     txtFecha.setText(LocalDate.now().toString());
-    txtEstado.setText("ABI");
+    txtEstado.setText(EstadoDocumento.ABIERTO.getCodigo());
     txtObs.setText("");
     modeloDetalle.setRowCount(0);
     recalcularTotales();
@@ -486,7 +488,7 @@ public class RolPagoFrame extends JPanel {
     pagoActual = p.id();
     esNuevo = false;
     txtCodigo.setText(p.id());
-    txtEstado.setText(p.estado());
+    txtEstado.setText(p.estado().getCodigo());
     txtObs.setText(p.descripcion() == null ? "" : p.descripcion());
     if (p.fechaFin() != null)
       txtFecha.setText(p.fechaFin().toString());
@@ -645,13 +647,14 @@ public class RolPagoFrame extends JPanel {
       BigDecimal desc = parseBD(String.valueOf(modeloDetalle.getValueAt(i, 8)))
           .add(parseBD(String.valueOf(modeloDetalle.getValueAt(i, 9))));
       BigDecimal neto = parseBD(String.valueOf(modeloDetalle.getValueAt(i, 11)));
-      detalles.add(new DetallePago(pagoActual, idEmp, sueldo, bonos, desc, neto, "ACT"));
+      detalles.add(new DetallePago(pagoActual, idEmp, sueldo, bonos, desc, neto, EstadoGeneral.ACTIVO));
     }
 
-    Pago pago = new Pago(pagoActual, null, txtObs.getText().trim(), fechaInicio, fechaFin, "ABI");
+    Pago pago = new Pago(pagoActual, null, txtObs.getText().trim(), fechaInicio, fechaFin,
+        EstadoDocumento.ABIERTO);
     try {
       controlador.guardar(pago, detalles);
-      txtEstado.setText("ABI");
+      txtEstado.setText(EstadoDocumento.ABIERTO.getCodigo());
       JOptionPane.showMessageDialog(this, "Rol guardado. Código " + pagoActual, "Guardado",
           JOptionPane.INFORMATION_MESSAGE);
     } catch (SQLException e) {
@@ -669,7 +672,7 @@ public class RolPagoFrame extends JPanel {
       return;
     try {
       controlador.aprobar(pagoActual);
-      txtEstado.setText("CER");
+      txtEstado.setText(EstadoDocumento.CERRADO.getCodigo());
       JOptionPane.showMessageDialog(this, "Rol aprobado y asiento generado", "Aprobado",
           JOptionPane.INFORMATION_MESSAGE);
     } catch (SQLException e) {
@@ -685,8 +688,8 @@ public class RolPagoFrame extends JPanel {
     if (resp != JOptionPane.YES_OPTION)
       return;
     try {
-      controlador.cambiarEstado(pagoActual, "ANU");
-      txtEstado.setText("ANU");
+      controlador.cambiarEstado(pagoActual, EstadoDocumento.ANULADO);
+      txtEstado.setText(EstadoDocumento.ANULADO.getCodigo());
       JOptionPane.showMessageDialog(this, "Rol anulado", "Anulado", JOptionPane.INFORMATION_MESSAGE);
     } catch (SQLException e) {
       JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
