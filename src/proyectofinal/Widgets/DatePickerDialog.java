@@ -41,6 +41,7 @@ public final class DatePickerDialog {
     }
     meses.setSelectedIndex(fecha.getMonthValue() - 1);
     JSpinner anio = new JSpinner(new SpinnerNumberModel(fecha.getYear(), 1900, 9999, 1));
+    anio.setEditor(new JSpinner.NumberEditor(anio, "0"));
 
     JPanel cabecera = new JPanel(new BorderLayout(8, 0));
     cabecera.setBorder(javax.swing.BorderFactory.createEmptyBorder(8, 8, 8, 8));

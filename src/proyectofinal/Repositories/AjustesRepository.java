@@ -50,6 +50,26 @@ public class AjustesRepository {
     return null;
   }
 
+  public List<Object[]> listar() throws SQLException {
+    List<Object[]> resultado = new ArrayList<>();
+    String sql = "SELECT id_ajuste, aju_fechahora, aju_descripcion, aju_num_produc, estado_aju "
+        + "FROM ajustes ORDER BY aju_fechahora DESC, id_ajuste DESC";
+    try (Connection c = Conexion.get();
+        PreparedStatement ps = c.prepareStatement(sql);
+        ResultSet rs = ps.executeQuery()) {
+      while (rs.next()) {
+        resultado.add(new Object[] {
+            rs.getString("id_ajuste"),
+            rs.getTimestamp("aju_fechahora"),
+            rs.getString("aju_descripcion"),
+            rs.getInt("aju_num_produc"),
+            rs.getString("estado_aju")
+        });
+      }
+    }
+    return resultado;
+  }
+
   public List<String> buscarCodigos(String texto) throws SQLException {
     List<String> resultado = new ArrayList<>();
     String sql = "SELECT id_ajuste FROM ajustes "

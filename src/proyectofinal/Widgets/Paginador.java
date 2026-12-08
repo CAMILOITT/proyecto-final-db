@@ -83,8 +83,7 @@ public class Paginador {
     }
 
     if (contador != null) {
-      contador.setText("Total: " + total + " registro(s) | Página " + (paginaActual + 1) + " de "
-          + totalPaginas);
+      contador.setText("Total: " + total + " registro(s)");
     }
 
     reconstruirBotones(totalPaginas);

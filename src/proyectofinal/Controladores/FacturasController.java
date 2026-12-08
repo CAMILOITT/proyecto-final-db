@@ -23,6 +23,10 @@ public class FacturasController {
     return repository.buscarPorId(id);
   }
 
+  public List<Object[]> listar() throws SQLException {
+    return repository.listar();
+  }
+
   public List<String> buscarCodigos(String texto) throws SQLException {
     return repository.buscarCodigos(texto);
   }

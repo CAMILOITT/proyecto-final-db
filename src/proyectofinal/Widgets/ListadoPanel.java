@@ -2,12 +2,17 @@ package proyectofinal.Widgets;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.TreeSet;
 import java.util.Vector;
+import java.util.function.Predicate;
 
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -54,9 +59,25 @@ public class ListadoPanel extends JPanel {
   private final JLabel contador = new JLabel("Total: 0 registro(s)");
   private JScrollPane scroll;
   private final JPanel centro = new JPanel(new BorderLayout(4, 4));
+  private final JPanel panelSuperior = new JPanel();
 
   private Paginador paginador;
   private java.util.List<Vector<Object>> filasOriginales = new ArrayList<>();
+  private Predicate<Vector<Object>> filtroAdicional = fila -> true;
+  private final java.util.List<FiltroColumna> filtrosColumnas = new ArrayList<>();
+  private JPanel panelFiltrosColumnas;
+
+  private static final String TODOS = "Todos";
+
+  private static final class FiltroColumna {
+    private final int columna;
+    private final AppComboBox combo = new AppComboBox();
+    private boolean actualizando;
+
+    private FiltroColumna(int columna) {
+      this.columna = columna;
+    }
+  }
 
   public ListadoPanel(MainFrame padre, String titulo, Color acento, String[] columnas, int[] anchos,
       int colId, int colEstado, int[] columnasDerecha, Cargador cargador, AccionId eliminar,
@@ -137,6 +158,9 @@ public class ListadoPanel extends JPanel {
 
     centro.setOpaque(false);
 
+    panelSuperior.setLayout(new javax.swing.BoxLayout(panelSuperior, javax.swing.BoxLayout.Y_AXIS));
+    panelSuperior.setOpaque(false);
+
     JPanel barra = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
     barra.setOpaque(false);
     barra.add(new JLabel("Buscar:"));
@@ -158,7 +182,8 @@ public class ListadoPanel extends JPanel {
       }
     });
     barra.add(buscar);
-    centro.add(barra, BorderLayout.NORTH);
+    panelSuperior.add(barra);
+    centro.add(panelSuperior, BorderLayout.NORTH);
 
     scroll = TablaUtils.envolverTabla(tabla);
     scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
@@ -169,11 +194,31 @@ public class ListadoPanel extends JPanel {
     paginador = new Paginador(tabla, modeloTabla, scroll, contador);
     paginador.setAcento(acento);
 
-    JPanel sur = new JPanel(new BorderLayout());
+    JPanel sur = new JPanel(new GridBagLayout());
     sur.setOpaque(false);
-    sur.add(paginador.getBarra(), BorderLayout.CENTER);
     contador.setBorder(new EmptyBorder(4, 12, 8, 12));
-    sur.add(contador, BorderLayout.SOUTH);
+    GridBagConstraints pie = new GridBagConstraints();
+    pie.gridy = 0;
+    pie.insets = new java.awt.Insets(0, 0, 0, 0);
+    pie.fill = GridBagConstraints.HORIZONTAL;
+    pie.weightx = 1;
+    pie.anchor = GridBagConstraints.WEST;
+    sur.add(contador, pie);
+
+    pie.gridx = 1;
+    pie.weightx = 0;
+    pie.fill = GridBagConstraints.NONE;
+    pie.anchor = GridBagConstraints.CENTER;
+    sur.add(paginador.getBarra(), pie);
+
+    pie.gridx = 2;
+    pie.weightx = 1;
+    pie.fill = GridBagConstraints.HORIZONTAL;
+    pie.anchor = GridBagConstraints.EAST;
+    JPanel espacioDerecho = new JPanel();
+    espacioDerecho.setOpaque(false);
+    espacioDerecho.setPreferredSize(contador.getPreferredSize());
+    sur.add(espacioDerecho, pie);
     add(sur, BorderLayout.SOUTH);
 
     recargar();
@@ -183,6 +228,9 @@ public class ListadoPanel extends JPanel {
     try {
       java.util.List<Vector<Object>> datos = cargador.cargar();
       filasOriginales = datos == null ? new ArrayList<>() : datos;
+      for (FiltroColumna filtro : filtrosColumnas) {
+        actualizarOpciones(filtro);
+      }
       filtrar();
     } catch (SQLException e) {
       Mensajes.errorSql(this, "cargar los datos", e);
@@ -191,6 +239,46 @@ public class ListadoPanel extends JPanel {
 
   public JTable getTabla() {
     return tabla;
+  }
+
+  public void agregarPanelFiltros(Component filtros) {
+    if (filtros == null) {
+      return;
+    }
+    panelSuperior.add(filtros);
+    panelSuperior.revalidate();
+    panelSuperior.repaint();
+  }
+
+  public void agregarFiltroColumna(String etiqueta, int columna) {
+    if (columna < 0 || columna >= columnas.length) {
+      throw new IllegalArgumentException("La columna del filtro no existe: " + columna);
+    }
+    if (panelFiltrosColumnas == null) {
+      panelFiltrosColumnas = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+      panelFiltrosColumnas.setOpaque(false);
+      panelSuperior.add(panelFiltrosColumnas);
+    }
+
+    FiltroColumna filtro = new FiltroColumna(columna);
+    filtro.combo.setPreferredSize(new Dimension(155, 30));
+    filtro.combo.setToolTipText("Filtrar por " + etiqueta.toLowerCase());
+    filtro.combo.accion(e -> {
+      if (!filtro.actualizando) {
+        filtrar();
+      }
+    });
+    filtrosColumnas.add(filtro);
+    panelFiltrosColumnas.add(new JLabel(etiqueta + ":"));
+    panelFiltrosColumnas.add(filtro.combo);
+    actualizarOpciones(filtro);
+    panelFiltrosColumnas.revalidate();
+    panelFiltrosColumnas.repaint();
+  }
+
+  public void setFiltro(Predicate<Vector<Object>> filtro) {
+    filtroAdicional = filtro == null ? fila -> true : filtro;
+    filtrar();
   }
 
   public void abrirNuevo() {
@@ -219,7 +307,7 @@ public class ListadoPanel extends JPanel {
           }
         }
       }
-      if (coincide) {
+      if (coincide && filtroAdicional.test(fila) && coincideFiltrosColumnas(fila)) {
         filtradas.add(new Vector<>(fila));
       }
     }
@@ -232,5 +320,48 @@ public class ListadoPanel extends JPanel {
       }
       contador.setText("Total: " + filtradas.size() + " registro(s)");
     }
+  }
+
+  private void actualizarOpciones(FiltroColumna filtro) {
+    TreeSet<String> opciones = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+    for (Vector<Object> fila : filasOriginales) {
+      if (filtro.columna < fila.size()) {
+        Object valor = fila.get(filtro.columna);
+        if (valor != null && !valor.toString().isBlank()) {
+          opciones.add(valor.toString());
+        }
+      }
+    }
+
+    Object seleccionActual = filtro.combo.getSelectedItem();
+    filtro.actualizando = true;
+    try {
+      filtro.combo.removeAllItems();
+      filtro.combo.addItem(TODOS);
+      for (String opcion : opciones) {
+        filtro.combo.addItem(opcion);
+      }
+      String seleccion = seleccionActual == null ? TODOS : seleccionActual.toString();
+      filtro.combo.setSelectedItem(opciones.contains(seleccion) ? seleccion : TODOS);
+    } finally {
+      filtro.actualizando = false;
+    }
+  }
+
+  private boolean coincideFiltrosColumnas(Vector<Object> fila) {
+    for (FiltroColumna filtro : filtrosColumnas) {
+      Object seleccion = filtro.combo.getSelectedItem();
+      if (seleccion == null || TODOS.equals(seleccion.toString())) {
+        continue;
+      }
+      if (filtro.columna >= fila.size()) {
+        return false;
+      }
+      Object valor = fila.get(filtro.columna);
+      if (valor == null || !seleccion.toString().equalsIgnoreCase(valor.toString())) {
+        return false;
+      }
+    }
+    return true;
   }
 }

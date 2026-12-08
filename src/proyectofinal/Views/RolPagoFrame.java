@@ -1,6 +1,7 @@
 package proyectofinal.Views;
 
 import java.awt.BorderLayout;
+import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -13,6 +14,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Vector;
 
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
@@ -33,6 +35,8 @@ import proyectofinal.Widgets.AppButton;
 import proyectofinal.Widgets.AppComboBox;
 import proyectofinal.Widgets.AppTextField;
 import proyectofinal.Widgets.BuscadorComboBox;
+import proyectofinal.Widgets.FiltrosEstadoFechaPanel;
+import proyectofinal.Widgets.ListadoPanel;
 import proyectofinal.Widgets.PanelTitulo;
 import proyectofinal.Widgets.TablaUtils;
 
@@ -47,6 +51,7 @@ public class RolPagoFrame extends JPanel {
 
   private final RolPagoController controlador = new RolPagoController();
   private final MainFrame padre;
+  private ListadoPanel listado;
 
   private final BuscadorComboBox comboBuscar = new BuscadorComboBox();
   private final AppTextField txtCodigo = new AppTextField(12);
@@ -79,22 +84,25 @@ public class RolPagoFrame extends JPanel {
   public RolPagoFrame(MainFrame padre) {
     this.padre = padre;
     setBackground(Palette.FONDO);
-    setLayout(new BorderLayout(8, 8));
-    setBorder(new EmptyBorder(8, 8, 8, 8));
+    setLayout(new CardLayout());
+
+    JPanel formulario = new JPanel(new BorderLayout(8, 8));
+    formulario.setBackground(Palette.FONDO);
+    formulario.setBorder(new EmptyBorder(8, 8, 8, 8));
 
     JPanel norte = new JPanel(new BorderLayout(0, 4));
     norte.setOpaque(false);
     norte.add(new PanelTitulo("Rol de Pago", Palette.TALENTO), BorderLayout.NORTH);
     norte.add(crearBarraSuperior(), BorderLayout.CENTER);
-    add(norte, BorderLayout.NORTH);
+    formulario.add(norte, BorderLayout.NORTH);
 
     JPanel centro = new JPanel(new BorderLayout(8, 8));
     centro.setOpaque(false);
     centro.add(crearCabecera(), BorderLayout.NORTH);
     centro.add(crearDetalle(), BorderLayout.CENTER);
-    add(centro, BorderLayout.CENTER);
+    formulario.add(centro, BorderLayout.CENTER);
 
-    add(crearPie(), BorderLayout.SOUTH);
+    formulario.add(crearPie(), BorderLayout.SOUTH);
 
     txtCodigo.setEditable(false);
     txtEstado.setEditable(false);
@@ -116,6 +124,11 @@ public class RolPagoFrame extends JPanel {
     }
 
     nuevo();
+
+    listado = crearListado();
+    add(listado, "lista");
+    add(formulario, "formulario");
+    ((CardLayout) getLayout()).show(this, "lista");
   }
 
   private JPanel crearBarraSuperior() {
@@ -135,8 +148,12 @@ public class RolPagoFrame extends JPanel {
     btnNuevo.setBackground(Palette.INVENTARIOS);
     btnNuevo.setBorderPainted(false);
     btnNuevo.setFocusPainted(false);
-    btnNuevo.accion(e -> nuevo());
+    btnNuevo.accion(e -> mostrarNuevo());
     der.add(btnNuevo.build());
+
+    AppButton btnListado = new AppButton("Listado", "cuadricula");
+    btnListado.accion(e -> mostrarListado());
+    der.add(btnListado.build());
 
     AppButton btnGenerar = new AppButton("Generar/Calcular", "agregar-linea");
     btnGenerar.setFont(FUENTE);
@@ -172,6 +189,60 @@ public class RolPagoFrame extends JPanel {
 
     barra.add(der);
     return barra;
+  }
+
+  private ListadoPanel crearListado() {
+    String[] columnas = {
+        "Anular", "Editar", "Código", "Descripción", "Desde", "Hasta",
+        "Empleados", "Total Neto", "Estado"
+    };
+    int[] anchos = { 70, 70, 120, 240, 110, 110, 90, 120, 80 };
+    ListadoPanel panel = new ListadoPanel(padre, "Roles de Pago", Palette.TALENTO, columnas, anchos,
+        2, 8, new int[] { 6, 7 },
+        () -> {
+          List<Vector<Object>> filas = new ArrayList<>();
+          for (Object[] pago : controlador.listar()) {
+            filas.add(new Vector<>(java.util.Arrays.asList(
+                "", "", pago[0], pago[1], pago[2], pago[3], pago[4], pago[5], pago[6])));
+          }
+          return filas;
+        },
+        id -> {
+          controlador.cambiarEstado(id, "ANU");
+          return true;
+        },
+        id -> {
+          Pago pago = controlador.buscarPorId(id);
+          if (pago != null) {
+            cargarPago(pago);
+            mostrarFormulario();
+          }
+          return false;
+        },
+        () -> {
+          mostrarNuevo();
+          return false;
+        });
+    FiltrosEstadoFechaPanel filtros = new FiltrosEstadoFechaPanel(
+        new String[] { "ABI - Abierto", "CER - Cerrado", "ANU - Anulado" },
+        8, 4, 5, panel::filtrar);
+    panel.agregarPanelFiltros(filtros);
+    panel.setFiltro(filtros::coincide);
+    return panel;
+  }
+
+  private void mostrarListado() {
+    listado.recargar();
+    ((CardLayout) getLayout()).show(this, "lista");
+  }
+
+  private void mostrarFormulario() {
+    ((CardLayout) getLayout()).show(this, "formulario");
+  }
+
+  private void mostrarNuevo() {
+    nuevo();
+    mostrarFormulario();
   }
 
   private JPanel crearCabecera() {

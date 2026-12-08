@@ -5,6 +5,7 @@ import java.sql.SQLException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.TreeSet;
 import java.util.Vector;
 
 import javax.swing.*;
@@ -16,6 +17,7 @@ import javax.swing.table.DefaultTableModel;
 import proyectofinal.Controladores.LogsController;
 import proyectofinal.Models.Log;
 import proyectofinal.Utils.Palette;
+import proyectofinal.Widgets.AppComboBox;
 import proyectofinal.Widgets.AppTextField;
 import proyectofinal.Widgets.Paginador;
 import proyectofinal.Widgets.PanelTitulo;
@@ -32,9 +34,13 @@ public class LogsFrame extends JPanel {
 
   private final AppTextField txtBuscar = new AppTextField(28);
   private final AppTextField txtFecha = new AppTextField(28);
+  private final AppComboBox filtroUsuario = new AppComboBox();
+  private final AppComboBox filtroAccion = new AppComboBox();
+  private final AppComboBox filtroTabla = new AppComboBox();
 
   private List<Vector<Object>> filasOriginales = new ArrayList<>();
   private List<Vector<Object>> filasFiltradas = new ArrayList<>();
+  private boolean actualizandoFiltros;
 
   public LogsFrame(MainFrame padre) {
     setBackground(Palette.FONDO);
@@ -85,10 +91,14 @@ public class LogsFrame extends JPanel {
   }
 
   private JPanel barraBusqueda() {
-    JPanel barra = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+    JPanel barra = new JPanel();
+    barra.setLayout(new BoxLayout(barra, BoxLayout.Y_AXIS));
     barra.setOpaque(false);
 
-    barra.add(new JLabel("Buscar:"));
+    JPanel filaBusqueda = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+    filaBusqueda.setOpaque(false);
+
+    filaBusqueda.add(new JLabel("Buscar:"));
     txtBuscar.setPreferredSize(new Dimension(260, 26));
     txtBuscar.placeholder("Texto...");
     txtBuscar.getDocument().addDocumentListener(new DocumentListener() {
@@ -107,9 +117,9 @@ public class LogsFrame extends JPanel {
         filtrar();
       }
     });
-    barra.add(txtBuscar);
+    filaBusqueda.add(txtBuscar);
 
-    barra.add(new JLabel("Fecha:"));
+    filaBusqueda.add(new JLabel("Fecha:"));
     txtFecha.setPreferredSize(new Dimension(120, 26));
     txtFecha.placeholder("yyyy-MM-dd");
     txtFecha.getDocument().addDocumentListener(new DocumentListener() {
@@ -128,9 +138,29 @@ public class LogsFrame extends JPanel {
         filtrar();
       }
     });
-    barra.add(txtFecha);
+    filaBusqueda.add(txtFecha);
+    barra.add(filaBusqueda);
+
+    JPanel filaFiltros = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
+    filaFiltros.setOpaque(false);
+    agregarFiltro(filaFiltros, "Usuario:", filtroUsuario, "Filtrar por usuario");
+    agregarFiltro(filaFiltros, "Acción:", filtroAccion, "Filtrar por acción");
+    agregarFiltro(filaFiltros, "Tabla:", filtroTabla, "Filtrar por tabla");
+    barra.add(filaFiltros);
 
     return barra;
+  }
+
+  private void agregarFiltro(JPanel fila, String etiqueta, AppComboBox combo, String tooltip) {
+    combo.setPreferredSize(new Dimension(150, 28));
+    combo.setToolTipText(tooltip);
+    combo.accion(e -> {
+      if (!actualizandoFiltros) {
+        filtrar();
+      }
+    });
+    fila.add(new JLabel(etiqueta));
+    fila.add(combo);
   }
 
   private void cargar() {
@@ -147,6 +177,9 @@ public class LogsFrame extends JPanel {
         fila.add(l.detalle() == null ? "" : l.detalle());
         filasOriginales.add(fila);
       }
+      actualizarOpcionesFiltro(filtroUsuario, 2);
+      actualizarOpcionesFiltro(filtroAccion, 3);
+      actualizarOpcionesFiltro(filtroTabla, 4);
       filtrar();
     } catch (SQLException e) {
       JOptionPane.showMessageDialog(this, "No se pudo cargar los logs: " + e.getMessage(),
@@ -155,6 +188,9 @@ public class LogsFrame extends JPanel {
   }
 
   private void filtrar() {
+    if (actualizandoFiltros) {
+      return;
+    }
     String texto = txtBuscar.getText().trim().toLowerCase();
     String fecha = txtFecha.getText().trim().toLowerCase();
 
@@ -178,10 +214,43 @@ public class LogsFrame extends JPanel {
         }
       }
 
-      if (coincideTexto && coincideFecha) {
+      if (coincideTexto && coincideFecha
+          && coincideFiltro(filtroUsuario, fila.get(2))
+          && coincideFiltro(filtroAccion, fila.get(3))
+          && coincideFiltro(filtroTabla, fila.get(4))) {
         filasFiltradas.add(new Vector<>(fila));
       }
     }
     paginador.setDatos(filasFiltradas);
+  }
+
+  private void actualizarOpcionesFiltro(AppComboBox combo, int columna) {
+    TreeSet<String> opciones = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+    for (Vector<Object> fila : filasOriginales) {
+      Object valor = fila.get(columna);
+      if (valor != null && !valor.toString().isBlank()) {
+        opciones.add(valor.toString());
+      }
+    }
+
+    Object seleccionActual = combo.getSelectedItem();
+    actualizandoFiltros = true;
+    try {
+      combo.removeAllItems();
+      combo.addItem("Todos");
+      for (String opcion : opciones) {
+        combo.addItem(opcion);
+      }
+      String seleccion = seleccionActual == null ? "Todos" : seleccionActual.toString();
+      combo.setSelectedItem(opciones.contains(seleccion) ? seleccion : "Todos");
+    } finally {
+      actualizandoFiltros = false;
+    }
+  }
+
+  private boolean coincideFiltro(AppComboBox combo, Object valor) {
+    Object seleccionado = combo.getSelectedItem();
+    return seleccionado == null || "Todos".equals(seleccionado.toString())
+        || valor != null && seleccionado.toString().equalsIgnoreCase(valor.toString());
   }
 }

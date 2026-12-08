@@ -1,6 +1,7 @@
 package proyectofinal.Views;
 
 import java.awt.BorderLayout;
+import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -13,6 +14,7 @@ import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Vector;
 
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
@@ -32,6 +34,8 @@ import proyectofinal.Widgets.AppButton;
 import proyectofinal.Widgets.AppComboBox;
 import proyectofinal.Widgets.AppTextField;
 import proyectofinal.Widgets.BuscadorComboBox;
+import proyectofinal.Widgets.FiltrosEstadoFechaPanel;
+import proyectofinal.Widgets.ListadoPanel;
 import proyectofinal.Widgets.PanelTitulo;
 import proyectofinal.Widgets.TablaUtils;
 
@@ -44,6 +48,7 @@ public class AsientosFrame extends JPanel {
 
   private final AsientosController controlador = new AsientosController();
   private final MainFrame padre;
+  private ListadoPanel listado;
 
   private final BuscadorComboBox comboBuscar = new BuscadorComboBox();
   private final AppTextField txtCodigo = new AppTextField(12);
@@ -74,22 +79,25 @@ public class AsientosFrame extends JPanel {
   public AsientosFrame(MainFrame padre) {
     this.padre = padre;
     setBackground(Palette.FONDO);
-    setLayout(new BorderLayout(8, 8));
-    setBorder(new EmptyBorder(8, 8, 8, 8));
+    setLayout(new CardLayout());
+
+    JPanel formulario = new JPanel(new BorderLayout(8, 8));
+    formulario.setBackground(Palette.FONDO);
+    formulario.setBorder(new EmptyBorder(8, 8, 8, 8));
 
     JPanel norte = new JPanel(new BorderLayout(0, 4));
     norte.setOpaque(false);
     norte.add(new PanelTitulo("Asientos Contables", Palette.CONTABILIDAD), BorderLayout.NORTH);
     norte.add(crearBarraSuperior(), BorderLayout.CENTER);
-    add(norte, BorderLayout.NORTH);
+    formulario.add(norte, BorderLayout.NORTH);
 
     JPanel centro = new JPanel(new BorderLayout(8, 8));
     centro.setOpaque(false);
     centro.add(crearCabecera(), BorderLayout.NORTH);
     centro.add(crearDetalle(), BorderLayout.CENTER);
-    add(centro, BorderLayout.CENTER);
+    formulario.add(centro, BorderLayout.CENTER);
 
-    add(crearPie(), BorderLayout.SOUTH);
+    formulario.add(crearPie(), BorderLayout.SOUTH);
 
     txtCodigo.setEditable(false);
     txtEstado.setEditable(false);
@@ -108,6 +116,11 @@ public class AsientosFrame extends JPanel {
     }
 
     nuevo();
+
+    listado = crearListado();
+    add(listado, "lista");
+    add(formulario, "formulario");
+    ((CardLayout) getLayout()).show(this, "lista");
   }
 
   private JPanel crearBarraSuperior() {
@@ -126,8 +139,12 @@ public class AsientosFrame extends JPanel {
     btnNuevo.setBackground(Palette.INVENTARIOS);
     btnNuevo.setBorderPainted(false);
     btnNuevo.setFocusPainted(false);
-    btnNuevo.accion(e -> nuevo());
+    btnNuevo.accion(e -> mostrarNuevo());
     der.add(btnNuevo.build());
+
+    AppButton btnListado = new AppButton("Listado", "cuadricula");
+    btnListado.accion(e -> mostrarListado());
+    der.add(btnListado.build());
 
     AppButton btnGuardar = new AppButton("Guardar", "guardar");
     btnGuardar.setFont(FUENTE);
@@ -155,6 +172,62 @@ public class AsientosFrame extends JPanel {
 
     barra.add(der, BorderLayout.EAST);
     return barra;
+  }
+
+  private ListadoPanel crearListado() {
+    String[] columnas = {
+        "Anular", "Editar", "Código", "Fecha", "Descripción", "Debe", "Haber", "Estado"
+    };
+    int[] anchos = { 70, 70, 100, 120, 300, 120, 120, 80 };
+    ListadoPanel panel = new ListadoPanel(padre, "Asientos Contables", Palette.CONTABILIDAD,
+        columnas, anchos, 2, 7, new int[] { 5, 6 },
+        () -> {
+          List<Vector<Object>> filas = new ArrayList<>();
+          for (Object[] asiento : controlador.listar()) {
+            java.sql.Timestamp fecha = (java.sql.Timestamp) asiento[1];
+            filas.add(new Vector<>(java.util.Arrays.asList(
+                "", "", asiento[0],
+                fecha == null ? "" : fecha.toLocalDateTime().toLocalDate().toString(),
+                asiento[2], asiento[3], asiento[4], asiento[5])));
+          }
+          return filas;
+        },
+        id -> {
+          controlador.anular(id);
+          return true;
+        },
+        id -> {
+          Asiento asiento = controlador.buscarPorId(id);
+          if (asiento != null) {
+            cargarAsiento(asiento);
+            mostrarFormulario();
+          }
+          return false;
+        },
+        () -> {
+          mostrarNuevo();
+          return false;
+        });
+    FiltrosEstadoFechaPanel filtros = new FiltrosEstadoFechaPanel(
+        new String[] { "ABI - Abierto", "MAY - Mayorizado", "ANU - Anulado" },
+        7, 3, 3, panel::filtrar);
+    panel.agregarPanelFiltros(filtros);
+    panel.setFiltro(filtros::coincide);
+    return panel;
+  }
+
+  private void mostrarListado() {
+    listado.recargar();
+    ((CardLayout) getLayout()).show(this, "lista");
+  }
+
+  private void mostrarFormulario() {
+    ((CardLayout) getLayout()).show(this, "formulario");
+  }
+
+  private void mostrarNuevo() {
+    nuevo();
+    mostrarFormulario();
   }
 
   private JPanel crearCabecera() {

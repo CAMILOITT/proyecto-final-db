@@ -41,6 +41,31 @@ public class FacturasRepository {
     return null;
   }
 
+  public List<Object[]> listar() throws SQLException {
+    List<Object[]> resultado = new ArrayList<>();
+    String sql = "SELECT f.id_factura, f.fac_fecha_hora, COALESCE(c.cli_nombre, f.id_cliente) AS cliente, "
+        + "f.fac_descripcion, f.fac_subtotal, f.fac_iva, f.fac_subtotal + f.fac_iva AS total, f.estado_fac "
+        + "FROM facturas f LEFT JOIN clientes c ON c.id_cliente = f.id_cliente "
+        + "ORDER BY f.fac_fecha_hora DESC, f.id_factura DESC";
+    try (Connection c = Conexion.get();
+        PreparedStatement ps = c.prepareStatement(sql);
+        ResultSet rs = ps.executeQuery()) {
+      while (rs.next()) {
+        resultado.add(new Object[] {
+            rs.getString("id_factura"),
+            rs.getTimestamp("fac_fecha_hora"),
+            rs.getString("cliente"),
+            rs.getString("fac_descripcion"),
+            rs.getBigDecimal("fac_subtotal"),
+            rs.getBigDecimal("fac_iva"),
+            rs.getBigDecimal("total"),
+            rs.getString("estado_fac")
+        });
+      }
+    }
+    return resultado;
+  }
+
   public List<String> buscarCodigos(String texto) throws SQLException {
     List<String> resultado = new ArrayList<>();
     String sql = "SELECT id_factura FROM facturas WHERE id_factura ILIKE ? "

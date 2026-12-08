@@ -43,6 +43,27 @@ public class AsientosRepository {
     return null;
   }
 
+  public List<Object[]> listar() throws SQLException {
+    List<Object[]> resultado = new ArrayList<>();
+    String sql = "SELECT id_asiento, asi_fechahora, asi_descripcion, asi_total_debe, asi_total_haber, estado_asi "
+        + "FROM asientos ORDER BY asi_fechahora DESC, id_asiento DESC";
+    try (Connection c = Conexion.get();
+        PreparedStatement ps = c.prepareStatement(sql);
+        ResultSet rs = ps.executeQuery()) {
+      while (rs.next()) {
+        resultado.add(new Object[] {
+            rs.getString("id_asiento"),
+            rs.getTimestamp("asi_fechahora"),
+            rs.getString("asi_descripcion"),
+            rs.getBigDecimal("asi_total_debe"),
+            rs.getBigDecimal("asi_total_haber"),
+            rs.getString("estado_asi")
+        });
+      }
+    }
+    return resultado;
+  }
+
   public List<String> buscarCodigos(String texto) throws SQLException {
     List<String> resultado = new ArrayList<>();
 

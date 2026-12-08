@@ -65,6 +65,9 @@ public class CuentasFrame extends JPanel {
           return d.abrir();
         });
 
+    panel.agregarFiltroColumna("Tipo", 4);
+    panel.agregarFiltroColumna("Nivel", 5);
+    panel.agregarFiltroColumna("Estado", colEstado);
     add(panel, BorderLayout.CENTER);
   }
 }

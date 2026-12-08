@@ -53,6 +53,31 @@ public class RolPagoRepository {
     return null;
   }
 
+  public List<Object[]> listar() throws SQLException {
+    List<Object[]> resultado = new ArrayList<>();
+    String sql = "SELECT p.id_pago, p.pag_descripcion, p.pag_fecha_inicio, p.pag_fecha_fin, "
+        + "COUNT(pe.id_empleado) AS empleados, COALESCE(SUM(pe.emp_valor_neto), 0) AS total_neto, p.estado_pag "
+        + "FROM pagos p LEFT JOIN pagxemp pe ON pe.id_pago = p.id_pago "
+        + "GROUP BY p.id_pago, p.pag_descripcion, p.pag_fecha_inicio, p.pag_fecha_fin, p.estado_pag "
+        + "ORDER BY p.pag_fecha_inicio DESC, p.id_pago DESC";
+    try (Connection c = Conexion.get();
+        PreparedStatement ps = c.prepareStatement(sql);
+        ResultSet rs = ps.executeQuery()) {
+      while (rs.next()) {
+        resultado.add(new Object[] {
+            rs.getString("id_pago"),
+            rs.getString("pag_descripcion"),
+            rs.getDate("pag_fecha_inicio"),
+            rs.getDate("pag_fecha_fin"),
+            rs.getInt("empleados"),
+            rs.getBigDecimal("total_neto"),
+            rs.getString("estado_pag")
+        });
+      }
+    }
+    return resultado;
+  }
+
   public List<String> buscarCodigos(String texto) throws SQLException {
     List<String> resultado = new ArrayList<>();
     String sql = "SELECT id_pago FROM pagos WHERE id_pago ILIKE ? "

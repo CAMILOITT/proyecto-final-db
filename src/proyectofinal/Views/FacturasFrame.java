@@ -1,6 +1,7 @@
 package proyectofinal.Views;
 
 import java.awt.BorderLayout;
+import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -13,6 +14,7 @@ import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Vector;
 
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
@@ -36,6 +38,8 @@ import proyectofinal.Widgets.AppComboBox;
 import proyectofinal.Widgets.AppTextField;
 import proyectofinal.Widgets.BuscadorComboBox;
 import proyectofinal.Widgets.DialogoVistaPreviaImpresion;
+import proyectofinal.Widgets.FiltrosEstadoFechaPanel;
+import proyectofinal.Widgets.ListadoPanel;
 import proyectofinal.Widgets.PanelTitulo;
 import proyectofinal.Widgets.TablaUtils;
 import proyectofinal.impresion.FacturaDocumentoImprimible;
@@ -50,6 +54,7 @@ public class FacturasFrame extends JPanel {
 
   private final FacturasController controlador = new FacturasController();
   private final MainFrame padre;
+  private ListadoPanel listado;
 
   private final BuscadorComboBox comboBuscar = new BuscadorComboBox();
   private final AppTextField txtCodigo = new AppTextField(12);
@@ -86,22 +91,25 @@ public class FacturasFrame extends JPanel {
   public FacturasFrame(MainFrame padre) {
     this.padre = padre;
     setBackground(Palette.FONDO);
-    setLayout(new BorderLayout(8, 8));
-    setBorder(new EmptyBorder(8, 8, 8, 8));
+    setLayout(new CardLayout());
+
+    JPanel formulario = new JPanel(new BorderLayout(8, 8));
+    formulario.setBackground(Palette.FONDO);
+    formulario.setBorder(new EmptyBorder(8, 8, 8, 8));
 
     JPanel norte = new JPanel(new BorderLayout(0, 4));
     norte.setOpaque(false);
     norte.add(new PanelTitulo("Facturas", Palette.VENTAS), BorderLayout.NORTH);
     norte.add(crearBarraSuperior(), BorderLayout.CENTER);
-    add(norte, BorderLayout.NORTH);
+    formulario.add(norte, BorderLayout.NORTH);
 
     JPanel centro = new JPanel(new BorderLayout(8, 8));
     centro.setOpaque(false);
     centro.add(crearCabecera(), BorderLayout.NORTH);
     centro.add(crearDetalle(), BorderLayout.CENTER);
-    add(centro, BorderLayout.CENTER);
+    formulario.add(centro, BorderLayout.CENTER);
 
-    add(crearPie(), BorderLayout.SOUTH);
+    formulario.add(crearPie(), BorderLayout.SOUTH);
 
     txtCodigo.setEditable(false);
     txtRuc.setEditable(false);
@@ -127,6 +135,11 @@ public class FacturasFrame extends JPanel {
 
     comboCliente.accion(e -> autocompletarCliente());
     nuevo();
+
+    listado = crearListado();
+    add(listado, "lista");
+    add(formulario, "formulario");
+    ((CardLayout) getLayout()).show(this, "lista");
   }
 
   private JPanel crearBarraSuperior() {
@@ -145,8 +158,12 @@ public class FacturasFrame extends JPanel {
     btnNuevo.setBackground(Palette.INVENTARIOS);
     btnNuevo.setBorderPainted(false);
     btnNuevo.setFocusPainted(false);
-    btnNuevo.accion(e -> nuevo());
+    btnNuevo.accion(e -> mostrarNuevo());
     der.add(btnNuevo.build());
+
+    AppButton btnListado = new AppButton("Listado", "cuadricula");
+    btnListado.accion(e -> mostrarListado());
+    der.add(btnListado.build());
 
     AppButton btnGuardar = new AppButton("Guardar", "guardar");
     btnGuardar.setFont(FUENTE);
@@ -183,6 +200,63 @@ public class FacturasFrame extends JPanel {
 
     barra.add(der, BorderLayout.EAST);
     return barra;
+  }
+
+  private ListadoPanel crearListado() {
+    String[] columnas = {
+        "Anular", "Editar", "Código", "Fecha", "Cliente", "Descripción",
+        "Subtotal", "IVA", "Total", "Estado"
+    };
+    int[] anchos = { 70, 70, 100, 120, 180, 240, 100, 90, 100, 80 };
+    ListadoPanel panel = new ListadoPanel(padre, "Facturas", Palette.VENTAS, columnas, anchos,
+        2, 9, new int[] { 6, 7, 8 },
+        () -> {
+          List<Vector<Object>> filas = new ArrayList<>();
+          for (Object[] factura : controlador.listar()) {
+            java.sql.Timestamp fecha = (java.sql.Timestamp) factura[1];
+            filas.add(new Vector<>(java.util.Arrays.asList(
+                "", "", factura[0],
+                fecha == null ? "" : fecha.toLocalDateTime().toLocalDate().toString(),
+                factura[2], factura[3], factura[4], factura[5], factura[6], factura[7])));
+          }
+          return filas;
+        },
+        id -> {
+          controlador.anular(id);
+          return true;
+        },
+        id -> {
+          Factura factura = controlador.buscarPorId(id);
+          if (factura != null) {
+            cargarFactura(factura);
+            mostrarFormulario();
+          }
+          return false;
+        },
+        () -> {
+          mostrarNuevo();
+          return false;
+        });
+    FiltrosEstadoFechaPanel filtros = new FiltrosEstadoFechaPanel(
+        new String[] { "ACT - Activa", "ABI - Abierta", "APR - Aprobada", "ANU - Anulada" },
+        9, 3, 3, panel::filtrar);
+    panel.agregarPanelFiltros(filtros);
+    panel.setFiltro(filtros::coincide);
+    return panel;
+  }
+
+  private void mostrarListado() {
+    listado.recargar();
+    ((CardLayout) getLayout()).show(this, "lista");
+  }
+
+  private void mostrarFormulario() {
+    ((CardLayout) getLayout()).show(this, "formulario");
+  }
+
+  private void mostrarNuevo() {
+    nuevo();
+    mostrarFormulario();
   }
 
   private JPanel crearCabecera() {

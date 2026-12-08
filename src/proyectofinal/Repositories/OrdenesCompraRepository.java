@@ -21,7 +21,7 @@ import proyectofinal.config.Conexion;
  * Acceso a datos de Orden de Compra.
  *
  * Toda la lógica cabecera-detalle (numeración, totales, IVA, stock y bitácora)
- * vive en la base de datos: sql/rubrica_oc_sp.sql. Aquí solo se invocan los
+ * vive en la base de datos: sql/ordenes_compra_sp.sql. Aquí solo se invocan los
  * procedimientos y funciones con {@link CallableStatement}.
  */
 public class OrdenesCompraRepository {

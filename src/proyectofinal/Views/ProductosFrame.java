@@ -68,6 +68,8 @@ public class ProductosFrame extends JPanel {
           return d.abrir();
         });
 
+    panel.agregarFiltroColumna("Estado", colEstado);
+    panel.agregarFiltroColumna("Grava IVA", 8);
     add(panel, BorderLayout.CENTER);
   }
 

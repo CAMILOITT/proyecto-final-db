@@ -4,6 +4,7 @@ import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridBagConstraints;
@@ -18,8 +19,6 @@ import java.util.List;
 import java.util.Map;
 
 import javax.swing.DefaultCellEditor;
-import javax.swing.DefaultComboBoxModel;
-import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
@@ -32,8 +31,8 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
 
 import proyectofinal.Controladores.ComprasController;
-import proyectofinal.Models.DetalleOrdenCompra;
 import proyectofinal.Models.DatosOrdenCompra;
+import proyectofinal.Models.DetalleOrdenCompra;
 import proyectofinal.Models.OrdenCompra;
 import proyectofinal.Utils.Estados;
 import proyectofinal.Utils.Mensajes;
@@ -55,6 +54,7 @@ public class ComprasFrame extends JPanel {
   private ListadoPanel listado;
 
   private static final Font FUENTE = new Font("Segoe UI", Font.PLAIN, 12);
+
   private static final String[] COLUMNAS = {
       "Eliminar", "Producto", "Cantidad", "Precio Unit.", "Subtotal"
   };
@@ -63,7 +63,7 @@ public class ComprasFrame extends JPanel {
 
   private final AppComboBox comboEstado = new AppComboBox(
       "ABI - Abierto", "APR - Aprobado", "ANU - Anulado");
-  private final AppComboBox comboProveedor = new AppComboBox(new String[0]);
+  private final BuscadorComboBox comboProveedor = new BuscadorComboBox();
   private final AppTextField txtFechaCreacion = new AppTextField(12);
   private final BuscadorComboBox comboBodega = new BuscadorComboBox();
   private final AppTextField txtFechaEntrega = new AppTextField(12);
@@ -87,9 +87,17 @@ public class ComprasFrame extends JPanel {
   private boolean cambiosPendientes;
 
   private final Map<String, String> productoDisplay = new HashMap<>();
+  private final Map<String, String> proveedorDisplay = new HashMap<>();
   private final Map<String, String> bodegaDisplay = new HashMap<>();
+  private final List<String> opcionesProveedor = new java.util.ArrayList<>();
   private final List<String> opcionesBodega = new java.util.ArrayList<>();
+  private final List<String> opcionesProducto = new java.util.ArrayList<>();
   private final List<String[]> productosDisponibles = new java.util.ArrayList<>();
+  private AppComboBox filtroEstado;
+  private AppTextField filtroFechaDesde;
+  private AppTextField filtroFechaHasta;
+  private LocalDate fechaDesde;
+  private LocalDate fechaHasta;
 
   public ComprasFrame(MainFrame padre) {
     setBackground(Palette.FONDO);
@@ -128,6 +136,7 @@ public class ComprasFrame extends JPanel {
 
     tablaLineas = new JTable(modeloLineas);
     tablaLineas.setFont(FUENTE);
+
     TablaUtils.estilizar(tablaLineas, -1, false);
     tablaLineas.setRowHeight(28);
     tablaLineas.setSelectionBackground(new Color(220, 235, 252));
@@ -139,7 +148,7 @@ public class ComprasFrame extends JPanel {
     cambiosPendientes = false;
     comboEstado.setToolTipText("Seleccione el estado para aprobar o anular la orden");
     comboEstado.accion(e -> cambiarEstado());
-    comboProveedor.addActionListener(e -> marcarCambio());
+    comboProveedor.alSeleccionar(e -> marcarCambio());
     comboBodega.alSeleccionar(e -> marcarCambio());
     txtFechaCreacion.setText(LocalDate.now().toString());
     txtFechaCreacion.setEditable(false);
@@ -174,6 +183,7 @@ public class ComprasFrame extends JPanel {
     JPanel campoFechaEntrega = new JPanel(new BorderLayout(4, 0));
     campoFechaEntrega.setOpaque(false);
     campoFechaEntrega.add(txtFechaEntrega, BorderLayout.CENTER);
+
     AppButton btnCalendario = new AppButton("", "calendario", 20);
     btnCalendario.setToolTipText("Seleccionar fecha de entrega");
     btnCalendario.accion(e -> seleccionarFechaEntrega());
@@ -324,10 +334,107 @@ public class ComprasFrame extends JPanel {
           mostrarFormulario();
           return false;
         });
+    configurarFiltrosListado();
 
     add(listado, "lista");
     add(formulario, "formulario");
     ((CardLayout) getLayout()).show(this, "lista");
+  }
+
+  private void configurarFiltrosListado() {
+    filtroEstado = new AppComboBox(
+        "Todos los estados", "Abierto", "Aprobado", "Anulado");
+    filtroEstado.setPreferredSize(new Dimension(130, 30));
+    filtroEstado.setToolTipText("Filtrar por estado de compra");
+    filtroEstado.accion(e -> listado.filtrar());
+
+    filtroFechaDesde = new AppTextField(10);
+    filtroFechaDesde.setEditable(false);
+    filtroFechaDesde.setPreferredSize(new Dimension(95, 30));
+    filtroFechaDesde.setToolTipText("Fecha inicial del rango");
+    filtroFechaHasta = new AppTextField(10);
+    filtroFechaHasta.setEditable(false);
+    filtroFechaHasta.setPreferredSize(new Dimension(95, 30));
+    filtroFechaHasta.setToolTipText("Fecha final del rango");
+
+    JPanel filaFiltros = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+    filaFiltros.setOpaque(false);
+    filaFiltros.add(new JLabel("Estado:"));
+    filaFiltros.add(filtroEstado);
+    filaFiltros.add(new JLabel("Desde:"));
+    filaFiltros.add(crearSelectorFecha(filtroFechaDesde, true));
+    filaFiltros.add(new JLabel("Hasta:"));
+    filaFiltros.add(crearSelectorFecha(filtroFechaHasta, false));
+
+    AppButton btnLimpiar = new AppButton("", "equis", 18);
+    btnLimpiar.setPreferredSize(new Dimension(30, 30));
+    btnLimpiar.setToolTipText("Limpiar filtros de estado y fechas");
+    btnLimpiar.accion(e -> limpiarFiltrosListado());
+    filaFiltros.add(btnLimpiar);
+
+    listado.agregarPanelFiltros(filaFiltros);
+    listado.setFiltro(this::coincideFiltrosCompra);
+  }
+
+  private JPanel crearSelectorFecha(AppTextField campo, boolean esDesde) {
+    JPanel selector = new JPanel(new BorderLayout(4, 0));
+    selector.setOpaque(false);
+    selector.add(campo, BorderLayout.CENTER);
+
+    AppButton boton = new AppButton("", "calendario", 18);
+    boton.setPreferredSize(new Dimension(30, 30));
+    boton.setToolTipText(esDesde ? "Seleccionar fecha inicial" : "Seleccionar fecha final");
+    boton.accion(e -> seleccionarFechaFiltro(esDesde));
+    selector.add(boton, BorderLayout.EAST);
+    return selector;
+  }
+
+  private void seleccionarFechaFiltro(boolean esDesde) {
+    LocalDate actual = esDesde ? fechaDesde : fechaHasta;
+    LocalDate seleccionada = DatePickerDialog.seleccionar(this, actual == null ? LocalDate.now() : actual);
+    if (seleccionada == null) {
+      return;
+    }
+    if (esDesde) {
+      fechaDesde = seleccionada;
+      filtroFechaDesde.setText(seleccionada.toString());
+    } else {
+      fechaHasta = seleccionada;
+      filtroFechaHasta.setText(seleccionada.toString());
+    }
+    listado.filtrar();
+  }
+
+  private void limpiarFiltrosListado() {
+    filtroEstado.setSelectedIndex(0);
+    fechaDesde = null;
+    fechaHasta = null;
+    filtroFechaDesde.setText("");
+    filtroFechaHasta.setText("");
+    listado.filtrar();
+  }
+
+  private boolean coincideFiltrosCompra(java.util.Vector<Object> fila) {
+    String estado = String.valueOf(filtroEstado.getSelectedItem());
+    if (!"Todos los estados".equals(estado)
+        && !estado.equals(String.valueOf(fila.get(8)))) {
+      return false;
+    }
+
+    if (fechaDesde != null || fechaHasta != null) {
+      String fechaTexto = String.valueOf(fila.get(3));
+      if (fechaTexto.length() < 10) {
+        return false;
+      }
+      LocalDate fecha = LocalDate.parse(fechaTexto.substring(0, 10));
+      if (fechaDesde != null && fecha.isBefore(fechaDesde)) {
+        return false;
+      }
+      if (fechaHasta != null && fecha.isAfter(fechaHasta)) {
+        return false;
+      }
+    }
+    return true;
   }
 
   private void mostrarListado() {
@@ -377,25 +484,18 @@ public class ComprasFrame extends JPanel {
   }
 
   private List<String> filtrarBodegas(String texto) {
-    String filtro = texto == null ? "" : texto.trim().toLowerCase();
-    List<String> resultado = new java.util.ArrayList<>();
-    for (String opcion : opcionesBodega) {
-      if (opcion.toLowerCase().contains(filtro)) {
-        resultado.add(opcion);
-      }
-    }
-    return resultado;
+    return filtrarOpciones(opcionesBodega, texto);
   }
 
   private void restaurarOpcionesBodega(String codigo) {
-    comboBodega.removeAllItems();
-    for (String opcion : opcionesBodega) {
-      comboBodega.addItem(opcion);
-    }
     if (codigo == null || codigo.trim().isEmpty()) {
-      comboBodega.getEditor().setItem("");
+      comboBodega.setSelectedItem("");
     } else {
-      seleccionarComboPorCodigo(comboBodega, codigo);
+      String opcion = bodegaDisplay.getOrDefault(codigo, codigo);
+      if (!contieneOpcion(comboBodega, opcion)) {
+        comboBodega.addItem(opcion);
+      }
+      comboBodega.setSelectedItem(opcion);
     }
   }
 
@@ -443,19 +543,24 @@ public class ComprasFrame extends JPanel {
   private void cargarCatalogos() {
     try {
       for (String[] p : controlador.proveedores()) {
-        comboProveedor.addItem(p[0] + " - " + p[1]);
+        String opcion = p[0] + " - " + p[1];
+        opcionesProveedor.add(opcion);
+        proveedorDisplay.put(p[0], opcion);
       }
       for (String[] b : controlador.bodegas()) {
         String opcion = b[0] + " - " + b[1];
         opcionesBodega.add(opcion);
         bodegaDisplay.put(b[0], opcion);
-        comboBodega.addItem(opcion);
       }
-      comboBodega.buscarCon(this::filtrarBodegas);
       for (String[] pr : controlador.productos()) {
         productosDisponibles.add(pr);
-        productoDisplay.put(pr[0], pr[0] + " - " + pr[1]);
+        String opcion = pr[0] + " - " + pr[1];
+        opcionesProducto.add(opcion);
+        productoDisplay.put(pr[0], opcion);
       }
+      comboProveedor.buscarCon(texto -> filtrarOpciones(opcionesProveedor, texto))
+          .cargarOpcionesIniciales(opcionesProveedor);
+      comboBodega.buscarCon(this::filtrarBodegas).cargarOpcionesIniciales(opcionesBodega);
       for (String[] d : controlador.departamentos()) {
         if (depCodigo == null) {
           depCodigo = d[0];
@@ -467,22 +572,15 @@ public class ComprasFrame extends JPanel {
         }
       }
 
-      // combos para celdas
-      javax.swing.DefaultComboBoxModel<String> modeloProd = new DefaultComboBoxModel<>();
-      for (String[] pr : productosDisponibles) {
-        modeloProd.addElement(pr[0] + " - " + pr[1]);
-      }
-      JComboBox<String> comboProd = new JComboBox<>(modeloProd);
-
-      // configurar editores después de crear tabla? se hace en configurarTabla con
-      // campos
-      this.comboProdEditor = comboProd;
+      comboProdEditor = new BuscadorComboBox()
+          .buscarCon(this::filtrarProductos)
+          .cargarOpcionesIniciales(opcionesProducto);
     } catch (SQLException e) {
       Mensajes.errorSql(this, "cargar los catálogos de compras", e);
     }
   }
 
-  private JComboBox<String> comboProdEditor;
+  private BuscadorComboBox comboProdEditor;
 
   private void configurarTabla() {
     for (int i = 0; i < COLUMNAS.length; i++) {
@@ -491,7 +589,7 @@ public class ComprasFrame extends JPanel {
     }
     if (comboProdEditor != null) {
       tablaLineas.getColumnModel().getColumn(1).setCellEditor(new DefaultCellEditor(comboProdEditor));
-      comboProdEditor.addActionListener(e -> completarPrecioProducto());
+      comboProdEditor.alSeleccionar(e -> completarPrecioProducto());
     }
     TablaUtils.instalarColumnaIcono(tablaLineas, 0, "equis", "Eliminar producto", Palette.PELIGRO,
         filaModelo -> modeloLineas.removeRow(filaModelo));
@@ -532,6 +630,21 @@ public class ComprasFrame extends JPanel {
     }
   }
 
+  private List<String> filtrarProductos(String texto) {
+    return filtrarOpciones(opcionesProducto, texto);
+  }
+
+  private List<String> filtrarOpciones(List<String> opciones, String texto) {
+    String filtro = texto == null ? "" : texto.trim().toLowerCase(java.util.Locale.ROOT);
+    List<String> resultado = new java.util.ArrayList<>();
+    for (String opcion : opciones) {
+      if (opcion.toLowerCase(java.util.Locale.ROOT).contains(filtro)) {
+        resultado.add(opcion);
+      }
+    }
+    return resultado;
+  }
+
   private void recalcularFila(int fila) {
     if (fila < 0 || fila >= modeloLineas.getRowCount()) {
       return;
@@ -549,19 +662,34 @@ public class ComprasFrame extends JPanel {
       return;
     }
     BigDecimal subtotal = BigDecimal.ZERO;
+    BigDecimal baseGravada = BigDecimal.ZERO;
     for (int i = 0; i < modeloLineas.getRowCount(); i++) {
-      Object v = modeloLineas.getValueAt(i, 4);
-      subtotal = subtotal.add(parseBD(String.valueOf(v == null ? "" : v)));
+      Object cantidad = modeloLineas.getValueAt(i, 2);
+      Object precio = modeloLineas.getValueAt(i, 3);
+      BigDecimal baseLinea = parseBD(String.valueOf(cantidad == null ? "" : cantidad))
+          .multiply(parseBD(String.valueOf(precio == null ? "" : precio)));
+      subtotal = subtotal.add(baseLinea);
+      Object producto = modeloLineas.getValueAt(i, 1);
+      if (producto != null && productoGravaIva(extraerCodigo(producto.toString()))) {
+        baseGravada = baseGravada.add(baseLinea);
+      }
     }
-    BigDecimal base = subtotal;
-    if (base.compareTo(BigDecimal.ZERO) < 0) {
-      base = BigDecimal.ZERO;
-    }
-    BigDecimal iva = base.multiply(new BigDecimal("0.15"));
-    BigDecimal total = base.add(iva);
+    subtotal = subtotal.setScale(2, java.math.RoundingMode.HALF_UP);
+    BigDecimal iva = baseGravada.multiply(new BigDecimal("0.15"))
+        .setScale(2, java.math.RoundingMode.HALF_UP);
+    BigDecimal total = subtotal.add(iva);
     txtSubtotal.setText(String.format("%.2f", subtotal));
     txtIva.setText(String.format("%.2f", iva));
     txtTotal.setText(String.format("%.2f", total));
+  }
+
+  private boolean productoGravaIva(String codigo) {
+    for (String[] producto : productosDisponibles) {
+      if (producto[0].equals(codigo)) {
+        return "15".equals(producto[3]);
+      }
+    }
+    return false;
   }
 
   private void cargarOrden(OrdenCompra oc) {
@@ -627,7 +755,7 @@ public class ComprasFrame extends JPanel {
   private void guardar() {
     String provSel = comboProveedor.getSelectedItem() == null ? "" : comboProveedor.getSelectedItem().toString();
     String provCodigo = extraerCodigo(provSel);
-    if (provCodigo.isEmpty()) {
+    if (!proveedorDisplay.containsKey(provCodigo)) {
       JOptionPane.showMessageDialog(this, "Seleccione proveedor", "Aviso", JOptionPane.WARNING_MESSAGE);
       return;
     }
@@ -666,7 +794,7 @@ public class ComprasFrame extends JPanel {
     for (int i = 0; i < modeloLineas.getRowCount(); i++) {
       String prodCell = String.valueOf(modeloLineas.getValueAt(i, 1));
       String prodCodigo = extraerCodigo(prodCell);
-      if (prodCodigo.isEmpty()) {
+      if (!productoDisplay.containsKey(prodCodigo)) {
         JOptionPane.showMessageDialog(this, "Línea " + (i + 1) + " incompleta", "Aviso", JOptionPane.WARNING_MESSAGE);
         return;
       }
@@ -787,6 +915,14 @@ public class ComprasFrame extends JPanel {
     if (codigo == null) {
       return;
     }
+    if (combo == comboProveedor && proveedorDisplay.containsKey(codigo)) {
+      String opcion = proveedorDisplay.get(codigo);
+      if (!contieneOpcion(combo, opcion)) {
+        combo.addItem(opcion);
+      }
+      combo.setSelectedItem(opcion);
+      return;
+    }
     for (int i = 0; i < combo.getItemCount(); i++) {
       String item = combo.getItemAt(i);
       String c = item;
@@ -801,6 +937,15 @@ public class ComprasFrame extends JPanel {
     }
     combo.addItem(codigo);
     combo.setSelectedItem(codigo);
+  }
+
+  private boolean contieneOpcion(AppComboBox combo, String opcion) {
+    for (int i = 0; i < combo.getItemCount(); i++) {
+      if (opcion.equals(combo.getItemAt(i))) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private String extraerCodigo(String s) {

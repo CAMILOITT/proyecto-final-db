@@ -72,6 +72,8 @@ public class ClientesFrame extends JPanel {
           return d.abrir();
         });
 
+    panel.agregarFiltroColumna("Ciudad", 5);
+    panel.agregarFiltroColumna("Estado", colEstado);
     TablaUtils.instalarCeldaEnriquecida(panel.getTabla(), 3);
     panel.recargar();
     add(panel, BorderLayout.CENTER);

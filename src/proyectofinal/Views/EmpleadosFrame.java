@@ -79,6 +79,9 @@ public class EmpleadosFrame extends JPanel {
           return d.abrir();
         });
 
+    panel.agregarFiltroColumna("Departamento", 10);
+    panel.agregarFiltroColumna("Rol", 11);
+    panel.agregarFiltroColumna("Estado", colEstado);
     add(panel, BorderLayout.CENTER);
   }
 }
