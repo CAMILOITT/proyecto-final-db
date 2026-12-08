@@ -7,5 +7,8 @@ public record Log(String id,
     String usuario,
     String accion,
     String tabla,
-    String detalle) {
+    String detalle,
+    String dispositivo,
+    String dataAntes,
+    String dataDespues) {
 }

@@ -48,8 +48,9 @@ public class LogsFrame extends JPanel {
     setLayout(new BorderLayout(8, 8));
     setBorder(new EmptyBorder(8, 8, 8, 8));
 
-    String[] columnas = { "Código", "Fecha", "Usuario", "Acción", "Tabla", "Detalle" };
-    int[] anchos = { 90, 170, 130, 120, 120, 360 };
+    String[] columnas = { "Código", "Fecha", "Usuario", "Dispositivo", "Acción", "Tabla",
+        "Detalle", "Data antes", "Data después" };
+    int[] anchos = { 90, 170, 130, 130, 120, 120, 220, 300, 300 };
 
     PanelTitulo panelTitulo = new PanelTitulo("Logs", Palette.DATABASE);
 
@@ -171,14 +172,17 @@ public class LogsFrame extends JPanel {
         fila.add(l.id());
         fila.add(l.fecha() == null ? "" : formato.format(l.fecha()));
         fila.add(l.usuario() == null ? "" : l.usuario());
+        fila.add(l.dispositivo() == null ? "" : l.dispositivo());
         fila.add(l.accion() == null ? "" : l.accion());
         fila.add(l.tabla() == null ? "" : l.tabla());
         fila.add(l.detalle() == null ? "" : l.detalle());
+        fila.add(l.dataAntes() == null ? "" : l.dataAntes());
+        fila.add(l.dataDespues() == null ? "" : l.dataDespues());
         filasOriginales.add(fila);
       }
       actualizarOpcionesFiltro(filtroUsuario, 2);
-      actualizarOpcionesFiltro(filtroAccion, 3);
-      actualizarOpcionesFiltro(filtroTabla, 4);
+      actualizarOpcionesFiltro(filtroAccion, 4);
+      actualizarOpcionesFiltro(filtroTabla, 5);
       filtrar();
     } catch (SQLException e) {
       JOptionPane.showMessageDialog(this, "No se pudo cargar los logs: " + e.getMessage(),
@@ -215,8 +219,8 @@ public class LogsFrame extends JPanel {
 
       if (coincideTexto && coincideFecha
           && coincideFiltro(filtroUsuario, fila.get(2))
-          && coincideFiltro(filtroAccion, fila.get(3))
-          && coincideFiltro(filtroTabla, fila.get(4))) {
+          && coincideFiltro(filtroAccion, fila.get(4))
+          && coincideFiltro(filtroTabla, fila.get(5))) {
         filasFiltradas.add(new Vector<>(fila));
       }
     }

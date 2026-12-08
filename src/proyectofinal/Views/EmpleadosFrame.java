@@ -26,7 +26,7 @@ public class EmpleadosFrame extends JPanel {
         "Nombre 1", "Nombre 2", "Sexo", "Fecha Nac.", "Departamento", "Rol", "Sueldo", "Correo institucional",
         "Correo personal",
         "Estado" };
-    int[] anchos = { 70, 80, 90, 110, 120, 120, 120, 120, 100, 110, 150, 150, 90, 180, 150, 80 };
+    int[] anchos = { 80, 90, 100, 120, 140, 140, 140, 140, 90, 120, 170, 170, 100, 220, 180, 90 };
     int colId = 2;
     int colEstado = 15;
     int[] derecha = { 12 };

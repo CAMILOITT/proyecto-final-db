@@ -2,6 +2,7 @@ package proyectofinal.Repositories;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
+import java.sql.CallableStatement;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -278,95 +279,17 @@ public class RolPagoRepository {
 
   public void aprobar(String id) throws SQLException {
     Connection c = Conexion.get();
-    boolean prev = c.getAutoCommit();
+    boolean previo = c.getAutoCommit();
     c.setAutoCommit(false);
-    try {
-      // calcular totales
-      List<Object[]> det = listarDetalle(id);
-      BigDecimal totalIngresos = BigDecimal.ZERO;
-      BigDecimal totalIESS = BigDecimal.ZERO;
-      BigDecimal totalDesc = BigDecimal.ZERO;
-      for (Object[] d : det) {
-        BigDecimal sueldo = (BigDecimal) d[3];
-        BigDecimal bonos = (BigDecimal) d[4];
-        BigDecimal desc = (BigDecimal) d[5];
-        BigDecimal neto = (BigDecimal) d[6];
-        totalIngresos = totalIngresos.add(sueldo).add(bonos);
-        totalDesc = totalDesc.add(desc);
-        // IESS = descuentos que incluyen IESS; aproximamos: total descuentos incluye
-        // IESS + otros
-        totalIESS = totalIESS.add(desc);
-      }
-      BigDecimal totalLiquido = totalIngresos.subtract(totalDesc);
-
-      // generar asiento
-      String idAsiento = generarCodigoAsiento(c);
-      String usuario = null;
-      try (
-          PreparedStatement ps = c
-              .prepareStatement("SELECT id_usuario FROM usuarios WHERE estado_usr='ACT' ORDER BY id_usuario LIMIT 1");
-          ResultSet rs = ps.executeQuery()) {
-        if (rs.next())
-          usuario = rs.getString(1);
-      }
-      if (usuario == null)
-        usuario = "";
-      String sqlA = "INSERT INTO asientos (id_asiento, id_usuario, asi_descripcion, asi_fechahora, asi_total_debe, asi_total_haber, estado_asi) VALUES (?,?,?,?,?,?,?)";
-      try (PreparedStatement ps = c.prepareStatement(sqlA)) {
-        ps.setString(1, idAsiento);
-        ps.setString(2, usuario);
-        ps.setString(3, "Rol de Pagos " + id);
-        ps.setTimestamp(4, new java.sql.Timestamp(System.currentTimeMillis()));
-        ps.setBigDecimal(5, totalIngresos);
-        ps.setBigDecimal(6, totalIngresos);
-        ps.setString(7, EstadoDocumento.MAYORIZADO.getCodigo());
-        ps.executeUpdate();
-      }
-      // lineas ctaxasi: Debe Gasto Sueldos; Haber IESS por Pagar; Haber Sueldos por
-      // Pagar
-      int linea = 1;
-      String sqlC = "INSERT INTO ctaxasi (id_asiento, cxa_linea, id_cuenta, cxa_debe, cxa_haber, estado_cxa) VALUES (?,?,?,?,?,?)";
-      try (PreparedStatement ps = c.prepareStatement(sqlC)) {
-        // Debe
-        ps.setString(1, idAsiento);
-        ps.setInt(2, linea++);
-        ps.setString(3, "5.02.01");
-        ps.setBigDecimal(4, totalIngresos);
-        ps.setBigDecimal(5, BigDecimal.ZERO);
-        ps.setString(6, EstadoGeneral.ACTIVO.getCodigo());
-        ps.addBatch();
-        // Haber IESS
-        ps.setString(1, idAsiento);
-        ps.setInt(2, linea++);
-        ps.setString(3, "2.01.07.02");
-        ps.setBigDecimal(4, BigDecimal.ZERO);
-        ps.setBigDecimal(5, totalIESS);
-        ps.setString(6, EstadoGeneral.ACTIVO.getCodigo());
-        ps.addBatch();
-        // Haber Sueldos por Pagar (liquido)
-        ps.setString(1, idAsiento);
-        ps.setInt(2, linea++);
-        ps.setString(3, "2.01.07.03");
-        ps.setBigDecimal(4, BigDecimal.ZERO);
-        ps.setBigDecimal(5, totalLiquido);
-        ps.setString(6, EstadoGeneral.ACTIVO.getCodigo());
-        ps.addBatch();
-        ps.executeBatch();
-      }
-
-      try (PreparedStatement ps = c
-          .prepareStatement("UPDATE pagos SET estado_pag = ?, id_asiento = ? WHERE id_pago = ?")) {
-        ps.setString(1, EstadoDocumento.CERRADO.getCodigo());
-        ps.setString(2, idAsiento);
-        ps.setString(3, id);
-        ps.executeUpdate();
-      }
+    try (CallableStatement cs = c.prepareCall("CALL public.sp_aprobar_rol_pago(?)")) {
+      cs.setString(1, id);
+      cs.execute();
       c.commit();
     } catch (SQLException e) {
       c.rollback();
       throw e;
     } finally {
-      c.setAutoCommit(prev);
+      c.setAutoCommit(previo);
     }
   }
 

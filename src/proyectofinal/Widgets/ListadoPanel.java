@@ -10,8 +10,11 @@ import java.awt.GridBagLayout;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.Vector;
+import java.util.function.IntConsumer;
 import java.util.function.Predicate;
 
 import javax.swing.JLabel;
@@ -41,6 +44,10 @@ public class ListadoPanel extends JPanel {
     boolean ejecutar() throws SQLException;
   }
 
+  public interface BuscadorRemoto {
+    java.util.List<Vector<Object>> buscar(String texto) throws SQLException;
+  }
+
   private final MainFrame padre;
   private final Cargador cargador;
   private final AccionId eliminar;
@@ -60,12 +67,14 @@ public class ListadoPanel extends JPanel {
   private JScrollPane scroll;
   private final JPanel centro = new JPanel(new BorderLayout(4, 4));
   private final JPanel panelSuperior = new JPanel();
+  private final Set<Integer> columnasAccion = new HashSet<>();
 
   private Paginador paginador;
   private java.util.List<Vector<Object>> filasOriginales = new ArrayList<>();
   private Predicate<Vector<Object>> filtroAdicional = fila -> true;
   private final java.util.List<FiltroColumna> filtrosColumnas = new ArrayList<>();
   private JPanel panelFiltrosColumnas;
+  private BuscadorRemoto buscadorRemoto;
 
   private static final String TODOS = "Todos";
 
@@ -82,6 +91,13 @@ public class ListadoPanel extends JPanel {
   public ListadoPanel(MainFrame padre, String titulo, Color acento, String[] columnas, int[] anchos,
       int colId, int colEstado, int[] columnasDerecha, Cargador cargador, AccionId eliminar,
       AccionId editar, AccionNueva nuevo) {
+    this(padre, titulo, acento, columnas, anchos, colId, colEstado, columnasDerecha,
+        cargador, eliminar, editar, nuevo, true);
+  }
+
+  public ListadoPanel(MainFrame padre, String titulo, Color acento, String[] columnas, int[] anchos,
+      int colId, int colEstado, int[] columnasDerecha, Cargador cargador, AccionId eliminar,
+      AccionId editar, AccionNueva nuevo, boolean accionesPredeterminadas) {
     this.padre = padre;
     this.columnas = columnas;
     this.colId = colId;
@@ -117,9 +133,14 @@ public class ListadoPanel extends JPanel {
     modeloTabla = new DefaultTableModel(new Vector<>(), new Vector<>(Arrays.asList(columnas))) {
       @Override
       public boolean isCellEditable(int fila, int columna) {
-        return columna == 0 || columna == 1;
+        return columnasAccion.contains(columna);
       }
     };
+
+    if (accionesPredeterminadas) {
+      columnasAccion.add(0);
+      columnasAccion.add(1);
+    }
 
     tabla = new JTable(modeloTabla);
     TablaUtils.estilizar(tabla, colEstado, true, columnasDerecha);
@@ -131,7 +152,7 @@ public class ListadoPanel extends JPanel {
       tabla.getColumnModel().getColumn(i).setWidth(anchos[i]);
     }
 
-    for (int columna = 0; columna < 2; columna++) {
+    for (int columna = 0; accionesPredeterminadas && columna < 2; columna++) {
       final String accionTexto = columnas[columna];
       final boolean esEdicion = accionTexto.toLowerCase(java.util.Locale.ROOT).contains("editar");
       final AccionId accion = esEdicion ? editar : eliminar;
@@ -281,6 +302,20 @@ public class ListadoPanel extends JPanel {
     filtrar();
   }
 
+  public void setBuscadorRemoto(BuscadorRemoto buscador) {
+    buscadorRemoto = buscador;
+    filtrar();
+  }
+
+  public void agregarAccionColumna(int columna, String icono, String tooltip,
+      Color fondo, IntConsumer accion) {
+    if (columna < 0 || columna >= tabla.getColumnCount()) {
+      throw new IllegalArgumentException("La columna de acción no existe: " + columna);
+    }
+    columnasAccion.add(columna);
+    TablaUtils.instalarColumnaIcono(tabla, columna, icono, tooltip, fondo, accion);
+  }
+
   public void abrirNuevo() {
     if (nuevo == null) {
       return;
@@ -297,7 +332,16 @@ public class ListadoPanel extends JPanel {
   public void filtrar() {
     String texto = buscar.getText().trim().toLowerCase();
     java.util.List<Vector<Object>> filtradas = new ArrayList<>();
-    for (Vector<Object> fila : filasOriginales) {
+    java.util.List<Vector<Object>> datos = filasOriginales;
+    if (buscadorRemoto != null && !texto.isEmpty()) {
+      try {
+        datos = buscadorRemoto.buscar(texto);
+      } catch (SQLException e) {
+        Mensajes.errorSql(this, "buscar registros", e);
+        datos = new ArrayList<>();
+      }
+    }
+    for (Vector<Object> fila : datos) {
       boolean coincide = texto.isEmpty();
       if (!coincide) {
         for (Object valor : fila) {

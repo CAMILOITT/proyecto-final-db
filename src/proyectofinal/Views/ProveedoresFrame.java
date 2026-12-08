@@ -26,7 +26,7 @@ public class ProveedoresFrame extends JPanel {
 
     String[] columnas = { "Editar", "Eliminar", "Código", "Nombre", "RUC/Cédula", "Ciudad",
         "Teléfono", "Celular", "Email", "Dirección", "Estado" };
-    int[] anchos = { 70, 80, 90, 200, 120, 150, 110, 110, 180, 200, 80 };
+    int[] anchos = { 80, 90, 100, 230, 130, 170, 120, 120, 220, 230, 90 };
     int colId = 2;
     int colEstado = 10;
     int[] derecha = {};

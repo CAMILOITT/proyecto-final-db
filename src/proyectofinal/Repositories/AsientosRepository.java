@@ -2,6 +2,7 @@ package proyectofinal.Repositories;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
+import java.sql.CallableStatement;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -245,60 +246,17 @@ public class AsientosRepository {
 
   public void mayorizar(String id) throws SQLException {
     Connection c = Conexion.get();
-    boolean prev = c.getAutoCommit();
+    boolean previo = c.getAutoCommit();
     c.setAutoCommit(false);
-    try {
-      // leer asiento y lineas
-      Asiento a = buscarPorId(id);
-      if (a == null)
-        throw new SQLException("Asiento no encontrado");
-      List<Object[]> lineas = listarLineas(id);
-      BigDecimal debe = BigDecimal.ZERO, haber = BigDecimal.ZERO;
-      for (Object[] l : lineas) {
-        debe = debe.add((BigDecimal) l[3]);
-        haber = haber.add((BigDecimal) l[4]);
-      }
-      if (debe.compareTo(haber) != 0 || debe.compareTo(BigDecimal.ZERO) <= 0) {
-        throw new SQLException("El asiento no está cuadrado");
-      }
-      // actualizar saldos_cuenta
-      int anio = a.fechaHora().toLocalDateTime().getYear();
-      int mes = a.fechaHora().toLocalDateTime().getMonthValue();
-      for (Object[] l : lineas) {
-        String cuenta = (String) l[1];
-        BigDecimal d = (BigDecimal) l[3];
-        BigDecimal h = (BigDecimal) l[4];
-        // upsert saldo
-        String upsert = """
-            INSERT INTO saldos_cuenta (id_cuenta, sal_anio, sal_mes, sal_debe, sal_haber)
-            VALUES (?,?,?,?,?)
-            ON CONFLICT (id_cuenta, sal_anio, sal_mes)
-            DO UPDATE SET
-              sal_debe = saldos_cuenta.sal_debe + EXCLUDED.sal_debe,
-              sal_haber = saldos_cuenta.sal_haber + EXCLUDED.sal_haber""";
-        try (PreparedStatement ps = c.prepareStatement(upsert)) {
-          ps.setString(1, cuenta);
-          ps.setInt(2, anio);
-          ps.setInt(3, mes);
-          ps.setBigDecimal(4, d);
-          ps.setBigDecimal(5, h);
-          ps.executeUpdate();
-        }
-      }
-      try (PreparedStatement ps = c.prepareStatement(
-          "UPDATE asientos SET estado_asi = ?, asi_total_debe = ?, asi_total_haber = ? WHERE id_asiento = ?")) {
-        ps.setString(1, EstadoDocumento.MAYORIZADO.getCodigo());
-        ps.setBigDecimal(2, debe);
-        ps.setBigDecimal(3, haber);
-        ps.setString(4, id);
-        ps.executeUpdate();
-      }
+    try (CallableStatement cs = c.prepareCall("CALL public.sp_mayorizar_asiento(?)")) {
+      cs.setString(1, id);
+      cs.execute();
       c.commit();
     } catch (SQLException e) {
       c.rollback();
       throw e;
     } finally {
-      c.setAutoCommit(prev);
+      c.setAutoCommit(previo);
     }
   }
 

@@ -1,5 +1,8 @@
 BEGIN;
 
+UPDATE public.compras SET estado_oc = 'ABI' WHERE estado_oc = 'ACT';
+UPDATE public.proxoc SET estado_pxoc = 'ABI' WHERE estado_pxoc = 'ACT';
+
 ALTER TABLE public.compras
     ALTER COLUMN estado_oc SET DEFAULT 'ABI';
 ALTER TABLE public.proxoc
@@ -537,6 +540,11 @@ AS $$
 DECLARE
     v_estado character varying(3);
     v_lineas integer;
+    v_recibo character varying(10);
+    v_asiento character varying(10);
+    v_subtotal numeric(15,5);
+    v_iva numeric(15,5);
+    v_fecha_compra timestamp without time zone;
 BEGIN
     SELECT c.estado_oc
       INTO v_estado
@@ -572,17 +580,6 @@ BEGIN
         RAISE EXCEPTION 'La orden contiene productos inactivos o líneas inválidas.';
     END IF;
 
-    UPDATE public.productos p
-       SET pro_qty_ingresos = p.pro_qty_ingresos + d.cantidad,
-           pro_saldo_final = p.pro_saldo_final + d.cantidad
-      FROM (
-          SELECT x.id_producto, SUM(x.pxo_cantidad)::integer AS cantidad
-          FROM public.proxoc x
-          WHERE x.id_compra = p_id_compra
-          GROUP BY x.id_producto
-      ) d
-     WHERE p.id_producto = d.id_producto;
-
     UPDATE public.compras
        SET estado_oc = 'APR'
      WHERE id_compra = p_id_compra;
@@ -590,6 +587,57 @@ BEGIN
     UPDATE public.proxoc
        SET estado_pxoc = 'APR'
      WHERE id_compra = p_id_compra;
+
+    SELECT COALESCE(oc_subtotal, 0), COALESCE(oc_iva, 0), oc_fecha_hora
+      INTO v_subtotal, v_iva, v_fecha_compra
+      FROM public.compras
+     WHERE id_compra = p_id_compra;
+
+    SELECT COALESCE(MAX(CAST(SUBSTRING(id_recibo FROM 4) AS BIGINT)), 0) + 1
+      INTO v_lineas FROM public.recepciones;
+    v_recibo := 'REC' || LPAD(v_lineas::text, 6, '0');
+    INSERT INTO public.recepciones (
+        id_recibo, id_compra, id_usuario, rec_descripcion,
+        rec_fechahora, rec_num_produc, estado_rec
+    )
+    SELECT v_recibo, p_id_compra,
+           COALESCE(NULLIF(BTRIM(p_usuario), ''), 'admin'),
+           'Recepción pendiente de ' || p_id_compra,
+           GREATEST(LOCALTIMESTAMP, v_fecha_compra), COUNT(*), 'PEN'
+      FROM public.proxoc d
+     WHERE d.id_compra = p_id_compra;
+
+    INSERT INTO public.proxrec (
+        id_recibo, id_producto, pxr_cantidad, pxr_qty_recibida, estado_pxr
+    )
+    SELECT v_recibo, id_producto, pxo_cantidad, 0, 'PEN'
+      FROM public.proxoc
+     WHERE id_compra = p_id_compra;
+
+    SELECT COALESCE(MAX(CAST(SUBSTRING(id_asiento FROM 4) AS BIGINT)), 0) + 1
+      INTO v_lineas FROM public.asientos;
+    v_asiento := 'ASI' || LPAD(v_lineas::text, 6, '0');
+    INSERT INTO public.asientos (
+        id_asiento, id_usuario, asi_descripcion, asi_fechahora,
+        asi_total_debe, asi_total_haber, estado_asi
+    )
+    VALUES (
+        v_asiento, COALESCE(NULLIF(BTRIM(p_usuario), ''), 'admin'),
+        'Compra ' || p_id_compra, CURRENT_TIMESTAMP,
+        v_subtotal + v_iva, v_subtotal + v_iva, 'PEN'
+    );
+    INSERT INTO public.ctaxasi (
+        id_asiento, cxa_linea, id_cuenta, cxa_debe, cxa_haber, estado_cxa
+    )
+    SELECT v_asiento, 1, '1.01.01', v_subtotal, 0, 'ACT'
+    WHERE EXISTS (SELECT 1 FROM public.cuentas WHERE id_cuenta = '1.01.01')
+    UNION ALL
+    SELECT v_asiento, 2, '1.01.07', v_iva, 0, 'ACT'
+    WHERE v_iva > 0 AND EXISTS (SELECT 1 FROM public.cuentas WHERE id_cuenta = '1.01.07')
+    UNION ALL
+    SELECT v_asiento, 3, '2.01.01', 0, v_subtotal + v_iva, 'ACT'
+    WHERE EXISTS (SELECT 1 FROM public.cuentas WHERE id_cuenta = '2.01.01');
+    UPDATE public.compras SET id_asiento = v_asiento WHERE id_compra = p_id_compra;
 
     PERFORM public.fn_registrar_log_compra(
         p_usuario,

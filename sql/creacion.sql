@@ -29,6 +29,7 @@ SET default_table_access_method = heap;
 CREATE TABLE public.ajustes (
     id_ajuste character varying(10) NOT NULL,
     id_usuario character varying(20) NOT NULL,
+    id_bodega character varying(10),
     id_asiento character varying(10),
     aju_descripcion character varying(60),
     aju_fechahora timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
@@ -51,7 +52,7 @@ CREATE TABLE public.asientos (
     asi_total_debe numeric(15,5) DEFAULT 0 NOT NULL,
     asi_total_haber numeric(15,5) DEFAULT 0 NOT NULL,
     estado_asi character varying(3) DEFAULT 'ABI'::character varying NOT NULL,
-    CONSTRAINT asientos_estado_asi_check CHECK (((estado_asi)::text = ANY ((ARRAY['ABI'::character varying, 'MAY'::character varying, 'ANU'::character varying])::text[]))),
+    CONSTRAINT asientos_estado_asi_check CHECK (estado_asi IN ('ABI', 'PEN', 'CON', 'APR', 'ERR', 'MAY', 'ANU')),
     CONSTRAINT asientos_asi_total_debe_check CHECK (asi_total_debe >= 0),
     CONSTRAINT asientos_asi_total_haber_check CHECK (asi_total_haber >= 0),
     CONSTRAINT chk_partida_doble CHECK ((((estado_asi)::text <> 'MAY'::text) OR (asi_total_debe = asi_total_haber)))
@@ -350,9 +351,9 @@ CREATE TABLE public.entregas (
     ent_descripcion character varying(60),
     ent_fechahora timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     ent_num_produc integer DEFAULT 0 NOT NULL,
-    estado_ent character varying(3) DEFAULT 'ACT'::character varying NOT NULL,
+    estado_ent character varying(3) DEFAULT 'PEN'::character varying NOT NULL,
     CONSTRAINT entregas_ent_num_produc_check CHECK (ent_num_produc >= 0),
-    CONSTRAINT entregas_estado_ent_check CHECK (estado_ent IN ('ACT', 'INA'))
+    CONSTRAINT entregas_estado_ent_check CHECK (estado_ent IN ('PEN', 'ENT', 'CAN'))
 );
 
 
@@ -401,6 +402,9 @@ CREATE TABLE public.logs (
     log_accion character varying(30) NOT NULL,
     log_tabla character varying(40),
     log_detalle character varying(255),
+    dispositivo character varying(100),
+    data_antes text,
+    data_despues text,
     CONSTRAINT logs_log_accion_check CHECK (btrim(log_accion) <> '')
 );
 
@@ -527,11 +531,11 @@ CREATE TABLE public.proxent (
     id_producto character varying(10) NOT NULL,
     pxe_cantidad integer NOT NULL,
     pxe_qty_entregada integer NOT NULL,
-    estado_pxe character varying(3) DEFAULT 'ACT'::character varying NOT NULL,
+    estado_pxe character varying(3) DEFAULT 'PEN'::character varying NOT NULL,
     CONSTRAINT proxent_pxe_qty_entregada_check CHECK ((pxe_qty_entregada >= 0)),
     CONSTRAINT proxent_pxe_cantidad_check CHECK (pxe_cantidad > 0),
     CONSTRAINT proxent_pxe_qty_no_excede_check CHECK (pxe_qty_entregada <= pxe_cantidad),
-    CONSTRAINT proxent_estado_pxe_check CHECK (estado_pxe IN ('ACT', 'INA'))
+    CONSTRAINT proxent_estado_pxe_check CHECK (estado_pxe IN ('PEN', 'ENT', 'CAN'))
 );
 
 
@@ -576,11 +580,11 @@ CREATE TABLE public.proxrec (
     id_producto character varying(10) NOT NULL,
     pxr_cantidad integer NOT NULL,
     pxr_qty_recibida integer NOT NULL,
-    estado_pxr character varying(3) DEFAULT 'ACT'::character varying NOT NULL,
+    estado_pxr character varying(3) DEFAULT 'PEN'::character varying NOT NULL,
     CONSTRAINT proxrec_pxr_qty_recibida_check CHECK ((pxr_qty_recibida >= 0)),
     CONSTRAINT proxrec_pxr_cantidad_check CHECK (pxr_cantidad > 0),
     CONSTRAINT proxrec_pxr_qty_no_excede_check CHECK (pxr_qty_recibida <= pxr_cantidad),
-    CONSTRAINT proxrec_estado_pxr_check CHECK (estado_pxr IN ('ACT', 'INA'))
+    CONSTRAINT proxrec_estado_pxr_check CHECK (estado_pxr IN ('PEN', 'REC', 'CAN'))
 );
 
 
@@ -595,9 +599,9 @@ CREATE TABLE public.recepciones (
     rec_descripcion character varying(60),
     rec_fechahora timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     rec_num_produc integer DEFAULT 0 NOT NULL,
-    estado_rec character varying(3) DEFAULT 'ACT'::character varying NOT NULL,
+    estado_rec character varying(3) DEFAULT 'PEN'::character varying NOT NULL,
     CONSTRAINT recepciones_rec_num_produc_check CHECK (rec_num_produc >= 0),
-    CONSTRAINT recepciones_estado_rec_check CHECK (estado_rec IN ('ACT', 'INA'))
+    CONSTRAINT recepciones_estado_rec_check CHECK (estado_rec IN ('PEN', 'REC', 'CAN'))
 );
 
 
@@ -1388,18 +1392,14 @@ RETURNS trigger
 LANGUAGE plpgsql
 AS $$
 DECLARE
-    v_fila jsonb;
     v_clave text;
     v_numero bigint;
 BEGIN
-    IF TG_OP = 'DELETE' THEN
-        v_fila := to_jsonb(OLD);
-    ELSE
-        v_fila := to_jsonb(NEW);
-    END IF;
-
     SELECT string_agg(
-               format('%s=%s', a.attname, v_fila ->> a.attname),
+               format('%s=%s',
+                      a.attname,
+                      CASE WHEN TG_OP = 'DELETE' THEN to_jsonb(OLD) ->> a.attname
+                           ELSE to_jsonb(NEW) ->> a.attname END),
                ', ' ORDER BY k.ordinality
            )
       INTO v_clave
@@ -1420,14 +1420,18 @@ BEGIN
      WHERE id_log ~ '^LOG[0-9]+$';
 
     INSERT INTO public.logs (
-        id_log, log_usuario, log_accion, log_tabla, log_detalle
+        id_log, log_usuario, log_accion, log_tabla, log_detalle,
+        dispositivo, data_antes, data_despues
     )
     VALUES (
         'LOG' || LPAD(v_numero::text, 6, '0'),
         LEFT(current_user, 50),
         TG_OP,
         TG_TABLE_NAME,
-        LEFT(COALESCE('Clave: ' || v_clave, 'Registro sin clave primaria'), 255)
+        LEFT(COALESCE('Clave: ' || v_clave, 'Registro sin clave primaria'), 255),
+        inet_client_addr()::text,
+        CASE WHEN TG_OP IN ('UPDATE', 'DELETE') THEN to_jsonb(OLD)::text ELSE NULL END,
+        CASE WHEN TG_OP IN ('INSERT', 'UPDATE') THEN to_jsonb(NEW)::text ELSE NULL END
     );
 
     RETURN NULL;

@@ -80,6 +80,12 @@ public class PillRenderer extends JLabel implements TableCellRenderer {
 
   private static Color colorDe(String texto) {
     String t = texto == null ? "" : texto.toLowerCase();
+    if (t.equals("can") || t.contains("cancel")) {
+      return Palette.PELIGRO;
+    }
+    if (t.equals("rec") || t.contains("recibida") || t.equals("ent") || t.contains("entregada")) {
+      return Palette.EXITO;
+    }
     if (t.contains("inact") || t.contains("anul")) {
       if (t.contains("anul")) {
         return Palette.PELIGRO;

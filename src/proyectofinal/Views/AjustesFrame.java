@@ -587,6 +587,11 @@ public class AjustesFrame extends JPanel {
         cant = Integer.parseInt(String.valueOf(modeloDetalle.getValueAt(i, 5)).trim());
       } catch (Exception ignored) {
       }
+      if (cant <= 0) {
+        JOptionPane.showMessageDialog(this, "La cantidad debe ser mayor que cero.", "Aviso",
+            JOptionPane.WARNING_MESSAGE);
+        return;
+      }
 
       detalles.add(new DetalleAjuste(ajusteActual, prod, cant, cant, EstadoDocumento.ABIERTO));
     }

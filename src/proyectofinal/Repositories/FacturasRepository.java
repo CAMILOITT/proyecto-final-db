@@ -1,6 +1,7 @@
 package proyectofinal.Repositories;
 
 import java.sql.Connection;
+import java.sql.CallableStatement;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -254,72 +255,18 @@ public class FacturasRepository {
   }
 
   public void aprobar(String id) throws SQLException {
-    List<Object[]> det = listarDetalleConProducto(id);
     Connection c = Conexion.get();
-    boolean prev = c.getAutoCommit();
+    boolean previo = c.getAutoCommit();
     c.setAutoCommit(false);
-    try {
-      // descontar stock
-      for (Object[] d : det) {
-        String prod = (String) d[0];
-        int cant = (Integer) d[6];
-        String sql = "UPDATE productos SET pro_qty_egresos = pro_qty_egresos + ?, pro_saldo_final = pro_saldo_final - ? WHERE id_producto = ?";
-        try (PreparedStatement ps = c.prepareStatement(sql)) {
-          ps.setInt(1, cant);
-          ps.setInt(2, cant);
-          ps.setString(3, prod);
-          ps.executeUpdate();
-        }
-      }
-      // crear entrega
-      String idEntrega = generarCodigoEntrega(c);
-      String sqlE = "INSERT INTO entregas (id_entrega, id_factura, id_usuario, ent_descripcion, ent_fechahora, ent_num_produc, estado_ent) VALUES (?,?,?,?,CURRENT_TIMESTAMP,?,?)";
-      // obtener usuario de la factura? usar activo
-      String usuario = null;
-      try (
-          PreparedStatement ps = c
-              .prepareStatement("SELECT id_usuario FROM usuarios WHERE estado_usr='ACT' ORDER BY id_usuario LIMIT 1");
-          ResultSet rs = ps.executeQuery()) {
-        if (rs.next())
-          usuario = rs.getString(1);
-      }
-      try (PreparedStatement ps = c.prepareStatement(sqlE)) {
-        ps.setString(1, idEntrega);
-        ps.setString(2, id);
-        ps.setString(3, usuario == null ? "" : usuario);
-        ps.setString(4, "Entrega de " + id);
-        ps.setInt(5, det.size());
-        ps.setString(6, EstadoGeneral.ACTIVO.getCodigo());
-        ps.executeUpdate();
-      }
-      String sqlPE = "INSERT INTO proxent (id_entrega, id_producto, pxe_cantidad, pxe_qty_entregada, estado_pxe) VALUES (?,?,?,?,?)";
-      try (PreparedStatement ps = c.prepareStatement(sqlPE)) {
-        for (Object[] d : det) {
-          ps.setString(1, idEntrega);
-          ps.setString(2, (String) d[0]);
-          ps.setInt(3, (Integer) d[6]);
-          ps.setInt(4, (Integer) d[6]);
-          ps.setString(5, EstadoGeneral.ACTIVO.getCodigo());
-          ps.addBatch();
-        }
-        ps.executeBatch();
-      }
-      try (PreparedStatement ps = c.prepareStatement("UPDATE facturas SET estado_fac = ? WHERE id_factura = ?")) {
-        ps.setString(1, EstadoDocumento.APROBADO.getCodigo());
-        ps.setString(2, id);
-        ps.executeUpdate();
-      }
-      try (PreparedStatement ps = c.prepareStatement("UPDATE proxfac SET estado_pxf = ? WHERE id_factura = ?")) {
-        ps.setString(1, EstadoDocumento.APROBADO.getCodigo());
-        ps.setString(2, id);
-        ps.executeUpdate();
-      }
+    try (CallableStatement cs = c.prepareCall("CALL public.sp_aprobar_factura(?)")) {
+      cs.setString(1, id);
+      cs.execute();
       c.commit();
     } catch (SQLException e) {
       c.rollback();
       throw e;
     } finally {
-      c.setAutoCommit(prev);
+      c.setAutoCommit(previo);
     }
   }
 
@@ -356,13 +303,13 @@ public class FacturasRepository {
         }
         // anular entregas
         try (PreparedStatement ps = c.prepareStatement("UPDATE entregas SET estado_ent = ? WHERE id_factura = ?")) {
-          ps.setString(1, EstadoDocumento.ANULADO.getCodigo());
+          ps.setString(1, "CAN");
           ps.setString(2, id);
           ps.executeUpdate();
         }
         try (PreparedStatement ps = c.prepareStatement(
             "UPDATE proxent SET estado_pxe = ? WHERE id_entrega IN (SELECT id_entrega FROM entregas WHERE id_factura = ?)")) {
-          ps.setString(1, EstadoDocumento.ANULADO.getCodigo());
+          ps.setString(1, "CAN");
           ps.setString(2, id);
           ps.executeUpdate();
         }

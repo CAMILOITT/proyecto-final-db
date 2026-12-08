@@ -76,6 +76,10 @@ public class MainFrame extends JFrame {
         return new ClientesFrame(this);
       case "facturas":
         return new FacturasFrame(this);
+      case "recepciones":
+        return new RecepcionesFrame(this);
+      case "entregas":
+        return new EntregasFrame(this);
       case "empleados":
         return new EmpleadosFrame(this);
       case "rolpago":
@@ -90,6 +94,8 @@ public class MainFrame extends JFrame {
         return new ModuloPanel("Talento Humano");
       case "contabilidad":
         return new ModuloPanel("Contabilidad");
+      case "balance":
+        return new ModuloPanel("Balance General");
       case "database":
         return new ModuloPanel("Base de datos");
       case "reporte_facturas":

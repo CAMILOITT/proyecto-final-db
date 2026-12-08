@@ -1,6 +1,7 @@
 package proyectofinal.Repositories;
 
 import java.sql.Connection;
+import java.sql.CallableStatement;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -244,38 +245,17 @@ public class AjustesRepository {
 
   public void aprobar(String id) throws SQLException {
     Connection c = Conexion.get();
-    boolean prev = c.getAutoCommit();
+    boolean previo = c.getAutoCommit();
     c.setAutoCommit(false);
-    try {
-      // actualizar stock por linea
-      List<Object[]> det = listarDetalleConProducto(id);
-      for (Object[] d : det) {
-        String prod = (String) d[0];
-        int cant = (Integer) d[5];
-        String sql = "UPDATE productos SET pro_qty_ajustes = pro_qty_ajustes + ?, pro_saldo_final = pro_saldo_final + ? WHERE id_producto = ?";
-        try (PreparedStatement ps = c.prepareStatement(sql)) {
-          ps.setInt(1, Math.abs(cant));
-          ps.setInt(2, cant);
-          ps.setString(3, prod);
-          ps.executeUpdate();
-        }
-      }
-      try (PreparedStatement ps = c.prepareStatement("UPDATE ajustes SET estado_aju = ? WHERE id_ajuste = ?")) {
-        ps.setString(1, EstadoDocumento.APROBADO.getCodigo());
-        ps.setString(2, id);
-        ps.executeUpdate();
-      }
-      try (PreparedStatement ps = c.prepareStatement("UPDATE proxaju SET estado_pxa = ? WHERE id_ajuste = ?")) {
-        ps.setString(1, EstadoDocumento.APROBADO.getCodigo());
-        ps.setString(2, id);
-        ps.executeUpdate();
-      }
+    try (CallableStatement cs = c.prepareCall("CALL public.sp_aprobar_ajuste(?)")) {
+      cs.setString(1, id);
+      cs.execute();
       c.commit();
     } catch (SQLException e) {
       c.rollback();
       throw e;
     } finally {
-      c.setAutoCommit(prev);
+      c.setAutoCommit(previo);
     }
   }
 }

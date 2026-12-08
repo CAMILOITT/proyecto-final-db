@@ -3,6 +3,7 @@ package proyectofinal.Views;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridBagConstraints;
@@ -135,14 +136,15 @@ public class RolPagoFrame extends JPanel {
   }
 
   private JPanel crearBarraSuperior() {
-    JPanel barra = new JPanel();
-    barra.setLayout(new javax.swing.BoxLayout(barra, javax.swing.BoxLayout.Y_AXIS));
+    JPanel barra = new JPanel(new BorderLayout(8, 0));
     barra.setOpaque(false);
 
     JPanel izq = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
     izq.setOpaque(false);
+    izq.add(new JLabel("Buscar rol:"));
+    comboBuscar.setPreferredSize(new Dimension(220, 30));
     izq.add(comboBuscar);
-    barra.add(izq);
+    barra.add(izq, BorderLayout.WEST);
 
     JPanel der = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
     der.setOpaque(false);
@@ -190,7 +192,7 @@ public class RolPagoFrame extends JPanel {
     btnAnular.accion(e -> anular());
     der.add(btnAnular.build());
 
-    barra.add(der);
+    barra.add(der, BorderLayout.CENTER);
     return barra;
   }
 

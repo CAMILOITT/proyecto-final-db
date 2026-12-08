@@ -92,20 +92,20 @@ public class SideMenuPanel extends JPanel {
 
   private void crearModulos(JPanel lista) {
     agregarModulo(lista, "Compras", "compras", Palette.COMPRAS,
-        new String[] { "Compras", "Proveedores" },
-        new String[] { "compras", "proveedores" });
+        new String[] { "Compras", "Ingresos Bodega", "Proveedores" },
+        new String[] { "compras", "recepciones", "proveedores" });
     agregarModuloConEspacio(lista, "Inventarios", "inventarios", Palette.INVENTARIOS,
-        new String[] { "Productos", "Ajustes" },
-        new String[] { "productos", "ajustes" });
+        new String[] { "Productos", "Ajustes", "Ingresos Bodega", "Salidas Bodega" },
+        new String[] { "productos", "ajustes", "recepciones", "entregas" });
     agregarModuloConEspacio(lista, "Ventas", "ventas", Palette.VENTAS,
-        new String[] { "Clientes", "Facturas" },
-        new String[] { "clientes", "facturas" });
+        new String[] { "Clientes", "Facturas", "Salidas Bodega" },
+        new String[] { "clientes", "facturas", "entregas" });
     agregarModuloConEspacio(lista, "Talento Humano", "talento", Palette.TALENTO,
         new String[] { "Empleados", "Rol de pago" },
         new String[] { "empleados", "rolpago" });
     agregarModuloConEspacio(lista, "Contabilidad", "contabilidad", Palette.CONTABILIDAD,
-        new String[] { "Cuentas", "Asientos contables" },
-        new String[] { "cuentas", "asientos" });
+        new String[] { "Cuentas", "Asientos contables", "Balance General" },
+        new String[] { "cuentas", "asientos", "balance" });
     agregarModuloConEspacio(lista, "Reportes", "cuadricula", Palette.HOME_AZUL_SUAVE,
         new String[] { "Reporte de Facturas", "Centro de Reportes" },
         new String[] { "reporte_facturas", "modulo_reportes" });

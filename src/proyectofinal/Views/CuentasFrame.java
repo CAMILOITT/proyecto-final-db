@@ -24,7 +24,7 @@ public class CuentasFrame extends JPanel {
 
     String[] columnas = { "Editar", "Eliminar", "Código", "Cuenta Padre", "Tipo", "Nivel",
         "Descripción", "Banco", "Número de cuenta", "Tipo de cuenta", "Estado" };
-    int[] anchos = { 70, 80, 100, 120, 120, 70, 240, 150, 140, 120, 80 };
+    int[] anchos = { 80, 90, 110, 140, 140, 80, 260, 170, 160, 140, 90 };
     int colId = 2;
     int colEstado = 10;
     int[] derecha = { 5 };

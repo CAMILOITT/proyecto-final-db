@@ -20,20 +20,27 @@ public final class FiltrosEstadoFechaPanel extends JPanel {
   private final int columnaFechaDesde;
   private final int columnaFechaHasta;
   private final Runnable alCambiar;
+  private final String opcionTodos;
 
   private LocalDate desde;
   private LocalDate hasta;
 
   public FiltrosEstadoFechaPanel(String[] estados, int columnaEstado,
       int columnaFechaDesde, int columnaFechaHasta, Runnable alCambiar) {
+    this(TODOS, estados, columnaEstado, columnaFechaDesde, columnaFechaHasta, alCambiar);
+  }
+
+  public FiltrosEstadoFechaPanel(String opcionTodos, String[] estados, int columnaEstado,
+      int columnaFechaDesde, int columnaFechaHasta, Runnable alCambiar) {
     super(new FlowLayout(FlowLayout.LEFT, 4, 0));
+    this.opcionTodos = opcionTodos == null || opcionTodos.isBlank() ? TODOS : opcionTodos;
     this.columnaEstado = columnaEstado;
     this.columnaFechaDesde = columnaFechaDesde;
     this.columnaFechaHasta = columnaFechaHasta;
     this.alCambiar = alCambiar;
     setOpaque(false);
 
-    estado.addItem(TODOS);
+    estado.addItem(this.opcionTodos);
     if (estados != null) {
       for (String opcion : estados) {
         estado.addItem(opcion);
@@ -73,7 +80,7 @@ public final class FiltrosEstadoFechaPanel extends JPanel {
       return false;
     }
     String seleccionado = String.valueOf(estado.getSelectedItem());
-    if (!TODOS.equals(seleccionado)) {
+    if (!opcionTodos.equals(seleccionado)) {
       int separador = seleccionado.indexOf(" - ");
       String codigo = separador > 0 ? seleccionado.substring(0, separador) : seleccionado;
       if (columnaEstado < 0 || columnaEstado >= fila.size()
