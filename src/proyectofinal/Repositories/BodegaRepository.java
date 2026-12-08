@@ -8,9 +8,101 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
+import proyectofinal.Enum.EstadoGeneral;
+import proyectofinal.Models.Bodega;
+import proyectofinal.Utils.GeneradorIds;
 import proyectofinal.config.Conexion;
 
 public class BodegaRepository {
+
+  public List<Bodega> listar() throws SQLException {
+    String sql = """
+        SELECT id_bodega, bod_nombre, bod_direccion, estado_bod
+        FROM bodegas
+        ORDER BY id_bodega""";
+    List<Bodega> resultado = new ArrayList<>();
+    try (Connection c = Conexion.get();
+        PreparedStatement ps = c.prepareStatement(sql);
+        ResultSet rs = ps.executeQuery()) {
+      while (rs.next()) {
+        resultado.add(new Bodega(
+            rs.getString("id_bodega"),
+            rs.getString("bod_nombre"),
+            rs.getString("bod_direccion"),
+            EstadoGeneral.fromCodigo(rs.getString("estado_bod"))));
+      }
+    }
+    return resultado;
+  }
+
+  public Bodega buscarPorId(String id) throws SQLException {
+    String sql = """
+        SELECT id_bodega, bod_nombre, bod_direccion, estado_bod
+        FROM bodegas
+        WHERE id_bodega = ?""";
+    try (Connection c = Conexion.get(); PreparedStatement ps = c.prepareStatement(sql)) {
+      ps.setString(1, id);
+      try (ResultSet rs = ps.executeQuery()) {
+        if (rs.next()) {
+          return new Bodega(
+              rs.getString("id_bodega"),
+              rs.getString("bod_nombre"),
+              rs.getString("bod_direccion"),
+              EstadoGeneral.fromCodigo(rs.getString("estado_bod")));
+        }
+      }
+    }
+    return null;
+  }
+
+  public String generarCodigo() throws SQLException {
+    String sql = "SELECT COALESCE(MAX(id_bodega),'BOD000000') FROM bodegas";
+    try (Connection c = Conexion.get();
+        PreparedStatement ps = c.prepareStatement(sql);
+        ResultSet rs = ps.executeQuery()) {
+      String max = "BOD000000";
+      if (rs.next()) {
+        max = rs.getString(1);
+      }
+      return GeneradorIds.siguienteDesdeMaximo(max, "BOD", 6);
+    }
+  }
+
+  public void insertar(Bodega b) throws SQLException {
+    String sql = """
+        INSERT INTO bodegas (id_bodega, bod_nombre, bod_direccion, estado_bod)
+        VALUES (?, ?, ?, ?)""";
+    try (Connection c = Conexion.get(); PreparedStatement ps = c.prepareStatement(sql)) {
+      ps.setString(1, b.getId());
+      ps.setString(2, b.getNombre());
+      ps.setString(3, b.getDireccion());
+      ps.setString(4, b.getEstado().getCodigo());
+      ps.executeUpdate();
+    }
+  }
+
+  public void actualizar(Bodega b) throws SQLException {
+    String sql = """
+        UPDATE bodegas
+        SET bod_nombre = ?, bod_direccion = ?, estado_bod = ?
+        WHERE id_bodega = ?""";
+    try (Connection c = Conexion.get(); PreparedStatement ps = c.prepareStatement(sql)) {
+      ps.setString(1, b.getNombre());
+      ps.setString(2, b.getDireccion());
+      ps.setString(3, b.getEstado().getCodigo());
+      ps.setString(4, b.getId());
+      ps.executeUpdate();
+    }
+  }
+
+  public void cambiarEstado(String id, EstadoGeneral estado) throws SQLException {
+    String sql = "UPDATE bodegas SET estado_bod = ? WHERE id_bodega = ?";
+    try (Connection c = Conexion.get(); PreparedStatement ps = c.prepareStatement(sql)) {
+      ps.setString(1, estado.getCodigo());
+      ps.setString(2, id);
+      ps.executeUpdate();
+    }
+  }
 
   public List<Object[]> listarRecepciones(String texto) throws SQLException {
     String sql = """

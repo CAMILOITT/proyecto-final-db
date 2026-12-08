@@ -12,9 +12,12 @@ import javax.swing.JPanel;
 import proyectofinal.Controladores.EmpleadosController;
 import proyectofinal.Models.Empleado;
 import proyectofinal.Utils.Palette;
+import proyectofinal.Widgets.Actualizable;
 import proyectofinal.Widgets.ListadoPanel;
 
-public class EmpleadosFrame extends JPanel {
+public class EmpleadosFrame extends JPanel implements Actualizable {
+
+  private final ListadoPanel panel;
 
   public EmpleadosFrame(MainFrame padre) {
     setLayout(new BorderLayout());
@@ -31,7 +34,7 @@ public class EmpleadosFrame extends JPanel {
     int colEstado = 15;
     int[] derecha = { 12 };
 
-    ListadoPanel panel = new ListadoPanel(padre, "Empleados", Palette.TALENTO, columnas, anchos,
+    panel = new ListadoPanel(padre, "Empleados", Palette.TALENTO, columnas, anchos,
         colId, colEstado, derecha,
         () -> {
           Map<String, String> depNombre = new HashMap<>();
@@ -81,6 +84,12 @@ public class EmpleadosFrame extends JPanel {
     panel.agregarFiltroColumna("Departamento", 10);
     panel.agregarFiltroColumna("Rol", 11);
     panel.agregarFiltroColumna("Estado", colEstado);
+    panel.recargar();
     add(panel, BorderLayout.CENTER);
+  }
+
+  @Override
+  public void alMostrar() {
+    panel.recargar();
   }
 }

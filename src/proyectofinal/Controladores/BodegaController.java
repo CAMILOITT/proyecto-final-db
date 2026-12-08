@@ -3,10 +3,36 @@ package proyectofinal.Controladores;
 import java.sql.SQLException;
 import java.util.List;
 
+import proyectofinal.Enum.EstadoGeneral;
+import proyectofinal.Models.Bodega;
 import proyectofinal.Repositories.BodegaRepository;
 
 public class BodegaController {
   private final BodegaRepository repository = new BodegaRepository();
+
+  public List<Bodega> listar() throws SQLException {
+    return repository.listar();
+  }
+
+  public Bodega buscarPorId(String id) throws SQLException {
+    return repository.buscarPorId(id);
+  }
+
+  public String generarCodigo() throws SQLException {
+    return repository.generarCodigo();
+  }
+
+  public void insertar(Bodega b) throws SQLException {
+    repository.insertar(b);
+  }
+
+  public void actualizar(Bodega b) throws SQLException {
+    repository.actualizar(b);
+  }
+
+  public void eliminar(String id) throws SQLException {
+    repository.cambiarEstado(id, EstadoGeneral.INACTIVO);
+  }
 
   public List<Object[]> listarRecepciones(String texto) throws SQLException { return repository.listarRecepciones(texto); }
   public Object[] cabeceraRecepcion(String id) throws SQLException { return repository.cabeceraRecepcion(id); }

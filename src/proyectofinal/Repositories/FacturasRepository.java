@@ -1,12 +1,16 @@
 package proyectofinal.Repositories;
 
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.CallableStatement;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import proyectofinal.Enum.EstadoDocumento;
 import proyectofinal.Enum.EstadoGeneral;
@@ -181,11 +185,66 @@ public class FacturasRepository {
   }
 
   public void guardar(Factura f, List<DetalleFactura> detalles) throws SQLException {
-    boolean existe = existe(f.id());
     Connection c = Conexion.get();
     boolean prev = c.getAutoCommit();
     c.setAutoCommit(false);
     try {
+      String estadoActual = null;
+      String idAsientoActual = f.idAsiento();
+      try (PreparedStatement ps = c.prepareStatement(
+          "SELECT estado_fac, id_asiento FROM facturas WHERE id_factura = ? FOR UPDATE")) {
+        ps.setString(1, f.id());
+        try (ResultSet rs = ps.executeQuery()) {
+          if (rs.next()) {
+            estadoActual = rs.getString("estado_fac");
+            String idAsientoBd = rs.getString("id_asiento");
+            if (idAsientoActual == null || idAsientoActual.isBlank()) {
+              idAsientoActual = idAsientoBd;
+            }
+          }
+        }
+      }
+
+      if ("ANU".equals(estadoActual)) {
+        throw new SQLException("No se puede modificar una factura anulada.");
+      }
+
+      boolean existe = estadoActual != null;
+      boolean aprobada = "APR".equals(estadoActual);
+      String estadoGuardar = aprobada ? "APR" : "ABI";
+
+      Map<String, Integer> cantidadesViejas = new HashMap<>();
+      String idEntrega = null;
+      if (aprobada) {
+        try (PreparedStatement ps = c.prepareStatement(
+            "SELECT id_producto, pxf_cantidad FROM proxfac WHERE id_factura = ?")) {
+          ps.setString(1, f.id());
+          try (ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+              cantidadesViejas.put(rs.getString("id_producto"), rs.getInt("pxf_cantidad"));
+            }
+          }
+        }
+
+        String estadoEntrega = null;
+        try (PreparedStatement ps = c.prepareStatement(
+            "SELECT id_entrega, estado_ent FROM entregas WHERE id_factura = ? FOR UPDATE LIMIT 1")) {
+          ps.setString(1, f.id());
+          try (ResultSet rs = ps.executeQuery()) {
+            if (rs.next()) {
+              idEntrega = rs.getString("id_entrega");
+              estadoEntrega = rs.getString("estado_ent");
+            }
+          }
+        }
+        if (idEntrega == null) {
+          throw new SQLException("No se encontró la salida de bodega de la factura aprobada.");
+        }
+        if (!"PEN".equals(estadoEntrega)) {
+          throw new SQLException("No se puede modificar la factura porque la salida de bodega ya fue confirmada o cancelada.");
+        }
+      }
+
       if (existe) {
         String sql = "UPDATE facturas SET id_cliente = ?, fac_id_forma_pago = ?, fac_descripcion = ?, fac_fecha_hora = ?, fac_subtotal = ?, fac_iva = ?, estado_fac = ? WHERE id_factura = ?";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
@@ -195,7 +254,7 @@ public class FacturasRepository {
           ps.setTimestamp(4, f.fechaHora());
           ps.setBigDecimal(5, f.subtotal());
           ps.setBigDecimal(6, f.iva());
-          ps.setString(7, f.estado().getCodigo());
+          ps.setString(7, estadoGuardar);
           ps.setString(8, f.id());
           ps.executeUpdate();
         }
@@ -214,10 +273,11 @@ public class FacturasRepository {
           ps.setTimestamp(6, f.fechaHora());
           ps.setBigDecimal(7, f.subtotal());
           ps.setBigDecimal(8, f.iva());
-          ps.setString(9, f.estado().getCodigo());
+          ps.setString(9, "ABI");
           ps.executeUpdate();
         }
       }
+
       String sqlD = "INSERT INTO proxfac (id_factura, id_producto, pxf_cantidad, pxf_valor, estado_pxf) VALUES (?,?,?,?,?)";
       try (PreparedStatement ps = c.prepareStatement(sqlD)) {
         for (DetalleFactura d : detalles) {
@@ -225,17 +285,226 @@ public class FacturasRepository {
           ps.setString(2, d.idProducto());
           ps.setInt(3, d.cantidad());
           ps.setBigDecimal(4, d.valor());
-          ps.setString(5, d.estado().getCodigo());
+          ps.setString(5, estadoGuardar);
           ps.addBatch();
         }
         ps.executeBatch();
       }
+
+      if (aprobada) {
+        Map<String, Integer> deltas = new HashMap<>(cantidadesViejas);
+        for (String prod : new ArrayList<>(deltas.keySet())) {
+          deltas.put(prod, -deltas.get(prod));
+        }
+        for (DetalleFactura d : detalles) {
+          deltas.put(d.idProducto(), deltas.getOrDefault(d.idProducto(), 0) + d.cantidad());
+        }
+        try (PreparedStatement ps = c.prepareStatement(
+            "UPDATE productos SET pro_qty_egresos = pro_qty_egresos + ?, pro_saldo_final = pro_saldo_final - ? WHERE id_producto = ?")) {
+          for (Map.Entry<String, Integer> e : deltas.entrySet()) {
+            if (e.getValue() == 0) {
+              continue;
+            }
+            ps.setInt(1, e.getValue());
+            ps.setInt(2, e.getValue());
+            ps.setString(3, e.getKey());
+            ps.addBatch();
+          }
+          ps.executeBatch();
+        }
+
+        try (PreparedStatement ps = c.prepareStatement(
+            "UPDATE entregas SET ent_num_produc = ?, ent_fechahora = ?, ent_descripcion = ? WHERE id_entrega = ?")) {
+          ps.setInt(1, detalles.size());
+          ps.setTimestamp(2, f.fechaHora());
+          ps.setString(3, "Entrega pendiente de " + f.id());
+          ps.setString(4, idEntrega);
+          ps.executeUpdate();
+        }
+
+        try (PreparedStatement ps = c.prepareStatement("DELETE FROM proxent WHERE id_entrega = ?")) {
+          ps.setString(1, idEntrega);
+          ps.executeUpdate();
+        }
+        try (PreparedStatement ps = c.prepareStatement(
+            "INSERT INTO proxent (id_entrega, id_producto, pxe_cantidad, pxe_qty_entregada, estado_pxe) VALUES (?,?,?,?,?)")) {
+          for (DetalleFactura d : detalles) {
+            ps.setString(1, idEntrega);
+            ps.setString(2, d.idProducto());
+            ps.setInt(3, d.cantidad());
+            ps.setInt(4, 0);
+            ps.setString(5, "PEN");
+            ps.addBatch();
+          }
+          ps.executeBatch();
+        }
+
+        sincronizarAsientoFactura(c, f, detalles, idAsientoActual);
+      }
+
       c.commit();
     } catch (SQLException e) {
       c.rollback();
       throw e;
     } finally {
       c.setAutoCommit(prev);
+    }
+  }
+
+  private void sincronizarAsientoFactura(Connection c, Factura f, List<DetalleFactura> detalles, String idAsientoActual)
+      throws SQLException {
+    String idAsiento = idAsientoActual;
+    if (idAsiento == null || idAsiento.isBlank()) {
+      try (PreparedStatement ps = c.prepareStatement("SELECT id_asiento FROM facturas WHERE id_factura = ?")) {
+        ps.setString(1, f.id());
+        try (ResultSet rs = ps.executeQuery()) {
+          if (rs.next()) {
+            idAsiento = rs.getString(1);
+          }
+        }
+      }
+    }
+
+    BigDecimal costo = BigDecimal.ZERO;
+    if (!detalles.isEmpty()) {
+      StringBuilder in = new StringBuilder();
+      for (int i = 0; i < detalles.size(); i++) {
+        if (i > 0)
+          in.append(",");
+        in.append("?");
+      }
+      String sqlCosto = "SELECT id_producto, pro_valor_compra FROM productos WHERE id_producto IN (" + in + ")";
+      Map<String, BigDecimal> costos = new HashMap<>();
+      try (PreparedStatement ps = c.prepareStatement(sqlCosto)) {
+        int idx = 1;
+        for (DetalleFactura d : detalles) {
+          ps.setString(idx++, d.idProducto());
+        }
+        try (ResultSet rs = ps.executeQuery()) {
+          while (rs.next()) {
+            costos.put(rs.getString("id_producto"), rs.getBigDecimal("pro_valor_compra"));
+          }
+        }
+      }
+      for (DetalleFactura d : detalles) {
+        BigDecimal costoUnit = costos.get(d.idProducto());
+        if (costoUnit == null) {
+          costoUnit = BigDecimal.ZERO;
+        }
+        costo = costo.add(costoUnit.multiply(BigDecimal.valueOf(d.cantidad())));
+      }
+    }
+
+    BigDecimal subtotal = f.subtotal() == null ? BigDecimal.ZERO : f.subtotal();
+    BigDecimal iva = f.iva() == null ? BigDecimal.ZERO : f.iva();
+    BigDecimal total = subtotal.add(iva).add(costo);
+
+    if (idAsiento == null || idAsiento.isBlank()) {
+      idAsiento = generarCodigoAsiento(c);
+      try (PreparedStatement ps = c.prepareStatement(
+          "INSERT INTO asientos (id_asiento, id_usuario, asi_descripcion, asi_fechahora, asi_total_debe, asi_total_haber, estado_asi) VALUES (?,?,?,?,?,?,?)")) {
+        ps.setString(1, idAsiento);
+        ps.setString(2, usuarioActivo(c));
+        ps.setString(3, "Factura " + f.id());
+        ps.setTimestamp(4, new Timestamp(System.currentTimeMillis()));
+        ps.setBigDecimal(5, total);
+        ps.setBigDecimal(6, total);
+        ps.setString(7, "PEN");
+        ps.executeUpdate();
+      }
+    } else {
+      try (PreparedStatement ps = c.prepareStatement("DELETE FROM ctaxasi WHERE id_asiento = ?")) {
+        ps.setString(1, idAsiento);
+        ps.executeUpdate();
+      }
+      try (PreparedStatement ps = c.prepareStatement(
+          "UPDATE asientos SET asi_descripcion = ?, asi_fechahora = ?, asi_total_debe = ?, asi_total_haber = ?, estado_asi = ? WHERE id_asiento = ?")) {
+        ps.setString(1, "Factura " + f.id());
+        ps.setTimestamp(2, new Timestamp(System.currentTimeMillis()));
+        ps.setBigDecimal(3, total);
+        ps.setBigDecimal(4, total);
+        ps.setString(5, "PEN");
+        ps.setString(6, idAsiento);
+        int updated = ps.executeUpdate();
+        if (updated == 0) {
+          try (PreparedStatement ins = c.prepareStatement(
+              "INSERT INTO asientos (id_asiento, id_usuario, asi_descripcion, asi_fechahora, asi_total_debe, asi_total_haber, estado_asi) VALUES (?,?,?,?,?,?,?)")) {
+            ins.setString(1, idAsiento);
+            ins.setString(2, usuarioActivo(c));
+            ins.setString(3, "Factura " + f.id());
+            ins.setTimestamp(4, new Timestamp(System.currentTimeMillis()));
+            ins.setBigDecimal(5, total);
+            ins.setBigDecimal(6, total);
+            ins.setString(7, "PEN");
+            ins.executeUpdate();
+          }
+        }
+      }
+    }
+
+    int linea = 1;
+    linea = insertarLineaAsientoSiExisteCuenta(c, idAsiento, linea, "1.01.02.01", subtotal.add(iva), BigDecimal.ZERO);
+    linea = insertarLineaAsientoSiExisteCuenta(c, idAsiento, linea, "4.01.01", BigDecimal.ZERO, subtotal);
+    if (iva.compareTo(BigDecimal.ZERO) > 0) {
+      linea = insertarLineaAsientoSiExisteCuenta(c, idAsiento, linea, "2.01.07.01", BigDecimal.ZERO, iva);
+    }
+    if (costo.compareTo(BigDecimal.ZERO) > 0) {
+      linea = insertarLineaAsientoSiExisteCuenta(c, idAsiento, linea, "5.01.01", costo, BigDecimal.ZERO);
+      linea = insertarLineaAsientoSiExisteCuenta(c, idAsiento, linea, "1.01.03.01", BigDecimal.ZERO, costo);
+    }
+
+    try (PreparedStatement ps = c.prepareStatement("UPDATE facturas SET id_asiento = ? WHERE id_factura = ?")) {
+      ps.setString(1, idAsiento);
+      ps.setString(2, f.id());
+      ps.executeUpdate();
+    }
+  }
+
+  private int insertarLineaAsientoSiExisteCuenta(Connection c, String idAsiento, int linea, String cuenta,
+      BigDecimal debe, BigDecimal haber) throws SQLException {
+    if (!existeCuenta(c, cuenta)) {
+      return linea;
+    }
+    try (PreparedStatement ps = c.prepareStatement(
+        "INSERT INTO ctaxasi (id_asiento, cxa_linea, id_cuenta, cxa_debe, cxa_haber, estado_cxa) VALUES (?,?,?,?,?,?)")) {
+      ps.setString(1, idAsiento);
+      ps.setInt(2, linea);
+      ps.setString(3, cuenta);
+      ps.setBigDecimal(4, debe);
+      ps.setBigDecimal(5, haber);
+      ps.setString(6, "ACT");
+      ps.executeUpdate();
+    }
+    return linea + 1;
+  }
+
+  private boolean existeCuenta(Connection c, String idCuenta) throws SQLException {
+    try (PreparedStatement ps = c.prepareStatement("SELECT 1 FROM cuentas WHERE id_cuenta = ?")) {
+      ps.setString(1, idCuenta);
+      try (ResultSet rs = ps.executeQuery()) {
+        return rs.next();
+      }
+    }
+  }
+
+  private String usuarioActivo(Connection c) throws SQLException {
+    String sql = "SELECT id_usuario FROM usuarios WHERE estado_usr = 'ACT' ORDER BY id_usuario LIMIT 1";
+    try (PreparedStatement ps = c.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
+      if (rs.next()) {
+        return rs.getString(1);
+      }
+    }
+    return "admin";
+  }
+
+  private String generarCodigoAsiento(Connection c) throws SQLException {
+    String sql = "SELECT COALESCE(MAX(CAST(SUBSTRING(id_asiento FROM 4) AS BIGINT)), 0) + 1 FROM asientos";
+    try (PreparedStatement ps = c.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
+      long n = 1;
+      if (rs.next()) {
+        n = rs.getLong(1);
+      }
+      return String.format("ASI%06d", n);
     }
   }
 

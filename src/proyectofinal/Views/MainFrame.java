@@ -11,6 +11,7 @@ import javax.swing.JFrame;
 import javax.swing.JPanel;
 
 import proyectofinal.Utils.Iconos;
+import proyectofinal.Widgets.Actualizable;
 import proyectofinal.Widgets.ModuloPanel;
 import proyectofinal.Widgets.PieAplicacion;
 import proyectofinal.Widgets.SideMenuPanel;
@@ -55,6 +56,10 @@ public class MainFrame extends JFrame {
       cargados.put(clave, panel);
     }
     cards.show(centro, clave);
+    JPanel panel = cargados.get(clave);
+    if (panel instanceof Actualizable) {
+      ((Actualizable) panel).alMostrar();
+    }
     if (menu != null) {
       menu.marcarActivo(clave);
     }
@@ -70,6 +75,8 @@ public class MainFrame extends JFrame {
         return new ProveedoresFrame(this);
       case "productos":
         return new ProductosFrame(this);
+      case "bodegas":
+        return new BodegasFrame(this);
       case "ajustes":
         return new AjustesFrame(this);
       case "clientes":

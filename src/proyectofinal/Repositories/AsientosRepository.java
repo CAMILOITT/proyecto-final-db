@@ -202,6 +202,7 @@ public class AsientosRepository {
           ps.setString(1, a.descripcion());
           ps.setTimestamp(2, a.fechaHora());
           ps.setBigDecimal(3, a.totalDebe());
+          ps.setBigDecimal(4, a.totalHaber());
           ps.setString(5, a.estado().getCodigo());
           ps.setString(6, a.id());
           ps.executeUpdate();
@@ -218,6 +219,7 @@ public class AsientosRepository {
           ps.setString(3, a.descripcion());
           ps.setTimestamp(4, a.fechaHora());
           ps.setBigDecimal(5, a.totalDebe());
+          ps.setBigDecimal(6, a.totalHaber());
           ps.setString(7, a.estado().getCodigo());
           ps.executeUpdate();
         }
@@ -321,3 +323,4 @@ public class AsientosRepository {
     }
   }
 }
+

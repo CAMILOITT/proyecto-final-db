@@ -588,10 +588,18 @@ BEGIN
        SET estado_pxoc = 'APR'
      WHERE id_compra = p_id_compra;
 
-    SELECT COALESCE(oc_subtotal, 0), COALESCE(oc_iva, 0), oc_fecha_hora
-      INTO v_subtotal, v_iva, v_fecha_compra
+    SELECT oc_fecha_hora
+      INTO v_fecha_compra
       FROM public.compras
      WHERE id_compra = p_id_compra;
+
+    SELECT ROUND(SUM(d.pxo_cantidad*d.pxo_valor),2),
+           ROUND(SUM(CASE WHEN p.pro_grava_iva THEN d.pxo_cantidad*d.pxo_valor*0.15 ELSE 0 END),2)
+      INTO v_subtotal, v_iva
+      FROM public.proxoc d
+      JOIN public.productos p ON p.id_producto = d.id_producto
+     WHERE d.id_compra = p_id_compra;
+    UPDATE public.compras SET oc_subtotal = v_subtotal, oc_iva = v_iva WHERE id_compra = p_id_compra;
 
     SELECT COALESCE(MAX(CAST(SUBSTRING(id_recibo FROM 4) AS BIGINT)), 0) + 1
       INTO v_lineas FROM public.recepciones;
@@ -624,19 +632,21 @@ BEGIN
     VALUES (
         v_asiento, COALESCE(NULLIF(BTRIM(p_usuario), ''), 'admin'),
         'Compra ' || p_id_compra, CURRENT_TIMESTAMP,
-        v_subtotal + v_iva, v_subtotal + v_iva, 'PEN'
+        COALESCE(v_subtotal,0) + COALESCE(v_iva,0),
+        COALESCE(v_subtotal,0) + COALESCE(v_iva,0), 'PEN'
     );
     INSERT INTO public.ctaxasi (
         id_asiento, cxa_linea, id_cuenta, cxa_debe, cxa_haber, estado_cxa
     )
-    SELECT v_asiento, 1, '1.01.01', v_subtotal, 0, 'ACT'
-    WHERE EXISTS (SELECT 1 FROM public.cuentas WHERE id_cuenta = '1.01.01')
+    SELECT v_asiento, 1, '1.01.03.01', COALESCE(v_subtotal,0), 0, 'ACT'
+    WHERE EXISTS (SELECT 1 FROM public.cuentas WHERE id_cuenta = '1.01.03.01')
     UNION ALL
-    SELECT v_asiento, 2, '1.01.07', v_iva, 0, 'ACT'
-    WHERE v_iva > 0 AND EXISTS (SELECT 1 FROM public.cuentas WHERE id_cuenta = '1.01.07')
+    SELECT v_asiento, 2, '1.01.05.01', COALESCE(v_iva,0), 0, 'ACT'
+    WHERE COALESCE(v_iva,0) > 0
+      AND EXISTS (SELECT 1 FROM public.cuentas WHERE id_cuenta = '1.01.05.01')
     UNION ALL
-    SELECT v_asiento, 3, '2.01.01', 0, v_subtotal + v_iva, 'ACT'
-    WHERE EXISTS (SELECT 1 FROM public.cuentas WHERE id_cuenta = '2.01.01');
+    SELECT v_asiento, 3, '2.01.03.01', 0, COALESCE(v_subtotal,0) + COALESCE(v_iva,0), 'ACT'
+    WHERE EXISTS (SELECT 1 FROM public.cuentas WHERE id_cuenta = '2.01.03.01');
     UPDATE public.compras SET id_asiento = v_asiento WHERE id_compra = p_id_compra;
 
     PERFORM public.fn_registrar_log_compra(

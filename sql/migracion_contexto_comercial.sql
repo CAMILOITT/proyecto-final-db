@@ -175,6 +175,9 @@ BEGIN
   SELECT id_usuario INTO v_usuario FROM public.usuarios
    WHERE estado_usr='ACT' ORDER BY id_usuario LIMIT 1;
   IF v_estado <> 'ABI' THEN RAISE EXCEPTION 'Solo se pueden aprobar facturas abiertas'; END IF;
+  IF EXISTS (SELECT 1 FROM public.entregas WHERE id_factura = p_id_factura) THEN
+    RAISE EXCEPTION 'La factura ya tiene una salida de bodega.';
+  END IF;
 
   SELECT fac_subtotal, fac_iva INTO v_subtotal, v_iva
     FROM public.facturas WHERE id_factura = p_id_factura;
@@ -218,14 +221,29 @@ BEGIN
     asi_total_debe, asi_total_haber, estado_asi
   ) VALUES (
     v_asiento, COALESCE(v_usuario, 'admin'), 'Factura ' || p_id_factura,
-    CURRENT_TIMESTAMP, COALESCE(v_subtotal,0)+COALESCE(v_iva,0), COALESCE(v_subtotal,0)+COALESCE(v_iva,0), 'PEN'
+    CURRENT_TIMESTAMP,
+    COALESCE(v_subtotal,0)+COALESCE(v_iva,0)+COALESCE(v_costo,0),
+    COALESCE(v_subtotal,0)+COALESCE(v_iva,0)+COALESCE(v_costo,0),
+    'PEN'
   );
   INSERT INTO public.ctaxasi (id_asiento,cxa_linea,id_cuenta,cxa_debe,cxa_haber,estado_cxa)
-  SELECT v_asiento, 1, '1.01.04', COALESCE(v_subtotal,0)+COALESCE(v_iva,0), 0, 'ACT'
-  WHERE EXISTS (SELECT 1 FROM public.cuentas WHERE id_cuenta='1.01.04')
+  SELECT v_asiento, 1, '1.01.02.01', COALESCE(v_subtotal,0)+COALESCE(v_iva,0), 0, 'ACT'
+  WHERE EXISTS (SELECT 1 FROM public.cuentas WHERE id_cuenta='1.01.02.01')
   UNION ALL
-  SELECT v_asiento, 2, '4.01.01', 0, v_subtotal, 'ACT'
-  WHERE EXISTS (SELECT 1 FROM public.cuentas WHERE id_cuenta='4.01.01');
+  SELECT v_asiento, 2, '4.01.01', 0, COALESCE(v_subtotal,0), 'ACT'
+  WHERE EXISTS (SELECT 1 FROM public.cuentas WHERE id_cuenta='4.01.01')
+  UNION ALL
+  SELECT v_asiento, 3, '2.01.07.01', 0, COALESCE(v_iva,0), 'ACT'
+  WHERE COALESCE(v_iva,0) > 0
+    AND EXISTS (SELECT 1 FROM public.cuentas WHERE id_cuenta='2.01.07.01')
+  UNION ALL
+  SELECT v_asiento, 4, '5.01.01', COALESCE(v_costo,0), 0, 'ACT'
+  WHERE COALESCE(v_costo,0) > 0
+    AND EXISTS (SELECT 1 FROM public.cuentas WHERE id_cuenta='5.01.01')
+  UNION ALL
+  SELECT v_asiento, 5, '1.01.03.01', 0, COALESCE(v_costo,0), 'ACT'
+  WHERE COALESCE(v_costo,0) > 0
+    AND EXISTS (SELECT 1 FROM public.cuentas WHERE id_cuenta='1.01.03.01');
   UPDATE public.facturas SET id_asiento = v_asiento WHERE id_factura = p_id_factura;
 END;
 $$;
@@ -308,6 +326,8 @@ DECLARE
 BEGIN
   CALL public.sp_guardar_avance_entrega(p_id_entrega,p_cantidades,p_motivo);
   SELECT estado_ent INTO v_estado FROM public.entregas WHERE id_entrega=p_id_entrega FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Entrega no encontrada'; END IF;
+  IF v_estado <> 'PEN' THEN RAISE EXCEPTION 'Solo se pueden confirmar salidas pendientes.'; END IF;
   IF EXISTS (SELECT 1 FROM public.proxent
              WHERE id_entrega=p_id_entrega AND pxe_qty_entregada<>pxe_cantidad)
      AND NULLIF(BTRIM(p_motivo),'') IS NULL THEN
@@ -332,7 +352,7 @@ DECLARE
 BEGIN
   SELECT estado_ent INTO v_estado FROM public.entregas WHERE id_entrega=p_id_entrega FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Entrega no encontrada'; END IF;
-  IF v_estado <> 'PEN' THEN RAISE EXCEPTION 'La entrega ya fue procesada'; END IF;
+  IF v_estado <> 'PEN' THEN RAISE EXCEPTION 'Solo se pueden modificar salidas pendientes.'; END IF;
   IF p_cantidades IS NULL OR jsonb_typeof(p_cantidades)<>'array' THEN
     RAISE EXCEPTION 'El detalle de cantidades debe ser una lista';
   END IF;
@@ -376,7 +396,12 @@ CREATE OR REPLACE PROCEDURE public.sp_cancelar_entrega(
 )
 LANGUAGE plpgsql
 AS $$
+DECLARE
+  v_estado character varying(3);
 BEGIN
+  SELECT estado_ent INTO v_estado FROM public.entregas WHERE id_entrega=p_id_entrega FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Entrega no encontrada'; END IF;
+  IF v_estado <> 'PEN' THEN RAISE EXCEPTION 'Solo se pueden cancelar salidas pendientes.'; END IF;
   UPDATE public.entregas SET estado_ent='CAN',ent_descripcion=NULLIF(BTRIM(p_motivo),'')
    WHERE id_entrega=p_id_entrega AND estado_ent='PEN';
   IF NOT FOUND THEN RAISE EXCEPTION 'La entrega no existe o ya fue procesada'; END IF;

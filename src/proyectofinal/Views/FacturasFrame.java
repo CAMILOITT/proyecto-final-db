@@ -34,6 +34,7 @@ import proyectofinal.Models.Factura;
 import proyectofinal.Utils.Mensajes;
 import proyectofinal.Utils.Palette;
 import proyectofinal.Utils.Validaciones;
+import proyectofinal.Widgets.Actualizable;
 import proyectofinal.Widgets.AppButton;
 import proyectofinal.Widgets.AppComboBox;
 import proyectofinal.Widgets.AppTextField;
@@ -46,7 +47,7 @@ import proyectofinal.Widgets.PanelTitulo;
 import proyectofinal.Widgets.TablaUtils;
 import proyectofinal.impresion.FacturaDocumentoImprimible;
 
-public class FacturasFrame extends JPanel {
+public class FacturasFrame extends JPanel implements Actualizable {
 
   private static final Font FUENTE = new Font("Segoe UI", Font.PLAIN, 12);
   private static final String[] COLUMNAS = {
@@ -83,9 +84,14 @@ public class FacturasFrame extends JPanel {
   private final JLabel lblIva = new JLabel("IVA 15%: $0.00");
   private final JLabel lblTotal = new JLabel("TOTAL A PAGAR: $0.00");
 
+  private final AppButton btnGuardar = new AppButton("Guardar", "guardar");
+  private final AppButton btnAprobar = new AppButton("Aprobar", "aprobar");
+  private final AppButton btnAnular = new AppButton("Anular", "anular");
+
   private String usuarioActual;
   private String facturaActual;
   private boolean esNuevo = true;
+  private EstadoDocumento estadoActual = EstadoDocumento.ABIERTO;
 
   private List<String[]> clientesData = new ArrayList<>();
   private List<String[]> productosData = new ArrayList<>();
@@ -168,7 +174,6 @@ public class FacturasFrame extends JPanel {
     btnListado.accion(e -> mostrarListado());
     der.add(btnListado.build());
 
-    AppButton btnGuardar = new AppButton("Guardar", "guardar");
     btnGuardar.setFont(FUENTE);
     btnGuardar.setBackground(Palette.COMPRAS);
     btnGuardar.setBorderPainted(false);
@@ -176,7 +181,6 @@ public class FacturasFrame extends JPanel {
     btnGuardar.accion(e -> guardar());
     der.add(btnGuardar.build());
 
-    AppButton btnAprobar = new AppButton("Aprobar", "aprobar");
     btnAprobar.setFont(FUENTE);
     btnAprobar.setBackground(Palette.INVENTARIOS);
     btnAprobar.setBorderPainted(false);
@@ -184,7 +188,6 @@ public class FacturasFrame extends JPanel {
     btnAprobar.accion(e -> aprobar());
     der.add(btnAprobar.build());
 
-    AppButton btnAnular = new AppButton("Anular", "anular");
     btnAnular.setFont(FUENTE);
     btnAnular.setBackground(Palette.CONTABILIDAD);
     btnAnular.setBorderPainted(false);
@@ -462,22 +465,30 @@ public class FacturasFrame extends JPanel {
   }
 
   private void cargarCatalogos() {
+    Object clienteSel = comboCliente.getSelectedItem();
+    Object formaSel = comboFormaPago.getSelectedItem();
+    Object productoSel = comboProducto.getSelectedItem();
     try {
       comboFormaPago.removeAllItems();
+      comboCliente.removeAllItems();
+      comboProducto.removeAllItems();
+
       formasPagoData = controlador.formasPago();
       for (String[] formaPago : formasPagoData)
         comboFormaPago.addItem(formaPago[1]);
 
       clientesData = controlador.clientesParaCombo();
-      comboCliente.removeAllItems();
       for (String[] c : clientesData)
         comboCliente.addItem(c[0] + " - " + c[1]);
 
       productosData = controlador.productosParaCombo();
-      comboProducto.removeAllItems();
       for (String[] p : productosData) {
         comboProducto.addItem(p[0] + " - " + p[1] + " (Stock: " + p[3] + ", $" + p[4] + ")");
       }
+
+      if (formaSel != null) comboFormaPago.setSelectedItem(formaSel);
+      if (clienteSel != null) comboCliente.setSelectedItem(clienteSel);
+      if (productoSel != null) comboProducto.setSelectedItem(productoSel);
     } catch (SQLException e) {
       JOptionPane.showMessageDialog(this, "No se pudo cargar catálogos: " + e.getMessage(),
           "Error", JOptionPane.ERROR_MESSAGE);
@@ -503,7 +514,24 @@ public class FacturasFrame extends JPanel {
     }
   }
 
+  private void aplicarEstado(EstadoDocumento estado) {
+    estadoActual = estado == null ? EstadoDocumento.ABIERTO : estado;
+    txtEstado.setText(estadoActual.getCodigo());
+    boolean anulada = estadoActual == EstadoDocumento.ANULADO;
+    boolean aprobada = estadoActual == EstadoDocumento.APROBADO;
+    btnGuardar.setEnabled(!anulada);
+    btnAprobar.setEnabled(!anulada && !aprobada);
+    btnAnular.setEnabled(!anulada);
+  }
+
+  @Override
+  public void alMostrar() {
+    cargarCatalogos();
+    listado.recargar();
+  }
+
   private void nuevo() {
+    cargarCatalogos();
     try {
       facturaActual = controlador.generarCodigo();
     } catch (SQLException e) {
@@ -512,12 +540,17 @@ public class FacturasFrame extends JPanel {
     esNuevo = true;
     txtCodigo.setText(facturaActual);
     txtFecha.setText(LocalDate.now().toString());
-    txtEstado.setText(EstadoDocumento.ABIERTO.getCodigo());
     txtDescripcion.setText("");
-    if (comboFormaPago.getItemCount() > 0)
-      comboFormaPago.setSelectedIndex(0);
+    txtRuc.setText("");
+    txtDireccion.setText("");
+    txtTelefono.setText("");
+    txtCiudad.setText("");
+    txtVendedor.setText(usuarioActual == null ? "" : usuarioActual);
+    if (comboCliente.getItemCount() > 0) comboCliente.setSelectedIndex(0);
+    if (comboFormaPago.getItemCount() > 0) comboFormaPago.setSelectedIndex(0);
     modeloDetalle.setRowCount(0);
     recalcularTotales();
+    aplicarEstado(EstadoDocumento.ABIERTO);
   }
 
   private void buscar() {
@@ -544,7 +577,6 @@ public class FacturasFrame extends JPanel {
     esNuevo = false;
     txtCodigo.setText(f.id());
     txtFecha.setText(f.fechaHora() == null ? "" : f.fechaHora().toString().substring(0, 10));
-    txtEstado.setText(f.estado().getCodigo());
     txtDescripcion.setText(f.descripcion() == null ? "" : f.descripcion());
     comboFormaPago.setSelectedIndex(-1);
     if (f.idFormaPago() != null) {
@@ -585,6 +617,7 @@ public class FacturasFrame extends JPanel {
           "Error", JOptionPane.ERROR_MESSAGE);
     }
     recalcularTotales();
+    aplicarEstado(f.estado());
   }
 
   private void agregarLinea() {
@@ -714,6 +747,11 @@ public class FacturasFrame extends JPanel {
   }
 
   private void guardar() {
+    if (estadoActual == EstadoDocumento.ANULADO) {
+      JOptionPane.showMessageDialog(this, "La factura está anulada y no se puede guardar.", "Aviso",
+          JOptionPane.WARNING_MESSAGE);
+      return;
+    }
     Object cliSel = comboCliente.getSelectedItem();
     if (cliSel == null) {
       JOptionPane.showMessageDialog(this, "Seleccione un cliente", "Aviso", JOptionPane.WARNING_MESSAGE);
@@ -732,8 +770,8 @@ public class FacturasFrame extends JPanel {
     BigDecimal sub15 = BigDecimal.ZERO, sub0 = BigDecimal.ZERO;
     for (int i = 0; i < modeloDetalle.getRowCount(); i++) {
       BigDecimal sub = parseBD(String.valueOf(modeloDetalle.getValueAt(i, 8)));
-      String iva = String.valueOf(modeloDetalle.getValueAt(i, 7));
-      if (iva.startsWith("15"))
+      String ivaTxt = String.valueOf(modeloDetalle.getValueAt(i, 7));
+      if (ivaTxt.startsWith("15"))
         sub15 = sub15.add(sub);
       else
         sub0 = sub0.add(sub);
@@ -741,7 +779,6 @@ public class FacturasFrame extends JPanel {
     BigDecimal descuento = BigDecimal.ZERO;
     BigDecimal iva = sub15.multiply(new BigDecimal("0.15"));
     BigDecimal subtotal = sub15.add(sub0).subtract(descuento);
-    BigDecimal total = subtotal.add(iva);
 
     String idFormaPago = idFormaPagoSeleccionada();
     if (idFormaPago.isEmpty()) {
@@ -758,6 +795,10 @@ public class FacturasFrame extends JPanel {
       return;
     }
 
+    EstadoDocumento estadoGuardar = (!esNuevo && estadoActual == EstadoDocumento.APROBADO)
+        ? EstadoDocumento.APROBADO
+        : EstadoDocumento.ABIERTO;
+
     List<DetalleFactura> detalles = new ArrayList<>();
     for (int i = 0; i < modeloDetalle.getRowCount(); i++) {
       String prod = String.valueOf(modeloDetalle.getValueAt(i, 1));
@@ -772,14 +813,17 @@ public class FacturasFrame extends JPanel {
         return;
       }
       BigDecimal valor = parseBD(String.valueOf(modeloDetalle.getValueAt(i, 6)));
-      detalles.add(new DetalleFactura(facturaActual, prod, cant, valor, EstadoDocumento.ABIERTO));
+      detalles.add(new DetalleFactura(facturaActual, prod, cant, valor, estadoGuardar));
     }
 
     Factura factura = new Factura(facturaActual, idCliente, null, idFormaPago,
-        desc, fecha, subtotal, iva, EstadoDocumento.ABIERTO);
+        desc, fecha, subtotal, iva, estadoGuardar);
     try {
       controlador.guardar(factura, detalles);
-      txtEstado.setText(EstadoDocumento.ABIERTO.getCodigo());
+      esNuevo = false;
+      aplicarEstado(estadoGuardar);
+      cargarCatalogos();
+      listado.recargar();
       JOptionPane.showMessageDialog(this, "Factura guardada. N° " + facturaActual, "Guardado",
           JOptionPane.INFORMATION_MESSAGE);
     } catch (SQLException e) {
@@ -789,15 +833,29 @@ public class FacturasFrame extends JPanel {
   }
 
   private void aprobar() {
-    if (facturaActual == null)
+    if (facturaActual == null || esNuevo) {
+      JOptionPane.showMessageDialog(this, "Guarde la factura antes de aprobarla.", "Aviso",
+          JOptionPane.WARNING_MESSAGE);
       return;
+    }
+    if (estadoActual == EstadoDocumento.APROBADO) {
+      JOptionPane.showMessageDialog(this, "La factura ya está aprobada.", "Aviso",
+          JOptionPane.WARNING_MESSAGE);
+      return;
+    }
     int resp = JOptionPane.showConfirmDialog(this, "¿Aprobar/facturar? Esto descontará el stock y generará la entrega.",
         "Confirmar", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
     if (resp != JOptionPane.YES_OPTION)
       return;
     try {
       controlador.aprobar(facturaActual);
-      txtEstado.setText(EstadoDocumento.APROBADO.getCodigo());
+      Factura f = controlador.buscarPorId(facturaActual);
+      if (f != null) {
+        cargarFactura(f);
+      } else {
+        aplicarEstado(EstadoDocumento.APROBADO);
+      }
+      listado.recargar();
       JOptionPane.showMessageDialog(this, "Factura aprobada", "Aprobado", JOptionPane.INFORMATION_MESSAGE);
     } catch (SQLException e) {
       JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
@@ -807,13 +865,24 @@ public class FacturasFrame extends JPanel {
   private void anular() {
     if (facturaActual == null)
       return;
+    if (estadoActual == EstadoDocumento.ANULADO) {
+      JOptionPane.showMessageDialog(this, "La factura ya está anulada.", "Aviso",
+          JOptionPane.WARNING_MESSAGE);
+      return;
+    }
     int resp = JOptionPane.showConfirmDialog(this, "¿Anular la factura?", "Confirmar",
         JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
     if (resp != JOptionPane.YES_OPTION)
       return;
     try {
       controlador.anular(facturaActual);
-      txtEstado.setText(EstadoDocumento.ANULADO.getCodigo());
+      Factura f = controlador.buscarPorId(facturaActual);
+      if (f != null) {
+        cargarFactura(f);
+      } else {
+        aplicarEstado(EstadoDocumento.ANULADO);
+      }
+      listado.recargar();
       JOptionPane.showMessageDialog(this, "Factura anulada", "Anulado", JOptionPane.INFORMATION_MESSAGE);
     } catch (SQLException e) {
       JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);

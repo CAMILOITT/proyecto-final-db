@@ -67,6 +67,10 @@ public final class Validaciones {
   }
 
   public static String cedulaRuc(String valor, String campo) {
+    return cedulaRuc(valor, campo, true);
+  }
+
+  public static String cedulaRuc(String valor, String campo, boolean estricto) {
     if (valor == null || valor.trim().isEmpty()) {
       return null;
     }
@@ -76,6 +80,9 @@ public final class Validaciones {
     }
     if (texto.length() == 13 && "000".equals(texto.substring(10))) {
       return "El RUC debe incluir un número de establecimiento válido.";
+    }
+    if (!estricto) {
+      return null;
     }
     String cedula = texto.substring(0, 10);
     int provincia = Integer.parseInt(cedula.substring(0, 2));

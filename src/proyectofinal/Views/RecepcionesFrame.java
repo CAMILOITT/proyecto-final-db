@@ -24,6 +24,7 @@ import javax.swing.table.DefaultTableModel;
 
 import proyectofinal.Controladores.BodegaController;
 import proyectofinal.Utils.Palette;
+import proyectofinal.Widgets.Actualizable;
 import proyectofinal.Widgets.AppButton;
 import proyectofinal.Widgets.AppTextField;
 import proyectofinal.Widgets.FiltrosEstadoFechaPanel;
@@ -31,7 +32,7 @@ import proyectofinal.Widgets.ListadoPanel;
 import proyectofinal.Widgets.PanelTitulo;
 import proyectofinal.Widgets.TablaUtils;
 
-public class RecepcionesFrame extends JPanel {
+public class RecepcionesFrame extends JPanel implements Actualizable {
 
   private static final String LISTADO = "listado";
   private static final String DETALLE = "detalle";
@@ -333,6 +334,18 @@ public class RecepcionesFrame extends JPanel {
   private void mostrarListado() {
     listado.recargar();
     tarjetas.show(this, LISTADO);
+  }
+
+  @Override
+  public void alMostrar() {
+    listado.recargar();
+    if (reciboActual != null && !reciboActual.isBlank()) {
+      try {
+        abrirRecepcion(reciboActual);
+      } catch (Exception e) {
+        mostrarListado();
+      }
+    }
   }
 
   private static AppTextField campoSoloLectura() {

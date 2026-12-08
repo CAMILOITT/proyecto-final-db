@@ -12,9 +12,12 @@ import javax.swing.JPanel;
 import proyectofinal.Controladores.CuentasController;
 import proyectofinal.Models.Cuenta;
 import proyectofinal.Utils.Palette;
+import proyectofinal.Widgets.Actualizable;
 import proyectofinal.Widgets.ListadoPanel;
 
-public class CuentasFrame extends JPanel {
+public class CuentasFrame extends JPanel implements Actualizable {
+
+  private final ListadoPanel panel;
 
   public CuentasFrame(MainFrame padre) {
     setLayout(new BorderLayout());
@@ -29,7 +32,7 @@ public class CuentasFrame extends JPanel {
     int colEstado = 10;
     int[] derecha = { 5 };
 
-    ListadoPanel panel = new ListadoPanel(padre, "Cuentas", Palette.CONTABILIDAD, columnas, anchos,
+    panel = new ListadoPanel(padre, "Cuentas", Palette.CONTABILIDAD, columnas, anchos,
         colId, colEstado, derecha,
         () -> {
           Map<String, String> tipoDesc = new HashMap<>();
@@ -72,6 +75,12 @@ public class CuentasFrame extends JPanel {
     panel.agregarFiltroColumna("Nivel", 5);
     panel.agregarFiltroColumna("Banco", 7);
     panel.agregarFiltroColumna("Estado", colEstado);
+    panel.recargar();
     add(panel, BorderLayout.CENTER);
+  }
+
+  @Override
+  public void alMostrar() {
+    panel.recargar();
   }
 }

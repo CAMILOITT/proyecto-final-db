@@ -10,9 +10,10 @@ import javax.swing.JPanel;
 import proyectofinal.Controladores.ProductosController;
 import proyectofinal.Models.Producto;
 import proyectofinal.Utils.Palette;
+import proyectofinal.Widgets.Actualizable;
 import proyectofinal.Widgets.ListadoPanel;
 
-public class ProductosFrame extends JPanel {
+public class ProductosFrame extends JPanel implements Actualizable {
 
   private final ListadoPanel panel;
 
@@ -76,5 +77,10 @@ public class ProductosFrame extends JPanel {
 
   public void abrirNuevo() {
     panel.abrirNuevo();
+  }
+
+  @Override
+  public void alMostrar() {
+    panel.recargar();
   }
 }

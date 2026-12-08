@@ -104,7 +104,7 @@ public class ProveedorDialog extends DialogoFormulario {
       return false;
     }
     String ruc = txtRuc.getText().trim();
-    msg = Validaciones.cedulaRuc(ruc, "RUC/Cédula");
+    msg = Validaciones.cedulaRuc(ruc, "RUC/Cédula", id == null);
     if (msg != null) {
       Mensajes.error(this, msg);
       return false;

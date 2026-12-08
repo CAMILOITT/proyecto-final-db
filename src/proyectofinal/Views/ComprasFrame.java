@@ -36,6 +36,7 @@ import proyectofinal.Models.DetalleOrdenCompra;
 import proyectofinal.Models.OrdenCompra;
 import proyectofinal.Utils.Mensajes;
 import proyectofinal.Utils.Palette;
+import proyectofinal.Widgets.Actualizable;
 import proyectofinal.Widgets.AppButton;
 import proyectofinal.Widgets.AppComboBox;
 import proyectofinal.Widgets.AppTextField;
@@ -48,7 +49,7 @@ import proyectofinal.Widgets.TablaUtils;
 /**
  * Formulario de Orden de Compra.
  */
-public class ComprasFrame extends JPanel {
+public class ComprasFrame extends JPanel implements Actualizable {
 
   private ListadoPanel listado;
 
@@ -530,7 +531,18 @@ public class ComprasFrame extends JPanel {
   }
 
   private void cargarCatalogos() {
+    String provSel = comboProveedor.getSelectedItem() == null ? "" : comboProveedor.getSelectedItem().toString();
+    String bodSel = comboBodega.getEditor() == null || comboBodega.getEditor().getItem() == null
+        ? "" : comboBodega.getEditor().getItem().toString();
     try {
+      opcionesProveedor.clear();
+      opcionesBodega.clear();
+      opcionesProducto.clear();
+      proveedorDisplay.clear();
+      bodegaDisplay.clear();
+      productoDisplay.clear();
+      productosDisponibles.clear();
+
       for (String[] p : controlador.proveedores()) {
         String opcion = p[0] + " - " + p[1];
         opcionesProveedor.add(opcion);
@@ -561,11 +573,30 @@ public class ComprasFrame extends JPanel {
         }
       }
 
-      comboProdEditor = new BuscadorComboBox()
-          .buscarCon(this::filtrarProductos)
-          .cargarOpcionesIniciales(opcionesProducto);
+      if (comboProdEditor == null) {
+        comboProdEditor = new BuscadorComboBox()
+            .buscarCon(this::filtrarProductos)
+            .cargarOpcionesIniciales(opcionesProducto);
+      } else {
+        comboProdEditor.buscarCon(this::filtrarProductos).cargarOpcionesIniciales(opcionesProducto);
+      }
+
+      restaurarSeleccionCombo(comboProveedor, provSel);
+      restaurarSeleccionCombo(comboBodega, bodSel);
     } catch (SQLException e) {
       Mensajes.errorSql(this, "cargar los catálogos de compras", e);
+    }
+  }
+
+  private void restaurarSeleccionCombo(AppComboBox combo, String valor) {
+    if (valor == null || valor.isBlank()) {
+      return;
+    }
+    for (int i = 0; i < combo.getItemCount(); i++) {
+      if (valor.equals(combo.getItemAt(i))) {
+        combo.setSelectedItem(valor);
+        return;
+      }
     }
   }
 
@@ -890,6 +921,7 @@ public class ComprasFrame extends JPanel {
             "Error", JOptionPane.ERROR_MESSAGE);
         return;
       }
+      listado.recargar();
       JOptionPane.showMessageDialog(this,
           "Orden " + (nuevoEstado == EstadoDocumento.APROBADO ? "aprobada" : "anulada") + ".",
           "Estado actualizado", JOptionPane.INFORMATION_MESSAGE);
@@ -897,6 +929,12 @@ public class ComprasFrame extends JPanel {
       Mensajes.errorSql(this, "actualizar la vista de la orden",
           "El estado se guardó, pero no se pudo actualizar la pantalla. Vuelva a abrir la orden.", e);
     }
+  }
+
+  @Override
+  public void alMostrar() {
+    listado.recargar();
+    cargarCatalogos();
   }
 
   private boolean contieneOpcion(AppComboBox combo, String opcion) {

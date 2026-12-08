@@ -12,11 +12,14 @@ import javax.swing.JPanel;
 import proyectofinal.Controladores.ProveedoresController;
 import proyectofinal.Models.Proveedor;
 import proyectofinal.Utils.Palette;
+import proyectofinal.Widgets.Actualizable;
 import proyectofinal.Widgets.CeldaEnriquecida;
 import proyectofinal.Widgets.ListadoPanel;
 import proyectofinal.Widgets.TablaUtils;
 
-public class ProveedoresFrame extends JPanel {
+public class ProveedoresFrame extends JPanel implements Actualizable {
+
+  private final ListadoPanel panel;
 
   public ProveedoresFrame(MainFrame padre) {
     setLayout(new BorderLayout());
@@ -31,7 +34,7 @@ public class ProveedoresFrame extends JPanel {
     int colEstado = 10;
     int[] derecha = {};
 
-    ListadoPanel panel = new ListadoPanel(padre, "Proveedores", Palette.COMPRAS, columnas, anchos,
+    panel = new ListadoPanel(padre, "Proveedores", Palette.COMPRAS, columnas, anchos,
         colId, colEstado, derecha,
         () -> {
           Map<String, String> ciudadNombre = new HashMap<>();
@@ -78,5 +81,10 @@ public class ProveedoresFrame extends JPanel {
     TablaUtils.instalarCeldaEnriquecida(panel.getTabla(), 3);
     panel.recargar();
     add(panel, BorderLayout.CENTER);
+  }
+
+  @Override
+  public void alMostrar() {
+    panel.recargar();
   }
 }

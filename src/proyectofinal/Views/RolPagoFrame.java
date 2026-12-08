@@ -34,6 +34,7 @@ import proyectofinal.Models.DetallePago;
 import proyectofinal.Models.Pago;
 import proyectofinal.Models.Rubro;
 import proyectofinal.Utils.Palette;
+import proyectofinal.Widgets.Actualizable;
 import proyectofinal.Widgets.AppButton;
 import proyectofinal.Widgets.AppComboBox;
 import proyectofinal.Widgets.AppTextField;
@@ -44,7 +45,7 @@ import proyectofinal.Widgets.ListadoPanel;
 import proyectofinal.Widgets.PanelTitulo;
 import proyectofinal.Widgets.TablaUtils;
 
-public class RolPagoFrame extends JPanel {
+public class RolPagoFrame extends JPanel implements Actualizable {
 
   private static final Font FUENTE = new Font("Segoe UI", Font.PLAIN, 12);
   private static final String[] COLUMNAS = {
@@ -712,6 +713,10 @@ public class RolPagoFrame extends JPanel {
       return BigDecimal.ZERO;
     }
   }
-}
 
-// total 6273
+  @Override
+  public void alMostrar() {
+    cargarCatalogos();
+    listado.recargar();
+  }
+}

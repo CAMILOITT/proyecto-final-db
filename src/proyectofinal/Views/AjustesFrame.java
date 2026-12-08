@@ -32,6 +32,7 @@ import proyectofinal.Models.Ajuste;
 import proyectofinal.Models.DetalleAjuste;
 import proyectofinal.Utils.Palette;
 import proyectofinal.Utils.Validaciones;
+import proyectofinal.Widgets.Actualizable;
 import proyectofinal.Widgets.AppButton;
 import proyectofinal.Widgets.AppComboBox;
 import proyectofinal.Widgets.AppTextField;
@@ -42,7 +43,7 @@ import proyectofinal.Widgets.ListadoPanel;
 import proyectofinal.Widgets.PanelTitulo;
 import proyectofinal.Widgets.TablaUtils;
 
-public class AjustesFrame extends JPanel {
+public class AjustesFrame extends JPanel implements Actualizable {
 
   private static final Font FUENTE = new Font("Segoe UI", Font.PLAIN, 12);
   private static final String[] COLUMNAS = {
@@ -653,6 +654,12 @@ public class AjustesFrame extends JPanel {
     } catch (NumberFormatException e) {
       return BigDecimal.ZERO;
     }
+  }
+
+  @Override
+  public void alMostrar() {
+    cargarCatalogos();
+    listado.recargar();
   }
 
 }

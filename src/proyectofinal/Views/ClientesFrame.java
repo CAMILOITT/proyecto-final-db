@@ -12,11 +12,12 @@ import javax.swing.JPanel;
 import proyectofinal.Controladores.ClientesController;
 import proyectofinal.Models.Cliente;
 import proyectofinal.Utils.Palette;
+import proyectofinal.Widgets.Actualizable;
 import proyectofinal.Widgets.CeldaEnriquecida;
 import proyectofinal.Widgets.ListadoPanel;
 import proyectofinal.Widgets.TablaUtils;
 
-public class ClientesFrame extends JPanel {
+public class ClientesFrame extends JPanel implements Actualizable {
 
   private final ListadoPanel panel;
 
@@ -80,5 +81,10 @@ public class ClientesFrame extends JPanel {
 
   public void abrirNuevo() {
     panel.abrirNuevo();
+  }
+
+  @Override
+  public void alMostrar() {
+    panel.recargar();
   }
 }

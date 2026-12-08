@@ -95,8 +95,8 @@ public class SideMenuPanel extends JPanel {
         new String[] { "Compras", "Ingresos Bodega", "Proveedores" },
         new String[] { "compras", "recepciones", "proveedores" });
     agregarModuloConEspacio(lista, "Inventarios", "inventarios", Palette.INVENTARIOS,
-        new String[] { "Productos", "Ajustes", "Ingresos Bodega", "Salidas Bodega" },
-        new String[] { "productos", "ajustes", "recepciones", "entregas" });
+        new String[] { "Productos", "Bodegas", "Ajustes", "Ingresos Bodega", "Salidas Bodega" },
+        new String[] { "productos", "bodegas", "ajustes", "recepciones", "entregas" });
     agregarModuloConEspacio(lista, "Ventas", "ventas", Palette.VENTAS,
         new String[] { "Clientes", "Facturas", "Salidas Bodega" },
         new String[] { "clientes", "facturas", "entregas" });
