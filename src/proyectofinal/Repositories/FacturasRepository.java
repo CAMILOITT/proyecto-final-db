@@ -28,13 +28,14 @@ public class FacturasRepository {
   }
 
   public Factura buscarPorId(String id) throws SQLException {
-    String sql = "SELECT id_factura, id_cliente, id_asiento, fac_descripcion, fac_fecha_hora, fac_subtotal, fac_iva, estado_fac FROM facturas WHERE id_factura = ?";
+    String sql = "SELECT id_factura, id_cliente, id_asiento, fac_id_forma_pago, fac_descripcion, fac_fecha_hora, fac_subtotal, fac_iva, estado_fac FROM facturas WHERE id_factura = ?";
     try (Connection c = Conexion.get(); PreparedStatement ps = c.prepareStatement(sql)) {
       ps.setString(1, id);
       try (ResultSet rs = ps.executeQuery()) {
         if (rs.next()) {
           return new Factura(rs.getString("id_factura"), rs.getString("id_cliente"),
-              rs.getString("id_asiento"), rs.getString("fac_descripcion"),
+              rs.getString("id_asiento"), rs.getString("fac_id_forma_pago"),
+              rs.getString("fac_descripcion"),
               rs.getTimestamp("fac_fecha_hora"), rs.getBigDecimal("fac_subtotal"),
               rs.getBigDecimal("fac_iva"), EstadoDocumento.fromCodigo(rs.getString("estado_fac")));
         }
@@ -46,8 +47,10 @@ public class FacturasRepository {
   public List<Object[]> listar() throws SQLException {
     List<Object[]> resultado = new ArrayList<>();
     String sql = "SELECT f.id_factura, f.fac_fecha_hora, COALESCE(c.cli_nombre, f.id_cliente) AS cliente, "
-        + "f.fac_descripcion, f.fac_subtotal, f.fac_iva, f.fac_subtotal + f.fac_iva AS total, f.estado_fac "
+        + "fp.fpa_descripcion AS forma_pago, f.fac_descripcion, f.fac_subtotal, f.fac_iva, "
+        + "f.fac_subtotal + f.fac_iva AS total, f.estado_fac "
         + "FROM facturas f LEFT JOIN clientes c ON c.id_cliente = f.id_cliente "
+        + "LEFT JOIN formas_pago fp ON fp.id_forma_pago = f.fac_id_forma_pago "
         + "ORDER BY f.fac_fecha_hora DESC, f.id_factura DESC";
     try (Connection c = Conexion.get();
         PreparedStatement ps = c.prepareStatement(sql);
@@ -57,11 +60,29 @@ public class FacturasRepository {
             rs.getString("id_factura"),
             rs.getTimestamp("fac_fecha_hora"),
             rs.getString("cliente"),
+            rs.getString("forma_pago"),
             rs.getString("fac_descripcion"),
             rs.getBigDecimal("fac_subtotal"),
             rs.getBigDecimal("fac_iva"),
             rs.getBigDecimal("total"),
             rs.getString("estado_fac")
+        });
+      }
+    }
+    return resultado;
+  }
+
+  public List<String[]> formasPago() throws SQLException {
+    List<String[]> resultado = new ArrayList<>();
+    String sql = "SELECT id_forma_pago, fpa_descripcion FROM formas_pago "
+        + "WHERE estado_fpa = 'ACT' ORDER BY id_forma_pago";
+    try (Connection c = Conexion.get();
+        PreparedStatement ps = c.prepareStatement(sql);
+        ResultSet rs = ps.executeQuery()) {
+      while (rs.next()) {
+        resultado.add(new String[] {
+            rs.getString("id_forma_pago"),
+            rs.getString("fpa_descripcion")
         });
       }
     }
@@ -165,15 +186,16 @@ public class FacturasRepository {
     c.setAutoCommit(false);
     try {
       if (existe) {
-        String sql = "UPDATE facturas SET id_cliente = ?, fac_descripcion = ?, fac_fecha_hora = ?, fac_subtotal = ?, fac_iva = ?, estado_fac = ? WHERE id_factura = ?";
+        String sql = "UPDATE facturas SET id_cliente = ?, fac_id_forma_pago = ?, fac_descripcion = ?, fac_fecha_hora = ?, fac_subtotal = ?, fac_iva = ?, estado_fac = ? WHERE id_factura = ?";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
           ps.setString(1, f.idCliente());
-          ps.setString(2, f.descripcion());
-          ps.setTimestamp(3, f.fechaHora());
-          ps.setBigDecimal(4, f.subtotal());
-          ps.setBigDecimal(5, f.iva());
-          ps.setString(6, f.estado().getCodigo());
-          ps.setString(7, f.id());
+          ps.setString(2, f.idFormaPago());
+          ps.setString(3, f.descripcion());
+          ps.setTimestamp(4, f.fechaHora());
+          ps.setBigDecimal(5, f.subtotal());
+          ps.setBigDecimal(6, f.iva());
+          ps.setString(7, f.estado().getCodigo());
+          ps.setString(8, f.id());
           ps.executeUpdate();
         }
         try (PreparedStatement ps = c.prepareStatement("DELETE FROM proxfac WHERE id_factura = ?")) {
@@ -181,16 +203,17 @@ public class FacturasRepository {
           ps.executeUpdate();
         }
       } else {
-        String sql = "INSERT INTO facturas (id_factura, id_cliente, id_asiento, fac_descripcion, fac_fecha_hora, fac_subtotal, fac_iva, estado_fac) VALUES (?,?,?,?,?,?,?,?)";
+        String sql = "INSERT INTO facturas (id_factura, id_cliente, id_asiento, fac_id_forma_pago, fac_descripcion, fac_fecha_hora, fac_subtotal, fac_iva, estado_fac) VALUES (?,?,?,?,?,?,?,?,?)";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
           ps.setString(1, f.id());
           ps.setString(2, f.idCliente());
           ps.setString(3, f.idAsiento());
-          ps.setString(4, f.descripcion());
-          ps.setTimestamp(5, f.fechaHora());
-          ps.setBigDecimal(6, f.subtotal());
-          ps.setBigDecimal(7, f.iva());
-          ps.setString(8, f.estado().getCodigo());
+          ps.setString(4, f.idFormaPago());
+          ps.setString(5, f.descripcion());
+          ps.setTimestamp(6, f.fechaHora());
+          ps.setBigDecimal(7, f.subtotal());
+          ps.setBigDecimal(8, f.iva());
+          ps.setString(9, f.estado().getCodigo());
           ps.executeUpdate();
         }
       }

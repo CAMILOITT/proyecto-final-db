@@ -8,7 +8,7 @@ public record DetalleOrdenCompra(
     String dtocCodigo,
     String ocCodigo,
     String prodCodigo,
-    String uniCodigo,
+    String prodDescripcion,
     BigDecimal dtocCantidad,
     BigDecimal dtocPrecioUnitario,
     EstadoDocumento dtocEstado) {

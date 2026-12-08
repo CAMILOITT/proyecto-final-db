@@ -1,5 +1,6 @@
 package proyectofinal.Widgets;
 
+import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
@@ -7,22 +8,12 @@ import java.awt.Insets;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
-import proyectofinal.Utils.Iconos;
 import proyectofinal.Utils.Palette;
 import proyectofinal.Utils.Tema;
-import proyectofinal.Views.MainFrame;
 
 public class ModuloPanel extends JPanel {
 
   public ModuloPanel(String titulo) {
-    this(titulo, null, null);
-  }
-
-  public ModuloPanel(String titulo, Runnable onVolver) {
-    this(titulo, null, onVolver);
-  }
-
-  public ModuloPanel(String titulo, String icono, Runnable onVolver) {
     super(new GridBagLayout());
     setBackground(Palette.FONDO);
 
@@ -32,14 +23,8 @@ public class ModuloPanel extends JPanel {
     gbc.insets = new Insets(8, 8, 8, 8);
 
     int fila = 0;
-    if (icono != null && !icono.trim().isEmpty()) {
-      JLabel ic = new JLabel(Iconos.imagen(icono, 64));
-      gbc.gridy = fila++;
-      add(ic, gbc);
-    }
-
     JLabel lblTitulo = new JLabel(titulo == null ? "" : titulo);
-    lblTitulo.setFont(Tema.fuente(java.awt.Font.BOLD, 20f));
+    lblTitulo.setFont(Tema.fuente(Font.BOLD, 20f));
     lblTitulo.setForeground(Palette.TITULO);
     gbc.gridy = fila++;
     add(lblTitulo, gbc);
@@ -49,13 +34,5 @@ public class ModuloPanel extends JPanel {
     mensaje.setForeground(Palette.TEXTO_SUAVE);
     gbc.gridy = fila++;
     add(mensaje, gbc);
-  }
-
-  public ModuloPanel(MainFrame padre, String titulo) {
-    this(titulo, null, () -> {
-      if (padre != null) {
-        padre.mostrar("reportes");
-      }
-    });
   }
 }

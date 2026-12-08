@@ -169,6 +169,17 @@ INSERT INTO public.tipo_cuenta VALUES ('DET', 'Cuenta de Detalle');
 ALTER TABLE public.tipo_cuenta ENABLE TRIGGER ALL;
 
 --
+-- Data for Name: bancos; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+ALTER TABLE public.bancos DISABLE TRIGGER ALL;
+
+INSERT INTO public.bancos VALUES ('BAN0001', 'Banco Pichincha', 'ACT');
+INSERT INTO public.bancos VALUES ('BAN0002', 'Banco Guayaquil', 'ACT');
+
+ALTER TABLE public.bancos ENABLE TRIGGER ALL;
+
+--
 -- Data for Name: cuentas; Type: TABLE DATA; Schema: public; Owner: -
 --
 
@@ -212,6 +223,17 @@ INSERT INTO public.cuentas VALUES ('5.02.03', '5.02', 'DET', 3, 'Pérdidas y Mer
 
 
 ALTER TABLE public.cuentas ENABLE TRIGGER ALL;
+
+--
+-- Data for Name: cuentas_bancarias; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+ALTER TABLE public.cuentas_bancarias DISABLE TRIGGER ALL;
+
+INSERT INTO public.cuentas_bancarias VALUES ('1.01.01.02', 'BAN0001', '2100458912', 'COR');
+INSERT INTO public.cuentas_bancarias VALUES ('1.01.01.03', 'BAN0002', '0045129874', 'COR');
+
+ALTER TABLE public.cuentas_bancarias ENABLE TRIGGER ALL;
 
 --
 -- Data for Name: bonificaciones; Type: TABLE DATA; Schema: public; Owner: -
@@ -557,26 +579,39 @@ INSERT INTO public.desxempxpag VALUES ('ROL202506', 'EMP0015', 'DES001', '2025-0
 ALTER TABLE public.desxempxpag ENABLE TRIGGER ALL;
 
 --
+-- Data for Name: formas_pago; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+ALTER TABLE public.formas_pago DISABLE TRIGGER ALL;
+
+INSERT INTO public.formas_pago VALUES ('FP0001', 'Efectivo', 'ACT');
+INSERT INTO public.formas_pago VALUES ('FP0002', 'Transferencia', 'ACT');
+INSERT INTO public.formas_pago VALUES ('FP0003', 'Tarjeta', 'ACT');
+INSERT INTO public.formas_pago VALUES ('FP0004', 'Crédito 30 días', 'ACT');
+
+ALTER TABLE public.formas_pago ENABLE TRIGGER ALL;
+
+--
 -- Data for Name: facturas; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 ALTER TABLE public.facturas DISABLE TRIGGER ALL;
 
-INSERT INTO public.facturas VALUES ('FAC0001', 'CLI0001', 'ASI00008', 'Factura venta mostrador Quito Norte', '2025-06-03 10:00:00', 31.00000, 0.00000, 'ACT');
-INSERT INTO public.facturas VALUES ('FAC0002', 'CLI0002', 'ASI00010', 'Factura venta cliente Guayaquil', '2025-06-04 11:00:00', 25.00000, 0.00000, 'ACT');
-INSERT INTO public.facturas VALUES ('FAC0003', 'CLI0003', NULL, 'Factura Comercial El Pichincha', '2025-06-05 12:00:00', 29.50000, 4.42500, 'ACT');
-INSERT INTO public.facturas VALUES ('FAC0004', 'CLI0004', NULL, 'Factura venta Cuenca Centro', '2025-06-06 13:00:00', 26.00000, 0.00000, 'ACT');
-INSERT INTO public.facturas VALUES ('FAC0005', 'CLI0005', NULL, 'Factura Distribuidora La Economía', '2025-06-07 14:00:00', 31.00000, 4.65000, 'ACT');
-INSERT INTO public.facturas VALUES ('FAC0006', 'CLI0006', NULL, 'Factura venta Loja', '2025-06-08 15:00:00', 18.00000, 0.00000, 'ACT');
-INSERT INTO public.facturas VALUES ('FAC0007', 'CLI0007', NULL, 'Factura Panadería El Trigal', '2025-06-09 16:00:00', 38.00000, 5.70000, 'ACT');
-INSERT INTO public.facturas VALUES ('FAC0008', 'CLI0008', NULL, 'Factura venta Portoviejo', '2025-06-10 17:00:00', 20.00000, 0.00000, 'ACT');
-INSERT INTO public.facturas VALUES ('FAC0009', 'CLI0009', NULL, 'Factura Supermercados del Austro', '2025-06-11 18:00:00', 20.00000, 3.00000, 'ACT');
-INSERT INTO public.facturas VALUES ('FAC0010', 'CLI0010', NULL, 'Factura venta Manta', '2025-06-12 19:00:00', 26.00000, 3.90000, 'ACT');
-INSERT INTO public.facturas VALUES ('FAC0011', 'CLI0011', 'ASI00014', 'Factura corporativa Corporación Favorita', '2025-06-18 10:30:00', 500.00000, 75.00000, 'ACT');
-INSERT INTO public.facturas VALUES ('FAC0012', 'CLI0012', NULL, 'Factura mayorista Almacenes TIA', '2025-06-20 14:15:00', 345.00000, 31.50000, 'ACT');
-INSERT INTO public.facturas VALUES ('FAC0013', 'CLI0013', NULL, 'Factura Minimarket Imbabura Express', '2025-06-22 11:45:00', 142.50000, 12.37500, 'ACT');
-INSERT INTO public.facturas VALUES ('FAC0014', 'CLI0014', NULL, 'Factura Comisariato Tsáchila', '2025-06-25 16:20:00', 218.00000, 21.75000, 'ACT');
-INSERT INTO public.facturas VALUES ('FAC0015', 'CLI0015', NULL, 'Factura Consumidor Final Caja 1', '2025-06-28 18:10:00', 44.50000, 3.67500, 'ACT');
+INSERT INTO public.facturas VALUES ('FAC0001', 'CLI0001', 'ASI00008', 'Factura venta mostrador Quito Norte', '2025-06-03 10:00:00', 31.00000, 0.00000, 'ACT', NULL);
+INSERT INTO public.facturas VALUES ('FAC0002', 'CLI0002', 'ASI00010', 'Factura venta cliente Guayaquil', '2025-06-04 11:00:00', 25.00000, 0.00000, 'ACT', NULL);
+INSERT INTO public.facturas VALUES ('FAC0003', 'CLI0003', NULL, 'Factura Comercial El Pichincha', '2025-06-05 12:00:00', 29.50000, 4.42500, 'ACT', NULL);
+INSERT INTO public.facturas VALUES ('FAC0004', 'CLI0004', NULL, 'Factura venta Cuenca Centro', '2025-06-06 13:00:00', 26.00000, 0.00000, 'ACT', NULL);
+INSERT INTO public.facturas VALUES ('FAC0005', 'CLI0005', NULL, 'Factura Distribuidora La Economía', '2025-06-07 14:00:00', 31.00000, 4.65000, 'ACT', NULL);
+INSERT INTO public.facturas VALUES ('FAC0006', 'CLI0006', NULL, 'Factura venta Loja', '2025-06-08 15:00:00', 18.00000, 0.00000, 'ACT', NULL);
+INSERT INTO public.facturas VALUES ('FAC0007', 'CLI0007', NULL, 'Factura Panadería El Trigal', '2025-06-09 16:00:00', 38.00000, 5.70000, 'ACT', NULL);
+INSERT INTO public.facturas VALUES ('FAC0008', 'CLI0008', NULL, 'Factura venta Portoviejo', '2025-06-10 17:00:00', 20.00000, 0.00000, 'ACT', NULL);
+INSERT INTO public.facturas VALUES ('FAC0009', 'CLI0009', NULL, 'Factura Supermercados del Austro', '2025-06-11 18:00:00', 20.00000, 3.00000, 'ACT', NULL);
+INSERT INTO public.facturas VALUES ('FAC0010', 'CLI0010', NULL, 'Factura venta Manta', '2025-06-12 19:00:00', 26.00000, 3.90000, 'ACT', NULL);
+INSERT INTO public.facturas VALUES ('FAC0011', 'CLI0011', 'ASI00014', 'Factura corporativa Corporación Favorita', '2025-06-18 10:30:00', 500.00000, 75.00000, 'ACT', NULL);
+INSERT INTO public.facturas VALUES ('FAC0012', 'CLI0012', NULL, 'Factura mayorista Almacenes TIA', '2025-06-20 14:15:00', 345.00000, 31.50000, 'ACT', NULL);
+INSERT INTO public.facturas VALUES ('FAC0013', 'CLI0013', NULL, 'Factura Minimarket Imbabura Express', '2025-06-22 11:45:00', 142.50000, 12.37500, 'ACT', NULL);
+INSERT INTO public.facturas VALUES ('FAC0014', 'CLI0014', NULL, 'Factura Comisariato Tsáchila', '2025-06-25 16:20:00', 218.00000, 21.75000, 'ACT', NULL);
+INSERT INTO public.facturas VALUES ('FAC0015', 'CLI0015', NULL, 'Factura Consumidor Final Caja 1', '2025-06-28 18:10:00', 44.50000, 3.67500, 'ACT', NULL);
 
 
 ALTER TABLE public.facturas ENABLE TRIGGER ALL;
@@ -647,31 +682,31 @@ ALTER TABLE public.unidades_medidas ENABLE TRIGGER ALL;
 
 ALTER TABLE public.productos DISABLE TRIGGER ALL;
 
-INSERT INTO public.productos VALUES ('PROD0001', 'Arroz blanco superior Flor 2 kg', 'FUN', 'UNI', 2.20000, 3.10000, false, 100, 120, 95, 5, 130, 'ACT');
-INSERT INTO public.productos VALUES ('PROD0002', 'Azúcar refinada Valdez 1 kg', 'FUN', 'UNI', 0.85000, 1.25000, false, 120, 200, 167, -3, 150, 'ACT');
-INSERT INTO public.productos VALUES ('PROD0003', 'Aceite vegetal La Favorita 1 L', 'CAJ', 'UNI', 2.10000, 2.95000, true, 60, 120, 98, -2, 80, 'ACT');
-INSERT INTO public.productos VALUES ('PROD0004', 'Leche entera Vita UHT 1 L', 'CAJ', 'UNI', 0.90000, 1.30000, false, 150, 150, 104, 4, 200, 'ACT');
-INSERT INTO public.productos VALUES ('PROD0005', 'Atún Real en aceite girasol 170 g', 'CAJ', 'UNI', 1.05000, 1.55000, true, 100, 300, 214, -6, 180, 'ACT');
-INSERT INTO public.productos VALUES ('PROD0006', 'Fideos tallarín Don Vittorio 250 g', 'FUN', 'UNI', 0.55000, 0.90000, false, 110, 250, 197, -3, 160, 'ACT');
-INSERT INTO public.productos VALUES ('PROD0007', 'Café molido Minerva Loja 250 g', 'CAJ', 'UNI', 2.80000, 3.80000, true, 40, 80, 62, 2, 60, 'ACT');
-INSERT INTO public.productos VALUES ('PROD0008', 'Pan de sal artesanal unidad', 'BOL', 'UNI', 0.12000, 0.20000, false, 200, 500, 390, -10, 300, 'ACT');
-INSERT INTO public.productos VALUES ('PROD0009', 'Jabón de tocador Protex 110 g', 'CAJ', 'UNI', 0.65000, 1.00000, true, 70, 180, 156, -4, 90, 'ACT');
-INSERT INTO public.productos VALUES ('PROD0010', 'Papel higiénico Familia 4 rollos', 'PAQ', 'UNI', 1.80000, 2.60000, true, 50, 150, 120, -5, 75, 'ACT');
-INSERT INTO public.productos VALUES ('PROD0011', 'Avena en hojuelas Quaker 500 g', 'FUN', 'UNI', 0.95000, 1.45000, false, 80, 100, 70, 0, 110, 'ACT');
-INSERT INTO public.productos VALUES ('PROD0012', 'Harina de trigo Ya 1 kg', 'FUN', 'UNI', 0.88000, 1.35000, false, 90, 120, 85, 0, 125, 'ACT');
-INSERT INTO public.productos VALUES ('PROD0013', 'Sal yodada Cris-Sal 1 kg', 'FUN', 'UNI', 0.35000, 0.55000, false, 150, 200, 140, 0, 210, 'ACT');
-INSERT INTO public.productos VALUES ('PROD0014', 'Mantequilla Bonella con sal 250 g', 'CAJ', 'UNI', 1.40000, 2.10000, true, 60, 90, 65, 0, 85, 'ACT');
-INSERT INTO public.productos VALUES ('PROD0015', 'Queso fresco pasteurizado Reyqueso 500g', 'CAJ', 'UNI', 2.30000, 3.40000, false, 40, 80, 60, 0, 60, 'ACT');
-INSERT INTO public.productos VALUES ('PROD0016', 'Yogurt Toni fresa 1 L', 'CAJ', 'UNI', 1.75000, 2.50000, true, 50, 100, 75, 0, 75, 'ACT');
-INSERT INTO public.productos VALUES ('PROD0017', 'Sardinas Isabel en salsa tomate 425 g', 'CAJ', 'UNI', 1.30000, 1.95000, true, 80, 120, 90, 0, 110, 'ACT');
-INSERT INTO public.productos VALUES ('PROD0018', 'Lenteja seleccionada 500 g', 'FUN', 'UNI', 0.75000, 1.15000, false, 100, 150, 110, 0, 140, 'ACT');
-INSERT INTO public.productos VALUES ('PROD0019', 'Fréjol canario 500 g', 'FUN', 'UNI', 0.95000, 1.45000, false, 90, 120, 80, 0, 130, 'ACT');
-INSERT INTO public.productos VALUES ('PROD0020', 'Detergente en polvo Deja 1 kg', 'FUN', 'UNI', 2.15000, 3.15000, true, 70, 140, 100, 0, 110, 'ACT');
-INSERT INTO public.productos VALUES ('PROD0021', 'Cloro líquido Clorox 1 L', 'CAJ', 'UNI', 0.80000, 1.25000, true, 90, 150, 115, 0, 125, 'ACT');
-INSERT INTO public.productos VALUES ('PROD0022', 'Pasta dental Colgate Triple Acción 75ml', 'CAJ', 'UNI', 1.10000, 1.65000, true, 80, 120, 85, 0, 115, 'ACT');
-INSERT INTO public.productos VALUES ('PROD0023', 'Chocolate en polvo Ricacao 400 g', 'FUN', 'UNI', 1.95000, 2.85000, true, 60, 100, 70, 0, 90, 'ACT');
-INSERT INTO public.productos VALUES ('PROD0024', 'Galletas Amor oblea vainilla 175 g', 'CAJ', 'UNI', 0.70000, 1.10000, true, 100, 180, 130, 0, 150, 'ACT');
-INSERT INTO public.productos VALUES ('PROD0025', 'Agua sin gas Guitig / Tesalia 1.5 L', 'PAQ', 'UNI', 0.45000, 0.75000, false, 150, 300, 220, 0, 230, 'ACT');
+INSERT INTO public.productos VALUES ('PROD0001', 'Arroz blanco superior Flor 2 kg', 'Arroz blanco superior Flor 2 kg', 'FUN', 'UNI', 2.20000, 3.10000, false, 100, 120, 95, 5, 130, 'ACT');
+INSERT INTO public.productos VALUES ('PROD0002', 'Azúcar refinada Valdez 1 kg', 'Azúcar refinada Valdez 1 kg', 'FUN', 'UNI', 0.85000, 1.25000, false, 120, 200, 167, -3, 150, 'ACT');
+INSERT INTO public.productos VALUES ('PROD0003', 'Aceite vegetal La Favorita 1 L', 'Aceite vegetal La Favorita 1 L', 'CAJ', 'UNI', 2.10000, 2.95000, true, 60, 120, 98, -2, 80, 'ACT');
+INSERT INTO public.productos VALUES ('PROD0004', 'Leche entera Vita UHT 1 L', 'Leche entera Vita UHT 1 L', 'CAJ', 'UNI', 0.90000, 1.30000, false, 150, 150, 104, 4, 200, 'ACT');
+INSERT INTO public.productos VALUES ('PROD0005', 'Atún Real en aceite girasol 170 g', 'Atún Real en aceite girasol 170 g', 'CAJ', 'UNI', 1.05000, 1.55000, true, 100, 300, 214, -6, 180, 'ACT');
+INSERT INTO public.productos VALUES ('PROD0006', 'Fideos tallarín Don Vittorio 250 g', 'Fideos tallarín Don Vittorio 250 g', 'FUN', 'UNI', 0.55000, 0.90000, false, 110, 250, 197, -3, 160, 'ACT');
+INSERT INTO public.productos VALUES ('PROD0007', 'Café molido Minerva Loja 250 g', 'Café molido Minerva Loja 250 g', 'CAJ', 'UNI', 2.80000, 3.80000, true, 40, 80, 62, 2, 60, 'ACT');
+INSERT INTO public.productos VALUES ('PROD0008', 'Pan de sal artesanal unidad', 'Pan de sal artesanal unidad', 'BOL', 'UNI', 0.12000, 0.20000, false, 200, 500, 390, -10, 300, 'ACT');
+INSERT INTO public.productos VALUES ('PROD0009', 'Jabón de tocador Protex 110 g', 'Jabón de tocador Protex 110 g', 'CAJ', 'UNI', 0.65000, 1.00000, true, 70, 180, 156, -4, 90, 'ACT');
+INSERT INTO public.productos VALUES ('PROD0010', 'Papel higiénico Familia 4 rollos', 'Papel higiénico Familia 4 rollos', 'PAQ', 'UNI', 1.80000, 2.60000, true, 50, 150, 120, -5, 75, 'ACT');
+INSERT INTO public.productos VALUES ('PROD0011', 'Avena en hojuelas Quaker 500 g', 'Avena en hojuelas Quaker 500 g', 'FUN', 'UNI', 0.95000, 1.45000, false, 80, 100, 70, 0, 110, 'ACT');
+INSERT INTO public.productos VALUES ('PROD0012', 'Harina de trigo Ya 1 kg', 'Harina de trigo Ya 1 kg', 'FUN', 'UNI', 0.88000, 1.35000, false, 90, 120, 85, 0, 125, 'ACT');
+INSERT INTO public.productos VALUES ('PROD0013', 'Sal yodada Cris-Sal 1 kg', 'Sal yodada Cris-Sal 1 kg', 'FUN', 'UNI', 0.35000, 0.55000, false, 150, 200, 140, 0, 210, 'ACT');
+INSERT INTO public.productos VALUES ('PROD0014', 'Mantequilla Bonella con sal 250 g', 'Mantequilla Bonella con sal 250 g', 'CAJ', 'UNI', 1.40000, 2.10000, true, 60, 90, 65, 0, 85, 'ACT');
+INSERT INTO public.productos VALUES ('PROD0015', 'Queso fresco pasteurizado Reyqueso 500g', 'Queso fresco pasteurizado Reyqueso 500g', 'CAJ', 'UNI', 2.30000, 3.40000, false, 40, 80, 60, 0, 60, 'ACT');
+INSERT INTO public.productos VALUES ('PROD0016', 'Yogurt Toni fresa 1 L', 'Yogurt Toni fresa 1 L', 'CAJ', 'UNI', 1.75000, 2.50000, true, 50, 100, 75, 0, 75, 'ACT');
+INSERT INTO public.productos VALUES ('PROD0017', 'Sardinas Isabel en salsa tomate 425 g', 'Sardinas Isabel en salsa tomate 425 g', 'CAJ', 'UNI', 1.30000, 1.95000, true, 80, 120, 90, 0, 110, 'ACT');
+INSERT INTO public.productos VALUES ('PROD0018', 'Lenteja seleccionada 500 g', 'Lenteja seleccionada 500 g', 'FUN', 'UNI', 0.75000, 1.15000, false, 100, 150, 110, 0, 140, 'ACT');
+INSERT INTO public.productos VALUES ('PROD0019', 'Fréjol canario 500 g', 'Fréjol canario 500 g', 'FUN', 'UNI', 0.95000, 1.45000, false, 90, 120, 80, 0, 130, 'ACT');
+INSERT INTO public.productos VALUES ('PROD0020', 'Detergente en polvo Deja 1 kg', 'Detergente en polvo Deja 1 kg', 'FUN', 'UNI', 2.15000, 3.15000, true, 70, 140, 100, 0, 110, 'ACT');
+INSERT INTO public.productos VALUES ('PROD0021', 'Cloro líquido Clorox 1 L', 'Cloro líquido Clorox 1 L', 'CAJ', 'UNI', 0.80000, 1.25000, true, 90, 150, 115, 0, 125, 'ACT');
+INSERT INTO public.productos VALUES ('PROD0022', 'Pasta dental Colgate Triple Acción 75ml', 'Pasta dental Colgate Triple Acción 75ml', 'CAJ', 'UNI', 1.10000, 1.65000, true, 80, 120, 85, 0, 115, 'ACT');
+INSERT INTO public.productos VALUES ('PROD0023', 'Chocolate en polvo Ricacao 400 g', 'Chocolate en polvo Ricacao 400 g', 'FUN', 'UNI', 1.95000, 2.85000, true, 60, 100, 70, 0, 90, 'ACT');
+INSERT INTO public.productos VALUES ('PROD0024', 'Galletas Amor oblea vainilla 175 g', 'Galletas Amor oblea vainilla 175 g', 'CAJ', 'UNI', 0.70000, 1.10000, true, 100, 180, 130, 0, 150, 'ACT');
+INSERT INTO public.productos VALUES ('PROD0025', 'Agua sin gas Guitig / Tesalia 1.5 L', 'Agua sin gas Guitig / Tesalia 1.5 L', 'PAQ', 'UNI', 0.45000, 0.75000, false, 150, 300, 220, 0, 230, 'ACT');
 
 
 ALTER TABLE public.productos ENABLE TRIGGER ALL;
@@ -812,7 +847,7 @@ INSERT INTO public.proxrec VALUES ('REC0007', 'PROD0006', 250, 250, 'ACT');
 INSERT INTO public.proxrec VALUES ('REC0008', 'PROD0007', 80, 80, 'ACT');
 INSERT INTO public.proxrec VALUES ('REC0009', 'PROD0009', 180, 180, 'ACT');
 INSERT INTO public.proxrec VALUES ('REC0010', 'PROD0010', 150, 150, 'ACT');
-INSERT INTO public.proxrec VALUES ('REC0011', 'PROD0011', 100, 100, 'ACT');n
+INSERT INTO public.proxrec VALUES ('REC0011', 'PROD0011', 100, 100, 'ACT');
 INSERT INTO public.proxrec VALUES ('REC0011', 'PROD0012', 120, 120, 'ACT');
 INSERT INTO public.proxrec VALUES ('REC0012', 'PROD0020', 140, 140, 'ACT');
 INSERT INTO public.proxrec VALUES ('REC0012', 'PROD0021', 150, 150, 'ACT');

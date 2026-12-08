@@ -1,6 +1,5 @@
 package proyectofinal.Widgets;
 
-import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.time.LocalDate;
@@ -15,8 +14,8 @@ public final class FiltrosEstadoFechaPanel extends JPanel {
   private static final String TODOS = "Todos los estados";
 
   private final AppComboBox estado = new AppComboBox();
-  private final AppTextField fechaDesde = new AppTextField(10);
-  private final AppTextField fechaHasta = new AppTextField(10);
+  private final CampoFecha fechaDesde = new CampoFecha();
+  private final CampoFecha fechaHasta = new CampoFecha();
   private final int columnaEstado;
   private final int columnaFechaDesde;
   private final int columnaFechaHasta;
@@ -44,15 +43,23 @@ public final class FiltrosEstadoFechaPanel extends JPanel {
     estado.setToolTipText("Filtrar por estado");
     estado.accion(e -> aplicarCambio());
 
-    prepararCampoFecha(fechaDesde, "Fecha inicial del rango");
-    prepararCampoFecha(fechaHasta, "Fecha final del rango");
+    fechaDesde.setToolTipText("Fecha inicial del rango");
+    fechaHasta.setToolTipText("Fecha final del rango");
+    fechaDesde.alCambiar(() -> {
+      desde = fechaDesde.getFecha();
+      aplicarCambio();
+    });
+    fechaHasta.alCambiar(() -> {
+      hasta = fechaHasta.getFecha();
+      aplicarCambio();
+    });
 
     add(new JLabel("Estado:"));
     add(estado);
     add(new JLabel("Desde:"));
-    add(crearSelectorFecha(fechaDesde, true));
+    add(fechaDesde);
     add(new JLabel("Hasta:"));
-    add(crearSelectorFecha(fechaHasta, false));
+    add(fechaHasta);
 
     AppButton limpiar = new AppButton("", "equis", 18);
     limpiar.setPreferredSize(new Dimension(30, 30));
@@ -100,47 +107,12 @@ public final class FiltrosEstadoFechaPanel extends JPanel {
         && (limiteHasta == null || !fechaRegistroDesde.isAfter(limiteHasta));
   }
 
-  private void prepararCampoFecha(AppTextField campo, String tooltip) {
-    campo.setEditable(false);
-    campo.setPreferredSize(new Dimension(95, 30));
-    campo.setToolTipText(tooltip);
-  }
-
-  private JPanel crearSelectorFecha(AppTextField campo, boolean esDesde) {
-    JPanel selector = new JPanel(new BorderLayout(4, 0));
-    selector.setOpaque(false);
-    selector.add(campo, BorderLayout.CENTER);
-
-    AppButton calendario = new AppButton("", "calendario", 18);
-    calendario.setPreferredSize(new Dimension(30, 30));
-    calendario.setToolTipText(esDesde ? "Seleccionar fecha inicial" : "Seleccionar fecha final");
-    calendario.accion(e -> seleccionarFecha(esDesde));
-    selector.add(calendario, BorderLayout.EAST);
-    return selector;
-  }
-
-  private void seleccionarFecha(boolean esDesde) {
-    LocalDate actual = esDesde ? desde : hasta;
-    LocalDate seleccionada = DatePickerDialog.seleccionar(this, actual == null ? LocalDate.now() : actual);
-    if (seleccionada == null) {
-      return;
-    }
-    if (esDesde) {
-      desde = seleccionada;
-      fechaDesde.setText(seleccionada.toString());
-    } else {
-      hasta = seleccionada;
-      fechaHasta.setText(seleccionada.toString());
-    }
-    aplicarCambio();
-  }
-
   private void limpiar() {
     estado.setSelectedIndex(0);
     desde = null;
     hasta = null;
-    fechaDesde.setText("");
-    fechaHasta.setText("");
+    fechaDesde.setFecha(null);
+    fechaHasta.setFecha(null);
     aplicarCambio();
   }
 

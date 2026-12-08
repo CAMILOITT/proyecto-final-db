@@ -85,13 +85,13 @@ public class MainFrame extends JFrame {
       case "asientos":
         return new AsientosFrame(this);
       case "inventarios":
-        return new ModuloPanel(this, "Inventarios");
+        return new ModuloPanel("Inventarios");
       case "talento":
-        return new ModuloPanel(this, "Talento Humano");
+        return new ModuloPanel("Talento Humano");
       case "contabilidad":
-        return new ModuloPanel(this, "Contabilidad");
+        return new ModuloPanel("Contabilidad");
       case "database":
-        return new ModuloPanel(this, "Base de datos");
+        return new ModuloPanel("Base de datos");
       case "reporte_facturas":
         return new ReporteFacturasFrame(this);
       case "modulo_reportes":
@@ -99,7 +99,7 @@ public class MainFrame extends JFrame {
       case "logs":
         return new LogsFrame(this);
       default:
-        return new ModuloPanel(this, clave);
+        return new ModuloPanel(clave);
     }
   }
 

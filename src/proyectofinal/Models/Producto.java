@@ -5,6 +5,7 @@ import java.math.BigDecimal;
 import proyectofinal.Enum.EstadoGeneral;
 
 public record Producto(String id,
+    String nombre,
     String descripcion,
     String umCompra,
     String umVenta,

@@ -44,6 +44,10 @@ public class FacturasController {
     return repository.productosParaCombo();
   }
 
+  public List<String[]> formasPago() throws SQLException {
+    return repository.formasPago();
+  }
+
   public List<Object[]> listarDetalleConProducto(String id) throws SQLException {
     return repository.listarDetalleConProducto(id);
   }

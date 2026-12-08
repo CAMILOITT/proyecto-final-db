@@ -39,6 +39,7 @@ import proyectofinal.Utils.Tema;
 import proyectofinal.Widgets.AppButton;
 import proyectofinal.Widgets.AppComboBox;
 import proyectofinal.Widgets.AppTextField;
+import proyectofinal.Widgets.CampoFecha;
 import proyectofinal.Widgets.DialogoVistaPreviaImpresion;
 import proyectofinal.Widgets.Paginador;
 import proyectofinal.Widgets.PanelTitulo;
@@ -70,8 +71,8 @@ public class ReporteFacturasFrame extends JPanel {
   private final AppComboBox cbCliente;
   private final AppComboBox cbCiudad;
   private final AppComboBox cbEstado;
-  private final AppTextField txtFechaDesde;
-  private final AppTextField txtFechaHasta;
+  private final CampoFecha txtFechaDesde;
+  private final CampoFecha txtFechaHasta;
 
   private final JLabel lblCabeceraInfo = new JLabel();
   private final JLabel lblUsuarioPie = new JLabel();
@@ -157,9 +158,9 @@ public class ReporteFacturasFrame extends JPanel {
 
     JPanel fila2 = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 4));
     fila2.setOpaque(false);
-    txtFechaDesde = new AppTextField(10).placeholder("YYYY-MM-DD");
+    txtFechaDesde = new CampoFecha();
     txtFechaDesde.setText("2025-01-01");
-    txtFechaHasta = new AppTextField(10).placeholder("YYYY-MM-DD");
+    txtFechaHasta = new CampoFecha();
     txtFechaHasta.setText(LocalDate.now().toString());
 
     AppButton btnBuscar = new AppButton("Buscar", "buscar").estiloAccion(Palette.COMPRAS);

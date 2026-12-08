@@ -9,6 +9,7 @@ import java.util.List;
 
 import proyectofinal.Enum.EstadoGeneral;
 import proyectofinal.Models.Cliente;
+import proyectofinal.Utils.GeneradorIds;
 import proyectofinal.config.Conexion;
 
 public class ClientesRepository {
@@ -38,8 +39,7 @@ public class ClientesRepository {
       String max = "CLI0000";
       if (rs.next())
         max = rs.getString(1);
-      int n = Integer.parseInt(max.substring(3)) + 1;
-      return String.format("CLI%04d", n);
+    return GeneradorIds.siguienteDesdeMaximo(max, "CLI", 4);
     }
   }
 
@@ -90,18 +90,6 @@ public class ClientesRepository {
       ps.setString(9, c.id());
       ps.executeUpdate();
     }
-  }
-
-  public List<String[]> ciudades() throws SQLException {
-    List<String[]> r = new ArrayList<>();
-    String sql = "SELECT id_ciudad, ciu_descripcion FROM ciudades ORDER BY ciu_descripcion";
-    try (Connection c = Conexion.get();
-        PreparedStatement ps = c.prepareStatement(sql);
-        ResultSet rs = ps.executeQuery()) {
-      while (rs.next())
-        r.add(new String[] { rs.getString("id_ciudad"), rs.getString("ciu_descripcion") });
-    }
-    return r;
   }
 
   public void cambiarEstado(String id, EstadoGeneral estado) throws SQLException {

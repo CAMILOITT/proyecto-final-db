@@ -7,5 +7,9 @@ public record Cuenta(String id,
     String tipo,
     int nivel,
     String descripcion,
-    EstadoGeneral estado) {
+    EstadoGeneral estado,
+    String idBanco,
+    String banco,
+    String numeroCuenta,
+    String tipoCuentaBancaria) {
 }

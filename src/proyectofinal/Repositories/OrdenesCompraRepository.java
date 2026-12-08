@@ -13,7 +13,6 @@ import java.util.List;
 import org.postgresql.util.PGobject;
 
 import proyectofinal.Enum.EstadoDocumento;
-import proyectofinal.Models.DatosOrdenCompra;
 import proyectofinal.Models.DetalleOrdenCompra;
 import proyectofinal.Models.OrdenCompra;
 import proyectofinal.config.Conexion;
@@ -27,13 +26,28 @@ import proyectofinal.config.Conexion;
  */
 public class OrdenesCompraRepository {
 
-  private static final String SQL_CREAR = "{ ? = call sp_crear_orden_compra(?, ?, ?) }";
+  private static final String SQL_CREAR = "{ ? = call public.sp_crear_orden_compra(?, ?, ?, ?, ?) }";
   // pgjdbc traduce la forma {call ...} a SELECT, que no puede invocar un
   // PROCEDURE; por eso se usa CALL explícito sobre CallableStatement.
-  private static final String SQL_ANULAR = "CALL sp_anular_orden_compra(?, ?)";
-  private static final String SQL_APROBAR = "CALL sp_aprobar_orden_compra(?, ?)";
-  private static final String SQL_LISTAR = "SELECT * FROM fn_listar_ordenes_compra()";
-  private static final String SQL_CONSULTAR = "SELECT * FROM fn_consultar_orden_compra(?)";
+  private static final String SQL_ACTUALIZAR = "CALL public.sp_actualizar_orden_compra(?, ?, ?, ?, ?, ?)";
+  private static final String SQL_ANULAR = "CALL public.sp_anular_orden_compra(?, ?)";
+  private static final String SQL_APROBAR = "CALL public.sp_aprobar_orden_compra(?, ?)";
+  private static final String SQL_LISTAR = """
+      SELECT id_compra, id_proveedor, prv_nombre, id_bodega, bod_nombre,
+             oc_fecha_hora, oc_fecha_entrega, oc_subtotal, oc_iva, oc_total, estado_oc
+      FROM public.vw_ordenes_compra
+      ORDER BY oc_fecha_hora DESC, id_compra DESC
+      """;
+  private static final String SQL_CONSULTAR = """
+      SELECT c.id_compra, c.id_proveedor, c.prv_nombre, c.id_bodega, c.bod_nombre,
+             c.oc_fecha_hora, c.oc_fecha_entrega, c.oc_subtotal, c.oc_iva, c.oc_total,
+             c.estado_oc, d.id_producto, d.pro_descripcion, d.pxo_cantidad,
+             d.pxo_valor, d.estado_pxoc
+      FROM public.vw_ordenes_compra c
+      LEFT JOIN public.vw_detalle_orden_compra d ON d.id_compra = c.id_compra
+      WHERE c.id_compra = ?
+      ORDER BY d.id_producto
+      """;
   private static final String USUARIO_POR_DEFECTO = "admin";
 
   // ------------------------------------------------------------------
@@ -43,7 +57,7 @@ public class OrdenesCompraRepository {
   public List<OrdenCompra> listar() throws SQLException {
     List<OrdenCompra> resultado = new ArrayList<>();
     Connection c = Conexion.get();
-    try (CallableStatement cs = c.prepareCall(SQL_LISTAR);
+    try (PreparedStatement cs = c.prepareStatement(SQL_LISTAR);
         ResultSet rs = cs.executeQuery()) {
       while (rs.next()) {
         resultado.add(mapearCabecera(rs));
@@ -58,7 +72,7 @@ public class OrdenesCompraRepository {
 
   public OrdenCompra buscarPorCodigo(String codigo) throws SQLException {
     Connection c = Conexion.get();
-    try (CallableStatement cs = c.prepareCall(SQL_CONSULTAR)) {
+    try (PreparedStatement cs = c.prepareStatement(SQL_CONSULTAR)) {
       cs.setString(1, codigo);
       try (ResultSet rs = cs.executeQuery()) {
         if (rs.next()) {
@@ -69,24 +83,10 @@ public class OrdenesCompraRepository {
     return null;
   }
 
-  public DatosOrdenCompra datosComplementarios(String codigo) throws SQLException {
-    String sql = "SELECT id_bodega, oc_fecha_entrega FROM compras WHERE id_compra = ?";
-    Connection c = Conexion.get();
-    try (PreparedStatement ps = c.prepareStatement(sql)) {
-      ps.setString(1, codigo);
-      try (ResultSet rs = ps.executeQuery()) {
-        if (rs.next()) {
-          return new DatosOrdenCompra(rs.getString("id_bodega"), rs.getDate("oc_fecha_entrega"));
-        }
-      }
-    }
-    return null;
-  }
-
   public List<DetalleOrdenCompra> listarDetalle(String ocCodigo) throws SQLException {
     List<DetalleOrdenCompra> resultado = new ArrayList<>();
     Connection c = Conexion.get();
-    try (CallableStatement cs = c.prepareCall(SQL_CONSULTAR)) {
+    try (PreparedStatement cs = c.prepareStatement(SQL_CONSULTAR)) {
       cs.setString(1, ocCodigo);
       try (ResultSet rs = cs.executeQuery()) {
         while (rs.next()) {
@@ -101,7 +101,7 @@ public class OrdenesCompraRepository {
               null,
               rs.getString("id_compra"),
               idProducto,
-              null,
+              rs.getString("pro_descripcion"),
               BigDecimal.valueOf(cantidad),
               rs.getBigDecimal("pxo_valor"),
               EstadoDocumento.fromCodigo(rs.getString("estado_pxoc"))));
@@ -117,17 +117,10 @@ public class OrdenesCompraRepository {
    * @return el id generado por la base de datos (por ejemplo OC0013).
    */
   public String crear(OrdenCompra orden, List<DetalleOrdenCompra> detalles, String usuario,
-      String bodegaCodigo, EstadoDocumento estadoDeseado) throws SQLException {
+      String bodegaCodigo) throws SQLException {
     if (orden == null || bodegaCodigo == null || bodegaCodigo.trim().isEmpty()) {
       throw new SQLException("La orden y la bodega son obligatorias.");
     }
-    EstadoDocumento estado = estadoDeseado == null ? EstadoDocumento.ABIERTO : estadoDeseado;
-    if (estado != EstadoDocumento.ABIERTO
-        && estado != EstadoDocumento.APROBADO
-        && estado != EstadoDocumento.ANULADO) {
-      throw new SQLException("El estado seleccionado no es válido.");
-    }
-
     PGobject json = new PGobject();
     json.setType("jsonb");
     json.setValue(construirDetallesJson(detalles));
@@ -138,28 +131,16 @@ public class OrdenesCompraRepository {
       try (CallableStatement cs = c.prepareCall(SQL_CREAR)) {
         cs.registerOutParameter(1, Types.VARCHAR);
         cs.setString(2, orden.provCodigo());
-        cs.setObject(3, json);
-        cs.setString(4, usuario(usuario));
+        cs.setString(3, bodegaCodigo);
+        if (orden.ocFechaEntregaEstimada() == null) {
+          cs.setNull(4, Types.DATE);
+        } else {
+          cs.setDate(4, orden.ocFechaEntregaEstimada());
+        }
+        cs.setObject(5, json);
+        cs.setString(6, usuario(usuario));
         cs.execute();
-
         String idCompra = cs.getString(1);
-        try (PreparedStatement ps = c.prepareStatement(
-            "UPDATE compras SET id_bodega = ?, oc_fecha_entrega = ? WHERE id_compra = ?")) {
-          ps.setString(1, bodegaCodigo);
-          ps.setDate(2, orden.ocFechaEntregaEstimada());
-          ps.setString(3, idCompra);
-          if (ps.executeUpdate() != 1) {
-            throw new SQLException("No se pudo guardar la bodega de la orden.");
-          }
-        }
-        if (estado == EstadoDocumento.APROBADO || estado == EstadoDocumento.ANULADO) {
-          String sqlEstado = estado == EstadoDocumento.APROBADO ? SQL_APROBAR : SQL_ANULAR;
-          try (CallableStatement csEstado = c.prepareCall(sqlEstado)) {
-            csEstado.setString(1, idCompra);
-            csEstado.setString(2, usuario(usuario));
-            csEstado.execute();
-          }
-        }
         c.commit();
         return idCompra;
       } catch (SQLException e) {
@@ -172,65 +153,30 @@ public class OrdenesCompraRepository {
   }
 
   /** Actualiza la cabecera y el detalle de una orden que todavía está abierta. */
-  public void actualizar(String id, OrdenCompra orden, List<DetalleOrdenCompra> detalles, String bodegaCodigo)
-      throws SQLException {
+  public void actualizar(String id, OrdenCompra orden, List<DetalleOrdenCompra> detalles, String bodegaCodigo,
+      String usuario) throws SQLException {
     if (id == null || id.trim().isEmpty() || orden == null || bodegaCodigo == null
         || bodegaCodigo.trim().isEmpty() || detalles == null || detalles.isEmpty()) {
       throw new SQLException("La orden, la bodega y sus líneas son obligatorias.");
     }
-    for (DetalleOrdenCompra detalle : detalles) {
-      if (detalle == null || detalle.prodCodigo() == null || detalle.prodCodigo().trim().isEmpty()
-          || detalle.dtocCantidad() == null || detalle.dtocPrecioUnitario() == null) {
-        throw new SQLException("Todas las líneas deben tener producto, cantidad y precio.");
-      }
-      try {
-        if (detalle.dtocCantidad().intValueExact() <= 0 || detalle.dtocPrecioUnitario().signum() < 0) {
-          throw new SQLException("La cantidad debe ser positiva y el precio no puede ser negativo.");
-        }
-      } catch (ArithmeticException e) {
-        throw new SQLException("La cantidad debe ser un número entero.", e);
-      }
-    }
-
+    PGobject json = new PGobject();
+    json.setType("jsonb");
+    json.setValue(construirDetallesJson(detalles));
     Connection c = Conexion.get();
     try {
       c.setAutoCommit(false);
-      try (PreparedStatement ps = c.prepareStatement(
-          "UPDATE compras SET id_proveedor = ?, id_bodega = ?, oc_fecha_entrega = ?, "
-              + "oc_subtotal = ?, oc_iva = ? "
-              + "WHERE id_compra = ? AND estado_oc = ?")) {
-        ps.setString(1, orden.provCodigo());
-        ps.setString(2, bodegaCodigo);
-        ps.setDate(3, orden.ocFechaEntregaEstimada());
-        ps.setBigDecimal(4, orden.ocSubtotal());
-        ps.setBigDecimal(5, orden.ocIva());
-        ps.setString(6, id);
-        ps.setString(7, EstadoDocumento.ABIERTO.getCodigo());
-        if (ps.executeUpdate() != 1) {
-          throw new SQLException("Solo se pueden modificar órdenes de compra abiertas.");
+      try (CallableStatement cs = c.prepareCall(SQL_ACTUALIZAR)) {
+        cs.setString(1, id);
+        cs.setString(2, orden.provCodigo());
+        cs.setString(3, bodegaCodigo);
+        if (orden.ocFechaEntregaEstimada() == null) {
+          cs.setNull(4, Types.DATE);
+        } else {
+          cs.setDate(4, orden.ocFechaEntregaEstimada());
         }
-      }
-
-      try (PreparedStatement borrar = c.prepareStatement("DELETE FROM proxoc WHERE id_compra = ?");
-          PreparedStatement insertar = c.prepareStatement(
-              "INSERT INTO proxoc (id_compra, id_producto, pxo_cantidad, pxo_valor, estado_pxoc) "
-                  + "VALUES (?, ?, ?, ?, ?)")) {
-        borrar.setString(1, id);
-        borrar.executeUpdate();
-        if (detalles != null) {
-          for (DetalleOrdenCompra detalle : detalles) {
-            if (detalle == null) {
-              continue;
-            }
-            insertar.setString(1, id);
-            insertar.setString(2, detalle.prodCodigo());
-            insertar.setInt(3, detalle.dtocCantidad().intValueExact());
-            insertar.setBigDecimal(4, detalle.dtocPrecioUnitario());
-            insertar.setString(5, EstadoDocumento.ABIERTO.getCodigo());
-            insertar.addBatch();
-          }
-          insertar.executeBatch();
-        }
+        cs.setObject(5, json);
+        cs.setString(6, usuario(usuario));
+        cs.execute();
       }
       c.commit();
     } catch (SQLException e) {
@@ -285,10 +231,9 @@ public class OrdenesCompraRepository {
 
   public List<String[]> listarProveedores() throws SQLException {
     List<String[]> resultado = new ArrayList<>();
-    String sql = "SELECT id_proveedor, prv_nombre FROM proveedores WHERE estado_prv = 'ACT' ORDER BY prv_nombre";
     Connection c = Conexion.get();
-    try (PreparedStatement ps = c.prepareStatement(sql);
-        ResultSet rs = ps.executeQuery()) {
+    try (CallableStatement cs = c.prepareCall("SELECT * FROM public.fn_proveedores_orden_compra()");
+        ResultSet rs = cs.executeQuery()) {
       while (rs.next()) {
         resultado.add(new String[] { rs.getString("id_proveedor"), rs.getString("prv_nombre") });
       }
@@ -298,11 +243,9 @@ public class OrdenesCompraRepository {
 
   public List<String[]> listarBodegas() throws SQLException {
     List<String[]> resultado = new ArrayList<>();
-    String sql = "SELECT id_bodega, bod_nombre FROM bodegas "
-        + "WHERE estado_bod = 'ACT' ORDER BY bod_nombre";
     Connection c = Conexion.get();
-    try (PreparedStatement ps = c.prepareStatement(sql);
-        ResultSet rs = ps.executeQuery()) {
+    try (CallableStatement cs = c.prepareCall("SELECT * FROM public.fn_bodegas_orden_compra()");
+        ResultSet rs = cs.executeQuery()) {
       while (rs.next()) {
         resultado.add(new String[] { rs.getString("id_bodega"), rs.getString("bod_nombre") });
       }
@@ -312,10 +255,9 @@ public class OrdenesCompraRepository {
 
   public List<String[]> listarUnidades() throws SQLException {
     List<String[]> resultado = new ArrayList<>();
-    String sql = "SELECT id_unidad_medida, um_descripcion FROM unidades_medidas ORDER BY um_descripcion";
     Connection c = Conexion.get();
-    try (PreparedStatement ps = c.prepareStatement(sql);
-        ResultSet rs = ps.executeQuery()) {
+    try (CallableStatement cs = c.prepareCall("SELECT * FROM public.fn_unidades_orden_compra()");
+        ResultSet rs = cs.executeQuery()) {
       while (rs.next()) {
         resultado.add(new String[] { rs.getString("id_unidad_medida"), rs.getString("um_descripcion") });
       }
@@ -325,10 +267,9 @@ public class OrdenesCompraRepository {
 
   public List<String[]> listarProductos() throws SQLException {
     List<String[]> resultado = new ArrayList<>();
-    String sql = "SELECT id_producto, pro_descripcion, pro_valor_compra, pro_grava_iva FROM productos WHERE estado_prod = 'ACT' ORDER BY pro_descripcion";
     Connection c = Conexion.get();
-    try (PreparedStatement ps = c.prepareStatement(sql);
-        ResultSet rs = ps.executeQuery()) {
+    try (CallableStatement cs = c.prepareCall("SELECT * FROM public.fn_productos_orden_compra()");
+        ResultSet rs = cs.executeQuery()) {
       while (rs.next()) {
         BigDecimal costo = rs.getBigDecimal("pro_valor_compra");
         boolean iva = rs.getBoolean("pro_grava_iva");
@@ -345,10 +286,9 @@ public class OrdenesCompraRepository {
 
   public List<String[]> listarDepartamentos() throws SQLException {
     List<String[]> resultado = new ArrayList<>();
-    String sql = "SELECT id_departamento, dep_nombre FROM departamentos WHERE estado_dep = 'ACT' ORDER BY dep_nombre";
     Connection c = Conexion.get();
-    try (PreparedStatement ps = c.prepareStatement(sql);
-        ResultSet rs = ps.executeQuery()) {
+    try (CallableStatement cs = c.prepareCall("SELECT * FROM public.fn_departamentos_orden_compra()");
+        ResultSet rs = cs.executeQuery()) {
       while (rs.next()) {
         resultado.add(new String[] { rs.getString("id_departamento"), rs.getString("dep_nombre") });
       }
@@ -358,10 +298,9 @@ public class OrdenesCompraRepository {
 
   public List<String[]> listarEmpleados() throws SQLException {
     List<String[]> resultado = new ArrayList<>();
-    String sql = "SELECT id_empleado, emp_nombre1, emp_apellido1, emp_apellido2 FROM empleados WHERE estado_emp = 'ACT' ORDER BY emp_apellido1, emp_nombre1";
     Connection c = Conexion.get();
-    try (PreparedStatement ps = c.prepareStatement(sql);
-        ResultSet rs = ps.executeQuery()) {
+    try (CallableStatement cs = c.prepareCall("SELECT * FROM public.fn_empleados_orden_compra()");
+        ResultSet rs = cs.executeQuery()) {
       while (rs.next()) {
         String nom = rs.getString("emp_nombre1");
         String a1 = rs.getString("emp_apellido1");
@@ -422,9 +361,12 @@ public class OrdenesCompraRepository {
         null,
         null,
         rs.getString("id_proveedor"),
+        rs.getString("prv_nombre"),
+        rs.getString("id_bodega"),
+        rs.getString("bod_nombre"),
         null,
         rs.getTimestamp("oc_fecha_hora"),
-        null,
+        rs.getDate("oc_fecha_entrega"),
         valor(rs, "oc_subtotal"),
         BigDecimal.ZERO,
         valor(rs, "oc_iva"),
@@ -463,17 +405,18 @@ public class OrdenesCompraRepository {
     if (detalles != null) {
       boolean primero = true;
       for (DetalleOrdenCompra d : detalles) {
-        if (d == null) {
-          continue;
-        }
         if (!primero) {
           sb.append(',');
         }
         primero = false;
-        int cantidad = d.dtocCantidad() == null ? 0 : d.dtocCantidad().intValue();
+        if (d == null) {
+          sb.append("null");
+          continue;
+        }
+        BigDecimal cantidad = d.dtocCantidad() == null ? BigDecimal.ZERO : d.dtocCantidad();
         BigDecimal valor = d.dtocPrecioUnitario() == null ? BigDecimal.ZERO : d.dtocPrecioUnitario();
         sb.append("{\"id_producto\":\"").append(escaparJson(d.prodCodigo()))
-            .append("\",\"cantidad\":").append(cantidad)
+            .append("\",\"cantidad\":").append(cantidad.stripTrailingZeros().toPlainString())
             .append(",\"valor\":").append(valor.toPlainString())
             .append('}');
       }

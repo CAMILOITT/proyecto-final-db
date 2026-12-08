@@ -5,11 +5,13 @@ import java.util.List;
 
 import proyectofinal.Enum.EstadoGeneral;
 import proyectofinal.Models.Proveedor;
+import proyectofinal.Repositories.CatalogosRepository;
 import proyectofinal.Repositories.ProveedoresRepository;
 
 public class ProveedoresController {
 
   private final ProveedoresRepository repository = new ProveedoresRepository();
+  private final CatalogosRepository catalogosRepository = new CatalogosRepository();
 
   public List<Proveedor> listar() throws SQLException {
     return repository.listar();
@@ -32,7 +34,7 @@ public class ProveedoresController {
   }
 
   public List<String[]> ciudades() throws SQLException {
-    return repository.ciudades();
+    return catalogosRepository.ciudades();
   }
 
   public void eliminar(String id) throws SQLException {

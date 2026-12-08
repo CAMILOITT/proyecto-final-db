@@ -98,7 +98,7 @@ public class ClienteDialog extends DialogoFormulario {
       Mensajes.error(this, msg);
       return false;
     }
-    msg = Validaciones.maximo(nombre, 100, "Nombre");
+    msg = Validaciones.maximo(nombre, 60, "Nombre");
     if (msg != null) {
       Mensajes.error(this, msg);
       return false;

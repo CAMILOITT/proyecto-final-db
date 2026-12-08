@@ -4,6 +4,7 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.Insets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -12,7 +13,6 @@ import java.util.function.Consumer;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JPanel;
-import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
 
 import proyectofinal.Utils.Palette;
@@ -40,17 +40,9 @@ public class MenuDespegable extends JPanel {
     setAlignmentX(Component.LEFT_ALIGNMENT);
 
     encabezado = new AppButton(titulo, icono, 18);
-    encabezado.setFont(encabezado.getFont().deriveFont(Font.BOLD, 13f));
-    encabezado.setForeground(Color.BLACK);
+    encabezado.estiloMenu(Color.BLACK, true, new Insets(5, 12, 5, 12),
+        34, 10, Font.BOLD, 13f);
     encabezado.setBackground(color);
-    encabezado.setHorizontalAlignment(SwingConstants.LEFT);
-    encabezado.setHorizontalTextPosition(SwingConstants.RIGHT);
-    encabezado.setIconTextGap(10);
-    encabezado.setFocusPainted(false);
-    encabezado.setBorderPainted(false);
-    encabezado.setContentAreaFilled(true);
-    encabezado.setMargin(new java.awt.Insets(5, 12, 5, 12));
-    encabezado.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
     encabezado.setToolTipText("Módulo de " + titulo);
     encabezado.setAlignmentX(Component.LEFT_ALIGNMENT);
 
@@ -66,16 +58,8 @@ public class MenuDespegable extends JPanel {
       }
 
       AppButton boton = new AppButton(subtitulo, icono, 14);
-      boton.setFont(boton.getFont().deriveFont(Font.PLAIN, 11f));
-      boton.setForeground(new Color(70, 70, 70));
-      boton.setHorizontalAlignment(SwingConstants.LEFT);
-      boton.setHorizontalTextPosition(SwingConstants.RIGHT);
-      boton.setIconTextGap(8);
-      boton.setBorderPainted(false);
-      boton.setContentAreaFilled(false);
-      boton.setFocusPainted(false);
-      boton.setMargin(new java.awt.Insets(3, 20, 3, 10));
-      boton.setMaximumSize(new Dimension(Integer.MAX_VALUE, 26));
+      boton.estiloMenu(new Color(70, 70, 70), false, new Insets(3, 20, 3, 10),
+          26, 8, Font.PLAIN, 11f);
       boton.setToolTipText(subtitulo);
       boton.accion(e -> alSeleccionar.accept(clave));
       boton.setAlignmentX(Component.LEFT_ALIGNMENT);

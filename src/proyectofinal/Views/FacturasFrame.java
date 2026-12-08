@@ -37,6 +37,7 @@ import proyectofinal.Utils.Validaciones;
 import proyectofinal.Widgets.AppButton;
 import proyectofinal.Widgets.AppComboBox;
 import proyectofinal.Widgets.AppTextField;
+import proyectofinal.Widgets.CampoFecha;
 import proyectofinal.Widgets.BuscadorComboBox;
 import proyectofinal.Widgets.DialogoVistaPreviaImpresion;
 import proyectofinal.Widgets.FiltrosEstadoFechaPanel;
@@ -59,13 +60,13 @@ public class FacturasFrame extends JPanel {
 
   private final BuscadorComboBox comboBuscar = new BuscadorComboBox();
   private final AppTextField txtCodigo = new AppTextField(12);
-  private final AppTextField txtFecha = new AppTextField(12);
+  private final CampoFecha txtFecha = new CampoFecha();
   private final AppComboBox comboCliente = new AppComboBox(new String[0]);
   private final AppTextField txtRuc = new AppTextField(14);
   private final AppTextField txtDireccion = new AppTextField(30);
   private final AppTextField txtTelefono = new AppTextField(14);
   private final AppTextField txtCiudad = new AppTextField(14);
-  private final AppComboBox comboFormaPago = new AppComboBox("Efectivo", "Transferencia", "Tarjeta", "Crédito 30 días");
+  private final AppComboBox comboFormaPago = new AppComboBox(new String[0]);
   private final AppTextField txtVendedor = new AppTextField(14);
   private final AppTextField txtEstado = new AppTextField(6);
   private final AppTextField txtDescripcion = new AppTextField(40);
@@ -88,6 +89,7 @@ public class FacturasFrame extends JPanel {
 
   private List<String[]> clientesData = new ArrayList<>();
   private List<String[]> productosData = new ArrayList<>();
+  private List<String[]> formasPagoData = new ArrayList<>();
 
   public FacturasFrame(MainFrame padre) {
     this.padre = padre;
@@ -205,12 +207,12 @@ public class FacturasFrame extends JPanel {
 
   private ListadoPanel crearListado() {
     String[] columnas = {
-        "Anular", "Editar", "Código", "Fecha", "Cliente", "Descripción",
+        "Anular", "Editar", "Código", "Fecha", "Cliente", "Forma de pago", "Descripción",
         "Subtotal", "IVA", "Total", "Estado"
     };
-    int[] anchos = { 70, 70, 100, 120, 180, 240, 100, 90, 100, 80 };
+    int[] anchos = { 70, 70, 100, 120, 180, 130, 240, 100, 90, 100, 80 };
     ListadoPanel panel = new ListadoPanel(padre, "Facturas", Palette.VENTAS, columnas, anchos,
-        2, 9, new int[] { 6, 7, 8 },
+        2, 10, new int[] { 7, 8, 9 },
         () -> {
           List<Vector<Object>> filas = new ArrayList<>();
           for (Object[] factura : controlador.listar()) {
@@ -218,7 +220,7 @@ public class FacturasFrame extends JPanel {
             filas.add(new Vector<>(java.util.Arrays.asList(
                 "", "", factura[0],
                 fecha == null ? "" : fecha.toLocalDateTime().toLocalDate().toString(),
-                factura[2], factura[3], factura[4], factura[5], factura[6], factura[7])));
+                factura[2], factura[3], factura[4], factura[5], factura[6], factura[7], factura[8])));
           }
           return filas;
         },
@@ -461,6 +463,11 @@ public class FacturasFrame extends JPanel {
 
   private void cargarCatalogos() {
     try {
+      comboFormaPago.removeAllItems();
+      formasPagoData = controlador.formasPago();
+      for (String[] formaPago : formasPagoData)
+        comboFormaPago.addItem(formaPago[1]);
+
       clientesData = controlador.clientesParaCombo();
       comboCliente.removeAllItems();
       for (String[] c : clientesData)
@@ -507,6 +514,8 @@ public class FacturasFrame extends JPanel {
     txtFecha.setText(LocalDate.now().toString());
     txtEstado.setText(EstadoDocumento.ABIERTO.getCodigo());
     txtDescripcion.setText("");
+    if (comboFormaPago.getItemCount() > 0)
+      comboFormaPago.setSelectedIndex(0);
     modeloDetalle.setRowCount(0);
     recalcularTotales();
   }
@@ -537,6 +546,15 @@ public class FacturasFrame extends JPanel {
     txtFecha.setText(f.fechaHora() == null ? "" : f.fechaHora().toString().substring(0, 10));
     txtEstado.setText(f.estado().getCodigo());
     txtDescripcion.setText(f.descripcion() == null ? "" : f.descripcion());
+    comboFormaPago.setSelectedIndex(-1);
+    if (f.idFormaPago() != null) {
+      for (int i = 0; i < formasPagoData.size(); i++) {
+        if (formasPagoData.get(i)[0].equals(f.idFormaPago())) {
+          comboFormaPago.setSelectedIndex(i);
+          break;
+        }
+      }
+    }
     // seleccionar cliente
     for (int i = 0; i < comboCliente.getItemCount(); i++) {
       String item = comboCliente.getItemAt(i);
@@ -725,8 +743,12 @@ public class FacturasFrame extends JPanel {
     BigDecimal subtotal = sub15.add(sub0).subtract(descuento);
     BigDecimal total = subtotal.add(iva);
 
-    String formaPago = comboFormaPago.getSelectedItem() == null ? "" : comboFormaPago.getSelectedItem().toString();
-    String desc = formaPago + " - " + txtDescripcion.getText().trim();
+    String idFormaPago = idFormaPagoSeleccionada();
+    if (idFormaPago.isEmpty()) {
+      JOptionPane.showMessageDialog(this, "Seleccione una forma de pago", "Aviso", JOptionPane.WARNING_MESSAGE);
+      return;
+    }
+    String desc = txtDescripcion.getText().trim();
 
     Timestamp fecha;
     try {
@@ -748,7 +770,8 @@ public class FacturasFrame extends JPanel {
       detalles.add(new DetalleFactura(facturaActual, prod, cant, valor, EstadoDocumento.ABIERTO));
     }
 
-    Factura factura = new Factura(facturaActual, idCliente, null, desc, fecha, subtotal, iva, EstadoDocumento.ABIERTO);
+    Factura factura = new Factura(facturaActual, idCliente, null, idFormaPago,
+        desc, fecha, subtotal, iva, EstadoDocumento.ABIERTO);
     try {
       controlador.guardar(factura, detalles);
       txtEstado.setText(EstadoDocumento.ABIERTO.getCodigo());
@@ -831,8 +854,8 @@ public class FacturasFrame extends JPanel {
       BigDecimal iva = sub15.multiply(new BigDecimal("0.15"));
       BigDecimal total = sub15.add(sub0).subtract(descuento).add(iva);
 
-      String formaPago = comboFormaPago.getSelectedItem() == null ? ""
-          : comboFormaPago.getSelectedItem().toString();
+      Object seleccionadoFormaPago = comboFormaPago.getSelectedItem();
+      String formaPago = seleccionadoFormaPago == null ? "" : seleccionadoFormaPago.toString();
 
       FacturaDocumentoImprimible documento = new FacturaDocumentoImprimible(
           facturaActual,
@@ -870,5 +893,10 @@ public class FacturasFrame extends JPanel {
     } catch (NumberFormatException e) {
       return BigDecimal.ZERO;
     }
+  }
+
+  private String idFormaPagoSeleccionada() {
+    int indice = comboFormaPago.getSelectedIndex();
+    return indice < 0 || indice >= formasPagoData.size() ? "" : formasPagoData.get(indice)[0];
   }
 }

@@ -11,6 +11,7 @@ import java.util.List;
 import proyectofinal.Enum.EstadoDocumento;
 import proyectofinal.Models.Ajuste;
 import proyectofinal.Models.DetalleAjuste;
+import proyectofinal.Utils.GeneradorIds;
 import proyectofinal.config.Conexion;
 
 public class AjustesRepository {
@@ -25,8 +26,7 @@ public class AjustesRepository {
       if (rs.next())
         max = rs.getString(1);
 
-      int n = Integer.parseInt(max.substring(3)) + 1;
-      return String.format("AJU%06d", n);
+      return GeneradorIds.siguienteDesdeMaximo(max, "AJU", 6);
     }
   }
 

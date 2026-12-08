@@ -133,7 +133,7 @@ public class ListadoPanel extends JPanel {
 
     for (int columna = 0; columna < 2; columna++) {
       final String accionTexto = columnas[columna];
-      final boolean esEdicion = "Editar".equalsIgnoreCase(accionTexto);
+      final boolean esEdicion = accionTexto.toLowerCase(java.util.Locale.ROOT).contains("editar");
       final AccionId accion = esEdicion ? editar : eliminar;
       String icono = esEdicion ? "lapiz" : "equis";
       Color color = esEdicion ? Palette.AZUL_PILL : Palette.PELIGRO;

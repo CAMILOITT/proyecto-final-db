@@ -4,6 +4,8 @@ import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.Window;
 import java.awt.event.KeyEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 
 import javax.swing.InputMap;
 import javax.swing.JComponent;
@@ -29,7 +31,7 @@ public abstract class DialogoFormulario extends JDialog {
     JPanel sur = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 8));
     sur.setOpaque(false);
     AppButton cancelar = new AppButton("Cancelar", "equis");
-    cancelar.accion(e -> dispose());
+    cancelar.accion(e -> cerrar());
     AppButton guardar = new AppButton("Guardar", "guardar").primario();
     guardar.accion(e -> {
       if (guardar()) {
@@ -46,12 +48,18 @@ public abstract class DialogoFormulario extends JDialog {
     getRootPane().getActionMap().put("cerrar", new javax.swing.AbstractAction() {
       @Override
       public void actionPerformed(java.awt.event.ActionEvent e) {
-        dispose();
+        cerrar();
       }
     });
     im.put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "cerrar");
 
-    setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+    setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+    addWindowListener(new WindowAdapter() {
+      @Override
+      public void windowClosing(WindowEvent e) {
+        cerrar();
+      }
+    });
     setResizable(false);
     pack();
     setLocationRelativeTo(owner);
@@ -63,4 +71,14 @@ public abstract class DialogoFormulario extends JDialog {
   }
 
   protected abstract boolean guardar();
+
+  protected boolean confirmarCierre() {
+    return true;
+  }
+
+  private void cerrar() {
+    if (confirmarCierre()) {
+      dispose();
+    }
+  }
 }

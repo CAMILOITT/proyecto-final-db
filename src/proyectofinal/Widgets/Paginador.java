@@ -1,21 +1,26 @@
 package proyectofinal.Widgets;
 
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Dimension;
+import java.awt.Graphics;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Vector;
 
+import javax.swing.BorderFactory;
+import javax.swing.Icon;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.table.DefaultTableModel;
 
+import proyectofinal.Utils.Iconos;
 import proyectofinal.Utils.Palette;
 
 public class Paginador {
@@ -37,7 +42,7 @@ public class Paginador {
     this.scroll = scroll;
     this.contador = contador;
 
-    barra = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 4));
+    barra = new JPanel(new FlowLayout(FlowLayout.CENTER, 4, 4));
     barra.setOpaque(false);
 
     if (scroll != null) {
@@ -111,84 +116,146 @@ public class Paginador {
   private void reconstruirBotones(int totalPaginas) {
     barra.removeAll();
 
-    AppButton ant = new AppButton("Anterior", "regresar");
-    ant.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-    ant.setBorderPainted(false);
-    ant.setFocusPainted(false);
-    prepararBotonPaginacion(ant);
-    ant.setEnabled(paginaActual > 0);
-    ant.accion(e -> {
+    AppButton primera = crearBotonNavegacion("regresar", "Primera página", true);
+    primera.setEnabled(paginaActual > 0);
+    primera.accion(e -> {
+      paginaActual = 0;
+      render();
+    });
+    barra.add(primera);
+
+    AppButton anterior = crearBotonNavegacion("regresar", "Página anterior", false);
+    anterior.setEnabled(paginaActual > 0);
+    anterior.accion(e -> {
       if (paginaActual > 0) {
         paginaActual--;
         render();
       }
     });
-    barra.add(ant.build());
+    barra.add(anterior);
 
-    if (totalPaginas <= 12) {
+    if (totalPaginas <= 7) {
       for (int i = 0; i < totalPaginas; i++) {
+        agregarBotonPagina(i);
+      }
+    } else if (paginaActual <= 2) {
+      for (int i = 0; i < 3; i++) {
+        agregarBotonPagina(i);
+      }
+      agregarEllipsis();
+      agregarBotonPagina(totalPaginas - 1);
+    } else if (paginaActual >= totalPaginas - 3) {
+      agregarBotonPagina(0);
+      agregarEllipsis();
+      for (int i = totalPaginas - 3; i < totalPaginas; i++) {
         agregarBotonPagina(i);
       }
     } else {
       agregarBotonPagina(0);
-      if (paginaActual > 3) {
-        barra.add(new JLabel("..."));
-      }
-      int inicio = Math.max(1, paginaActual - 2);
-      int fin = Math.min(totalPaginas - 2, paginaActual + 2);
-      for (int i = inicio; i <= fin; i++) {
+      agregarEllipsis();
+      for (int i = paginaActual - 1; i <= paginaActual + 1; i++) {
         agregarBotonPagina(i);
       }
-      if (paginaActual < totalPaginas - 4) {
-        barra.add(new JLabel("..."));
-      }
+      agregarEllipsis();
       agregarBotonPagina(totalPaginas - 1);
     }
 
-    AppButton sig = new AppButton("Siguiente", "flecha-derecha");
-    sig.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-    sig.setBorderPainted(false);
-    sig.setFocusPainted(false);
-    prepararBotonPaginacion(sig);
-    sig.setEnabled(paginaActual < totalPaginas - 1);
-    sig.accion(e -> {
+    AppButton siguiente = crearBotonNavegacion("flecha-derecha", "Página siguiente", false);
+    siguiente.setEnabled(paginaActual < totalPaginas - 1);
+    siguiente.accion(e -> {
       if (paginaActual < totalPaginas - 1) {
         paginaActual++;
         render();
       }
     });
-    barra.add(sig.build());
+    barra.add(siguiente);
+
+    AppButton ultima = crearBotonNavegacion("flecha-derecha", "Última página", true);
+    ultima.setEnabled(paginaActual < totalPaginas - 1);
+    ultima.accion(e -> {
+      paginaActual = totalPaginas - 1;
+      render();
+    });
+    barra.add(ultima);
 
     barra.revalidate();
     barra.repaint();
   }
 
+  private AppButton crearBotonNavegacion(String icono, String tooltip, boolean doble) {
+    AppButton boton = new AppButton("", icono, 14);
+    Icon iconoNavegacion = Iconos.imagenColor(icono, 14, new Color(100, 105, 110));
+    if (doble) {
+      iconoNavegacion = crearIconoDoble(icono);
+    }
+    boton.setIcon(iconoNavegacion);
+    boton.setToolTipText(tooltip);
+    prepararBotonPaginacion(boton);
+    boton.setBackground(new Color(245, 245, 243));
+    boton.setBorder(BorderFactory.createLineBorder(new Color(235, 235, 232)));
+    return boton;
+  }
+
+  private Icon crearIconoDoble(String nombre) {
+    Icon flecha = Iconos.imagenColor(nombre, 9, new Color(100, 105, 110));
+    if (flecha == null) {
+      return null;
+    }
+    return new Icon() {
+      @Override
+      public void paintIcon(Component componente, Graphics grafico, int x, int y) {
+        flecha.paintIcon(componente, grafico, x, y);
+        flecha.paintIcon(componente, grafico, x + 6, y);
+      }
+
+      @Override
+      public int getIconWidth() {
+        return flecha.getIconWidth() + 6;
+      }
+
+      @Override
+      public int getIconHeight() {
+        return flecha.getIconHeight();
+      }
+    };
+  }
+
+  private void agregarEllipsis() {
+    JLabel ellipsis = new JLabel("...");
+    ellipsis.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+    ellipsis.setForeground(Palette.TEXTO_SUAVE);
+    barra.add(ellipsis);
+  }
+
   private void agregarBotonPagina(int indice) {
     AppButton btn = new AppButton(String.valueOf(indice + 1), "");
     btn.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-    btn.setBorderPainted(false);
-    btn.setFocusPainted(false);
     prepararBotonPaginacion(btn);
     if (indice == paginaActual) {
       btn.setBackground(acento);
-      btn.setForeground(Color.WHITE);
-    } else {
-      btn.setBackground(new Color(230, 230, 230));
       btn.setForeground(new Color(31, 41, 55));
+      btn.setBorder(BorderFactory.createLineBorder(acento.darker()));
+      btn.setFont(btn.getFont().deriveFont(Font.BOLD));
+    } else {
+      btn.setBackground(Color.WHITE);
+      btn.setForeground(new Color(31, 41, 55));
+      btn.setBorder(BorderFactory.createLineBorder(new Color(205, 207, 210)));
     }
+    btn.setToolTipText("Ir a la página " + (indice + 1));
     btn.accion(e -> {
       paginaActual = indice;
       render();
     });
-    barra.add(btn.build());
+    barra.add(btn);
   }
 
   private void prepararBotonPaginacion(AppButton btn) {
     btn.setContentAreaFilled(true);
     btn.setOpaque(true);
-    btn.setMargin(new java.awt.Insets(4, 8, 4, 8));
-    btn.setMinimumSize(new Dimension(38, 32));
-    btn.setPreferredSize(new Dimension(38, 32));
-    btn.setToolTipText(btn.getText());
+    btn.setBorderPainted(true);
+    btn.setFocusPainted(false);
+    btn.setMargin(new java.awt.Insets(0, 0, 0, 0));
+    btn.setMinimumSize(new Dimension(28, 28));
+    btn.setPreferredSize(new Dimension(28, 28));
   }
 }

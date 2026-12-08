@@ -9,6 +9,7 @@ import java.util.List;
 
 import proyectofinal.Enum.EstadoGeneral;
 import proyectofinal.Models.Empleado;
+import proyectofinal.Utils.GeneradorIds;
 import proyectofinal.config.Conexion;
 
 public class EmpleadosRepository {
@@ -40,8 +41,7 @@ public class EmpleadosRepository {
       String max = "EMP0000";
       if (rs.next())
         max = rs.getString(1);
-      int n = Integer.parseInt(max.substring(3)) + 1;
-      return String.format("EMP%04d", n);
+      return GeneradorIds.siguienteDesdeMaximo(max, "EMP", 4);
     }
   }
 
@@ -68,7 +68,7 @@ public class EmpleadosRepository {
   }
 
   public void insertar(Empleado e) throws SQLException {
-    String sql = "INSERT INTO empleados (id_empleado, id_departamento, id_rol, emp_cedula, emp_apellido1, emp_apellido2, emp_nombre1, emp_nombre2, emp_sexo, emp_fechanacimiento, emp_sueldo, emp_mail, emp_mail_personal, estado_emp) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)";
+    String sql = "INSERT INTO empleados (id_empleado, id_departamento, id_rol, emp_cedula, emp_apellido1, emp_apellido2, emp_nombre1, emp_nombre2, emp_sexo, emp_fechanacimiento, emp_sueldo, emp_mail, emp_mail_personal, estado_emp) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
     try (Connection conn = Conexion.get(); PreparedStatement ps = conn.prepareStatement(sql)) {
       ps.setString(1, e.id());
       ps.setString(2, e.idDepartamento());

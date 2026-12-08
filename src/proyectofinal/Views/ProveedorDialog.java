@@ -98,6 +98,11 @@ public class ProveedorDialog extends DialogoFormulario {
       Mensajes.error(this, msg);
       return false;
     }
+    msg = Validaciones.maximo(nombre, 60, "Nombre");
+    if (msg != null) {
+      Mensajes.error(this, msg);
+      return false;
+    }
     String ruc = txtRuc.getText().trim();
     msg = Validaciones.cedulaRuc(ruc, "RUC/Cédula");
     if (msg != null) {

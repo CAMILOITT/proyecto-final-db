@@ -13,6 +13,7 @@ import proyectofinal.Enum.EstadoGeneral;
 import proyectofinal.Models.DetallePago;
 import proyectofinal.Models.Pago;
 import proyectofinal.Models.Rubro;
+import proyectofinal.Utils.GeneradorIds;
 import proyectofinal.config.Conexion;
 
 public class RolPagoRepository {
@@ -375,8 +376,7 @@ public class RolPagoRepository {
       String max = "ASI000000";
       if (rs.next())
         max = rs.getString(1);
-      int n = Integer.parseInt(max.substring(3)) + 1;
-      return String.format("ASI%05d", n);
+      return GeneradorIds.siguienteDesdeMaximo(max, "ASI", 5);
     }
   }
 }

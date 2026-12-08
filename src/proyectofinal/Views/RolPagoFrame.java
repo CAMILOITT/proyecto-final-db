@@ -36,6 +36,7 @@ import proyectofinal.Utils.Palette;
 import proyectofinal.Widgets.AppButton;
 import proyectofinal.Widgets.AppComboBox;
 import proyectofinal.Widgets.AppTextField;
+import proyectofinal.Widgets.CampoFecha;
 import proyectofinal.Widgets.BuscadorComboBox;
 import proyectofinal.Widgets.FiltrosEstadoFechaPanel;
 import proyectofinal.Widgets.ListadoPanel;
@@ -58,7 +59,7 @@ public class RolPagoFrame extends JPanel {
   private final BuscadorComboBox comboBuscar = new BuscadorComboBox();
   private final AppTextField txtCodigo = new AppTextField(12);
   private final AppComboBox comboPeriodo = new AppComboBox();
-  private final AppTextField txtFecha = new AppTextField(12);
+  private final CampoFecha txtFecha = new CampoFecha();
   private final AppComboBox comboDepto = new AppComboBox();
   private final AppTextField txtEstado = new AppTextField(6);
   private final AppTextField txtObs = new AppTextField(40);

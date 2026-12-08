@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import javax.swing.JPanel;
+import javax.swing.JCheckBox;
 
 import proyectofinal.Controladores.CuentasController;
 import proyectofinal.Enum.EstadoGeneral;
@@ -31,6 +32,10 @@ public class CuentaDialog extends DialogoFormulario {
   private AppTextField txtNivel;
   private AppTextField txtDescripcion;
   private AppComboBox cmbEstado;
+  private JCheckBox chkDatosBancarios;
+  private AppComboBox cmbBanco;
+  private AppTextField txtNumeroCuenta;
+  private AppComboBox cmbTipoCuentaBancaria;
 
   private Cuenta existente;
   private final Map<String, Integer> nivelPorCuenta = new HashMap<>();
@@ -51,12 +56,20 @@ public class CuentaDialog extends DialogoFormulario {
     txtNivel = new AppTextField(6).soloLectura();
     txtDescripcion = new AppTextField(40);
     cmbEstado = new AppComboBox("Activo", "Inactivo");
+    chkDatosBancarios = new JCheckBox();
+    cmbBanco = new AppComboBox();
+    txtNumeroCuenta = new AppTextField(24);
+    cmbTipoCuentaBancaria = new AppComboBox("COR - Corriente", "AHO - Ahorros");
 
     form.agregar("Código", txtCodigo);
     form.agregar("Cuenta Padre", cmbPadre);
     form.agregar("Tipo", cmbTipo);
     form.agregar("Nivel", txtNivel);
     form.agregar("Descripción", txtDescripcion);
+    form.agregar("Cuenta bancaria", chkDatosBancarios);
+    form.agregar("Banco", cmbBanco);
+    form.agregar("Número de cuenta", txtNumeroCuenta);
+    form.agregar("Tipo de cuenta", cmbTipoCuentaBancaria);
     form.agregar("Estado", cmbEstado);
 
     cmbPadre.addItem("Sin cuenta padre");
@@ -71,6 +84,12 @@ public class CuentaDialog extends DialogoFormulario {
     for (String[] t : ctrl.tiposCuenta()) {
       cmbTipo.addItem(t[0] + " - " + t[1]);
     }
+    for (String[] banco : ctrl.bancos()) {
+      cmbBanco.addItem(banco[0] + " - " + banco[1]);
+    }
+
+    chkDatosBancarios.addActionListener(e -> actualizarCamposBancarios());
+    actualizarCamposBancarios();
 
     cmbPadre.accion(e -> actualizarNivelYCodigo());
 
@@ -87,6 +106,13 @@ public class CuentaDialog extends DialogoFormulario {
         txtNivel.setText(String.valueOf(existente.nivel()));
         txtDescripcion.setText(existente.descripcion());
         cmbEstado.setSelectedItem(existente.estado().getEtiqueta());
+        if (existente.idBanco() != null) {
+          chkDatosBancarios.setSelected(true);
+          ComboUtils.seleccionar(cmbBanco, existente.idBanco());
+          txtNumeroCuenta.setText(existente.numeroCuenta());
+          ComboUtils.seleccionar(cmbTipoCuentaBancaria, existente.tipoCuentaBancaria());
+          actualizarCamposBancarios();
+        }
 
         cmbPadre.setEnabled(false);
         cmbTipo.setEnabled(false);
@@ -98,6 +124,13 @@ public class CuentaDialog extends DialogoFormulario {
 
     pack();
     setLocationRelativeTo(owner);
+  }
+
+  private void actualizarCamposBancarios() {
+    boolean habilitado = chkDatosBancarios.isSelected();
+    cmbBanco.setEnabled(habilitado);
+    txtNumeroCuenta.setEnabled(habilitado);
+    cmbTipoCuentaBancaria.setEnabled(habilitado);
   }
 
   private void actualizarNivelYCodigo() {
@@ -171,6 +204,35 @@ public class CuentaDialog extends DialogoFormulario {
       padreCode = null;
     }
 
+    String idBanco = null;
+    String numeroCuenta = null;
+    String tipoCuentaBancaria = null;
+    if (chkDatosBancarios.isSelected()) {
+      idBanco = ComboUtils.codigo(cmbBanco);
+      if (idBanco.isEmpty()) {
+        Mensajes.error(this, "Seleccione un banco.");
+        return false;
+      }
+      numeroCuenta = txtNumeroCuenta.getText().trim();
+      msg = Validaciones.requerido(numeroCuenta, "Número de cuenta");
+      if (msg == null)
+        msg = Validaciones.numeroCuentaBancaria(numeroCuenta, "Número de cuenta");
+      if (msg != null) {
+        Mensajes.error(this, msg);
+        return false;
+      }
+      tipoCuentaBancaria = ComboUtils.codigo(cmbTipoCuentaBancaria);
+      if (tipoCuentaBancaria.isEmpty()) {
+        Mensajes.error(this, "Seleccione el tipo de cuenta bancaria.");
+        return false;
+      }
+    } else if (existente != null && existente.idBanco() != null
+        && !Mensajes.confirmar(this, "¿Quitar los datos bancarios asociados a esta cuenta?")) {
+      chkDatosBancarios.setSelected(true);
+      actualizarCamposBancarios();
+      return false;
+    }
+
     try {
       Cuenta c = new Cuenta(
           txtCodigo.getText().trim(),
@@ -178,7 +240,11 @@ public class CuentaDialog extends DialogoFormulario {
           tipo,
           nivel,
           descripcion,
-          EstadoGeneral.fromEtiqueta(String.valueOf(cmbEstado.getSelectedItem())));
+          EstadoGeneral.fromEtiqueta(String.valueOf(cmbEstado.getSelectedItem())),
+          idBanco,
+          null,
+          numeroCuenta,
+          tipoCuentaBancaria);
       if (id == null) {
         ctrl.insertar(c);
       } else {

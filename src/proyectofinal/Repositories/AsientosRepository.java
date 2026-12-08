@@ -12,6 +12,7 @@ import proyectofinal.Enum.EstadoDocumento;
 import proyectofinal.Enum.EstadoGeneral;
 import proyectofinal.Models.Asiento;
 import proyectofinal.Models.LineaAsiento;
+import proyectofinal.Utils.GeneradorIds;
 import proyectofinal.config.Conexion;
 
 public class AsientosRepository {
@@ -24,8 +25,7 @@ public class AsientosRepository {
       String max = "ASI00000";
       if (rs.next())
         max = rs.getString(1);
-      int n = Integer.parseInt(max.substring(3)) + 1;
-      return String.format("ASI%05d", n);
+      return GeneradorIds.siguienteDesdeMaximo(max, "ASI", 5);
     }
   }
 

@@ -16,6 +16,7 @@ import proyectofinal.Utils.Mensajes;
 import proyectofinal.Utils.Validaciones;
 import proyectofinal.Widgets.AppComboBox;
 import proyectofinal.Widgets.AppTextField;
+import proyectofinal.Widgets.CampoFecha;
 import proyectofinal.Widgets.DialogoFormulario;
 import proyectofinal.Widgets.FormularioPanel;
 
@@ -32,7 +33,7 @@ public class EmpleadoDialog extends DialogoFormulario {
   private AppTextField txtNombre1;
   private AppTextField txtNombre2;
   private AppComboBox cmbSexo;
-  private AppTextField txtFechaNac;
+  private CampoFecha txtFechaNac;
   private AppComboBox cmbDepartamento;
   private AppComboBox cmbRol;
   private AppTextField txtSueldo;
@@ -59,7 +60,7 @@ public class EmpleadoDialog extends DialogoFormulario {
     txtNombre1 = new AppTextField(20);
     txtNombre2 = new AppTextField(20);
     cmbSexo = new AppComboBox("Masculino", "Femenino", "No especificado");
-    txtFechaNac = new AppTextField(12);
+    txtFechaNac = new CampoFecha();
     cmbDepartamento = new AppComboBox();
     cmbRol = new AppComboBox();
     txtSueldo = new AppTextField(12);
@@ -74,7 +75,7 @@ public class EmpleadoDialog extends DialogoFormulario {
     form.agregar("Nombre 1", txtNombre1);
     form.agregar("Nombre 2", txtNombre2);
     form.agregar("Sexo", cmbSexo);
-    form.agregar("Fecha Nacimiento (AAAA-MM-DD)", txtFechaNac);
+    form.agregar("Fecha Nacimiento", txtFechaNac);
     form.agregar("Departamento", cmbDepartamento);
     form.agregar("Rol", cmbRol);
     form.agregar("Sueldo", txtSueldo);

@@ -71,11 +71,32 @@ public final class Validaciones {
       return null;
     }
     String texto = valor.trim();
-    if (!texto.matches("\\d+")) {
-      return "El campo " + campo + " debe contener solo dígitos.";
+    if (!texto.matches("\\d{10}(\\d{3})?")) {
+      return "El campo " + campo + " debe tener 10 dígitos (cédula) o 13 dígitos (RUC).";
     }
-    if (texto.length() != 10 && texto.length() != 13) {
-      return "El campo " + campo + " debe tener 10 o 13 dígitos.";
+    if (texto.length() == 13 && "000".equals(texto.substring(10))) {
+      return "El RUC debe incluir un número de establecimiento válido.";
+    }
+    String cedula = texto.substring(0, 10);
+    int provincia = Integer.parseInt(cedula.substring(0, 2));
+    int tercerDigito = Character.digit(cedula.charAt(2), 10);
+    if (provincia < 1 || provincia > 24 || tercerDigito > 5) {
+      return "El campo " + campo + " no corresponde a una cédula ecuatoriana válida.";
+    }
+    int suma = 0;
+    for (int i = 0; i < 9; i++) {
+      int digito = Character.digit(cedula.charAt(i), 10);
+      if (i % 2 == 0) {
+        digito *= 2;
+        if (digito > 9) {
+          digito -= 9;
+        }
+      }
+      suma += digito;
+    }
+    int verificador = (10 - suma % 10) % 10;
+    if (verificador != Character.digit(cedula.charAt(9), 10)) {
+      return "El campo " + campo + " no corresponde a una cédula ecuatoriana válida.";
     }
     return null;
   }
@@ -105,12 +126,22 @@ public final class Validaciones {
     return null;
   }
 
+  public static String numeroCuentaBancaria(String valor, String campo) {
+    if (valor == null || valor.trim().isEmpty()) {
+      return null;
+    }
+    if (!valor.trim().matches("\\d{1,34}")) {
+      return "El campo " + campo + " debe contener entre 1 y 34 dígitos.";
+    }
+    return null;
+  }
+
   public static String fecha(String valor, String campo) {
     if (valor == null || valor.trim().isEmpty()) {
       return null;
     }
     try {
-      LocalDate.parse(valor.trim(), FORMATO_FECHA);
+      parsearFecha(valor);
     } catch (DateTimeParseException e) {
       return "El campo " + campo + " debe tener formato yyyy-MM-dd.";
     }
@@ -123,7 +154,7 @@ public final class Validaciones {
     }
     LocalDate fecha;
     try {
-      fecha = LocalDate.parse(valor.trim(), FORMATO_FECHA);
+      fecha = parsearFecha(valor);
     } catch (DateTimeParseException e) {
       return "El campo " + campo + " debe tener formato yyyy-MM-dd.";
     }
@@ -131,5 +162,9 @@ public final class Validaciones {
       return "El campo " + campo + " no puede ser una fecha futura.";
     }
     return null;
+  }
+
+  private static LocalDate parsearFecha(String valor) {
+    return LocalDate.parse(valor.trim(), FORMATO_FECHA);
   }
 }

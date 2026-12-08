@@ -4,6 +4,7 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.Dimension;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.PrintWriter;
@@ -145,8 +146,16 @@ public class ReportesFrame extends JPanel {
     norte.add(cabeceraCard);
 
     // Barra de parámetros de selección desplegables
-    JPanel barraFiltros = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
+    JPanel barraFiltros = new JPanel();
     barraFiltros.setOpaque(false);
+    barraFiltros.setLayout(new BoxLayout(barraFiltros, BoxLayout.Y_AXIS));
+    barraFiltros.setAlignmentX(LEFT_ALIGNMENT);
+    JPanel filaFiltrosPrincipales = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+    filaFiltrosPrincipales.setOpaque(false);
+    filaFiltrosPrincipales.setAlignmentX(LEFT_ALIGNMENT);
+    JPanel filaFiltrosSecundarios = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+    filaFiltrosSecundarios.setOpaque(false);
+    filaFiltrosSecundarios.setAlignmentX(LEFT_ALIGNMENT);
 
     cbModulo = new AppComboBox("Todos", "Compras", "Inventarios", "Ventas", "Talento Humano", "Contabilidad")
         .tooltip("Filtrar reportes por módulo ERP");
@@ -157,6 +166,12 @@ public class ReportesFrame extends JPanel {
         .tooltip("Filtrar por estado");
     cbPeriodo = new AppComboBox("Todos", "Hoy", "Este mes", "Este año", "Año 2025")
         .tooltip("Filtrar por período");
+    cbModulo.setPreferredSize(new Dimension(135, 34));
+    cbReporte.setPreferredSize(new Dimension(235, 34));
+    cbOperador.setPreferredSize(new Dimension(145, 34));
+    txtBuscar.setPreferredSize(new Dimension(190, 34));
+    cbEstado.setPreferredSize(new Dimension(135, 34));
+    cbPeriodo.setPreferredSize(new Dimension(135, 34));
 
     AppButton btnGenerar = new AppButton("Generar", "buscar").primario();
     btnGenerar.setBackground(Palette.HOME_AZUL);
@@ -166,19 +181,21 @@ public class ReportesFrame extends JPanel {
     AppButton btnLimpiar = new AppButton("Limpiar", "equis").secundario();
     btnLimpiar.accion(e -> limpiarFiltros());
 
-    barraFiltros.add(etiqueta("Módulo:"));
-    barraFiltros.add(cbModulo);
-    barraFiltros.add(etiqueta("Reporte:"));
-    barraFiltros.add(cbReporte);
-    barraFiltros.add(etiqueta("Filtro:"));
-    barraFiltros.add(cbOperador);
-    barraFiltros.add(txtBuscar);
-    barraFiltros.add(etiqueta("Estado:"));
-    barraFiltros.add(cbEstado);
-    barraFiltros.add(etiqueta("Período:"));
-    barraFiltros.add(cbPeriodo);
-    barraFiltros.add(btnGenerar);
-    barraFiltros.add(btnLimpiar);
+    filaFiltrosPrincipales.add(etiqueta("Módulo:"));
+    filaFiltrosPrincipales.add(cbModulo);
+    filaFiltrosPrincipales.add(etiqueta("Reporte:"));
+    filaFiltrosPrincipales.add(cbReporte);
+    filaFiltrosPrincipales.add(etiqueta("Filtro:"));
+    filaFiltrosPrincipales.add(cbOperador);
+    filaFiltrosPrincipales.add(txtBuscar);
+    filaFiltrosSecundarios.add(etiqueta("Estado:"));
+    filaFiltrosSecundarios.add(cbEstado);
+    filaFiltrosSecundarios.add(etiqueta("Período:"));
+    filaFiltrosSecundarios.add(cbPeriodo);
+    filaFiltrosSecundarios.add(btnGenerar);
+    filaFiltrosSecundarios.add(btnLimpiar);
+    barraFiltros.add(filaFiltrosPrincipales);
+    barraFiltros.add(filaFiltrosSecundarios);
     norte.add(barraFiltros);
 
     add(norte, BorderLayout.NORTH);

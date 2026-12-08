@@ -35,6 +35,7 @@ import proyectofinal.Utils.Validaciones;
 import proyectofinal.Widgets.AppButton;
 import proyectofinal.Widgets.AppComboBox;
 import proyectofinal.Widgets.AppTextField;
+import proyectofinal.Widgets.CampoFecha;
 import proyectofinal.Widgets.BuscadorComboBox;
 import proyectofinal.Widgets.FiltrosEstadoFechaPanel;
 import proyectofinal.Widgets.ListadoPanel;
@@ -55,7 +56,7 @@ public class AjustesFrame extends JPanel {
   // componentes de la aplicacion
   private final BuscadorComboBox comboBuscar = new BuscadorComboBox();
   private final AppTextField txtCodigo = new AppTextField(12);
-  private final AppTextField txtFecha = new AppTextField(12);
+  private final CampoFecha txtFecha = new CampoFecha();
   private final AppComboBox comboTipo = new AppComboBox("Ingreso por sobrante",
       "Egreso por merma/daño", "Ajuste de conteo físico");
   private final AppTextField txtResponsable = new AppTextField(14);

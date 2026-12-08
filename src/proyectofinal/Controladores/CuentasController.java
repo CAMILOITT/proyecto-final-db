@@ -34,6 +34,10 @@ public class CuentasController {
     return repository.tiposCuenta();
   }
 
+  public List<String[]> bancos() throws SQLException {
+    return repository.bancos();
+  }
+
   public List<String[]> cuentasActivas() throws SQLException {
     return repository.cuentasActivas();
   }

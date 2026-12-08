@@ -35,6 +35,7 @@ import proyectofinal.Utils.Palette;
 import proyectofinal.Widgets.AppButton;
 import proyectofinal.Widgets.AppComboBox;
 import proyectofinal.Widgets.AppTextField;
+import proyectofinal.Widgets.CampoFecha;
 import proyectofinal.Widgets.BuscadorComboBox;
 import proyectofinal.Widgets.FiltrosEstadoFechaPanel;
 import proyectofinal.Widgets.ListadoPanel;
@@ -54,7 +55,7 @@ public class AsientosFrame extends JPanel {
 
   private final BuscadorComboBox comboBuscar = new BuscadorComboBox();
   private final AppTextField txtCodigo = new AppTextField(12);
-  private final AppTextField txtFecha = new AppTextField(12);
+  private final CampoFecha txtFecha = new CampoFecha();
   private final AppComboBox comboTipo = new AppComboBox("Diario", "Ingreso", "Egreso", "Ajuste", "Automático");
   private final AppTextField txtOrigen = new AppTextField(16);
   private final AppTextField txtEstado = new AppTextField(6);

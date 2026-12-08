@@ -22,13 +22,13 @@ public class ProductosFrame extends JPanel {
 
     ProductosController ctrl = new ProductosController();
 
-    String[] columnas = { "Editar", "Eliminar", "Código", "Descripción", "UM Compra", "UM Venta",
-        "Valor Compra", "Precio Venta", "Grava IVA", "Saldo Inicial", "Ingresos", "Egresos",
+    String[] columnas = { "Editar", "Eliminar", "Código", "Nombre", "Descripción", "UM Compra", "UM Venta",
+        "Valor Compra", "Precio Venta", "Aplica IVA", "Stock inicial", "Ingresos", "Egresos",
         "Ajustes", "Saldo Final", "Estado" };
-    int[] anchos = { 70, 80, 90, 200, 90, 90, 100, 100, 80, 90, 80, 80, 80, 90, 80 };
+    int[] anchos = { 70, 80, 90, 150, 200, 90, 90, 100, 100, 80, 90, 80, 80, 80, 90, 80 };
     int colId = 2;
-    int colEstado = 14;
-    int[] derecha = { 6, 7, 9, 10, 11, 12, 13 };
+    int colEstado = 15;
+    int[] derecha = { 7, 8, 10, 11, 12, 13, 14 };
 
     panel = new ListadoPanel(padre, "Productos", Palette.INVENTARIOS, columnas, anchos,
         colId, colEstado, derecha,
@@ -39,6 +39,7 @@ public class ProductosFrame extends JPanel {
             f.add("");
             f.add("");
             f.add(p.id());
+            f.add(p.nombre());
             f.add(p.descripcion());
             f.add(p.umCompra());
             f.add(p.umVenta());
@@ -69,7 +70,7 @@ public class ProductosFrame extends JPanel {
         });
 
     panel.agregarFiltroColumna("Estado", colEstado);
-    panel.agregarFiltroColumna("Grava IVA", 8);
+    panel.agregarFiltroColumna("Aplica IVA", 9);
     add(panel, BorderLayout.CENTER);
   }
 

@@ -19,6 +19,7 @@ import proyectofinal.Models.Log;
 import proyectofinal.Utils.Palette;
 import proyectofinal.Widgets.AppComboBox;
 import proyectofinal.Widgets.AppTextField;
+import proyectofinal.Widgets.CampoFecha;
 import proyectofinal.Widgets.Paginador;
 import proyectofinal.Widgets.PanelTitulo;
 import proyectofinal.Widgets.TablaUtils;
@@ -33,7 +34,7 @@ public class LogsFrame extends JPanel {
   private final SimpleDateFormat formato = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
 
   private final AppTextField txtBuscar = new AppTextField(28);
-  private final AppTextField txtFecha = new AppTextField(28);
+  private final CampoFecha txtFecha = new CampoFecha();
   private final AppComboBox filtroUsuario = new AppComboBox();
   private final AppComboBox filtroAccion = new AppComboBox();
   private final AppComboBox filtroTabla = new AppComboBox();
@@ -95,11 +96,21 @@ public class LogsFrame extends JPanel {
     barra.setLayout(new BoxLayout(barra, BoxLayout.Y_AXIS));
     barra.setOpaque(false);
 
-    JPanel filaBusqueda = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+    JPanel filaBusqueda = new JPanel(new GridBagLayout());
     filaBusqueda.setOpaque(false);
 
-    filaBusqueda.add(new JLabel("Buscar:"));
-    txtBuscar.setPreferredSize(new Dimension(260, 26));
+    GridBagConstraints gbc = new GridBagConstraints();
+    gbc.gridy = 0;
+    gbc.insets = new Insets(4, 8, 4, 8);
+    gbc.anchor = GridBagConstraints.WEST;
+    filaBusqueda.add(new JLabel("Buscar:"), gbc);
+
+    gbc.gridx = 1;
+    gbc.weightx = 1;
+    gbc.fill = GridBagConstraints.HORIZONTAL;
+    txtBuscar.setColumns(20);
+    txtBuscar.setPreferredSize(new Dimension(220, 34));
+    txtBuscar.setMinimumSize(new Dimension(120, 34));
     txtBuscar.placeholder("Texto...");
     txtBuscar.getDocument().addDocumentListener(new DocumentListener() {
       @Override
@@ -119,26 +130,14 @@ public class LogsFrame extends JPanel {
     });
     filaBusqueda.add(txtBuscar);
 
-    filaBusqueda.add(new JLabel("Fecha:"));
-    txtFecha.setPreferredSize(new Dimension(120, 26));
-    txtFecha.placeholder("yyyy-MM-dd");
-    txtFecha.getDocument().addDocumentListener(new DocumentListener() {
-      @Override
-      public void insertUpdate(DocumentEvent e) {
-        filtrar();
-      }
-
-      @Override
-      public void removeUpdate(DocumentEvent e) {
-        filtrar();
-      }
-
-      @Override
-      public void changedUpdate(DocumentEvent e) {
-        filtrar();
-      }
-    });
-    filaBusqueda.add(txtFecha);
+    gbc.gridx = 2;
+    gbc.weightx = 0;
+    gbc.fill = GridBagConstraints.NONE;
+    filaBusqueda.add(new JLabel("Fecha:"), gbc);
+    txtFecha.setToolTipText("Filtrar por fecha del registro");
+    txtFecha.alCambiar(this::filtrar);
+    gbc.gridx = 3;
+    filaBusqueda.add(txtFecha, gbc);
     barra.add(filaBusqueda);
 
     JPanel filaFiltros = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));

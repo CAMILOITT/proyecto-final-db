@@ -1,22 +1,23 @@
 package proyectofinal.Views;
 
-import java.awt.Window;
 import java.awt.BorderLayout;
+import java.awt.Window;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 
 import javax.swing.JCheckBox;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 
 import proyectofinal.Controladores.CatalogosController;
 import proyectofinal.Controladores.ProductosController;
 import proyectofinal.Enum.EstadoGeneral;
 import proyectofinal.Models.Producto;
-import proyectofinal.Widgets.ComboUtils;
 import proyectofinal.Utils.Mensajes;
 import proyectofinal.Utils.Validaciones;
 import proyectofinal.Widgets.AppComboBox;
 import proyectofinal.Widgets.AppTextField;
+import proyectofinal.Widgets.ComboUtils;
 import proyectofinal.Widgets.DialogoFormulario;
 import proyectofinal.Widgets.FormularioPanel;
 
@@ -27,6 +28,7 @@ public class ProductoDialog extends DialogoFormulario {
   private final FormularioPanel form = new FormularioPanel();
 
   private AppTextField txtCodigo;
+  private AppTextField txtNombre;
   private AppTextField txtDescripcion;
   private AppComboBox cmbUmCompra;
   private AppComboBox cmbUmVenta;
@@ -49,23 +51,25 @@ public class ProductoDialog extends DialogoFormulario {
     centro.add(form, BorderLayout.CENTER);
 
     txtCodigo = new AppTextField(12).soloLectura();
+    txtNombre = new AppTextField(30);
     txtDescripcion = new AppTextField(30);
     cmbUmCompra = new AppComboBox();
     cmbUmVenta = new AppComboBox();
     txtValorCompra = new AppTextField(12);
     txtPrecioVenta = new AppTextField(12);
-    chkGravaIva = new JCheckBox("Grava IVA");
+    chkGravaIva = new JCheckBox();
     txtSaldoInicial = new AppTextField(12);
     cmbEstado = new AppComboBox("Activo", "Inactivo");
 
     form.agregar("Código", txtCodigo);
+    form.agregar("Nombre", txtNombre);
     form.agregar("Descripción", txtDescripcion);
     form.agregar("UM Compra", cmbUmCompra);
     form.agregar("UM Venta", cmbUmVenta);
     form.agregar("Valor Compra", txtValorCompra);
     form.agregar("Precio Venta", txtPrecioVenta);
-    form.agregar("Grava IVA", chkGravaIva);
-    form.agregar("Saldo Inicial", txtSaldoInicial);
+    form.agregar("Aplica IVA (15%)", chkGravaIva);
+    form.agregar("Stock inicial", txtSaldoInicial);
     form.agregar("Estado", cmbEstado);
 
     CatalogosController cat = new CatalogosController();
@@ -79,6 +83,7 @@ public class ProductoDialog extends DialogoFormulario {
       existente = ctrl.buscarPorId(id);
       if (existente != null) {
         txtCodigo.setText(existente.id());
+        txtNombre.setText(existente.nombre());
         txtDescripcion.setText(existente.descripcion());
         ComboUtils.seleccionar(cmbUmCompra, existente.umCompra());
         ComboUtils.seleccionar(cmbUmVenta, existente.umVenta());
@@ -100,13 +105,24 @@ public class ProductoDialog extends DialogoFormulario {
 
   @Override
   protected boolean guardar() {
-    String descripcion = txtDescripcion.getText().trim();
-    String msg = Validaciones.requerido(descripcion, "Descripción");
+    String nombre = txtNombre.getText().trim();
+    String msg = Validaciones.requerido(nombre, "Nombre");
     if (msg != null) {
       Mensajes.error(this, msg);
       return false;
     }
-    msg = Validaciones.maximo(descripcion, 100, "Descripción");
+    msg = Validaciones.maximo(nombre, 60, "Nombre");
+    if (msg != null) {
+      Mensajes.error(this, msg);
+      return false;
+    }
+    String descripcion = txtDescripcion.getText().trim();
+    msg = Validaciones.requerido(descripcion, "Descripción");
+    if (msg != null) {
+      Mensajes.error(this, msg);
+      return false;
+    }
+    msg = Validaciones.maximo(descripcion, 60, "Descripción");
     if (msg != null) {
       Mensajes.error(this, msg);
       return false;
@@ -135,7 +151,7 @@ public class ProductoDialog extends DialogoFormulario {
     }
     int saldoIni = 0;
     if (id == null) {
-      msg = Validaciones.entero(txtSaldoInicial.getText().trim(), "Saldo inicial", 0, Integer.MAX_VALUE);
+      msg = Validaciones.entero(txtSaldoInicial.getText().trim(), "Stock inicial", 0, Integer.MAX_VALUE);
       if (msg != null) {
         Mensajes.error(this, msg);
         return false;
@@ -148,6 +164,7 @@ public class ProductoDialog extends DialogoFormulario {
     try {
       Producto p = new Producto(
           txtCodigo.getText().trim(),
+          nombre,
           descripcion,
           umC,
           umV,
@@ -170,5 +187,18 @@ public class ProductoDialog extends DialogoFormulario {
       Mensajes.errorSql(this, "guardar el producto", e);
       return false;
     }
+  }
+
+  @Override
+  protected boolean confirmarCierre() {
+    if (id == null) {
+      Object[] opciones = { "Cerrar sin guardar", "Seguir editando" };
+      int opcion = JOptionPane.showOptionDialog(this,
+          "Si cierra esta ventana, los datos ingresados se eliminarán. ¿Desea cerrar sin guardar?",
+          "Descartar producto", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE,
+          null, opciones, opciones[1]);
+      return opcion == 0;
+    }
+    return true;
   }
 }

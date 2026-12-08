@@ -23,10 +23,10 @@ public class CuentasFrame extends JPanel {
     CuentasController ctrl = new CuentasController();
 
     String[] columnas = { "Editar", "Eliminar", "Código", "Cuenta Padre", "Tipo", "Nivel",
-        "Descripción", "Estado" };
-    int[] anchos = { 70, 80, 100, 120, 120, 70, 260, 80 };
+        "Descripción", "Banco", "Número de cuenta", "Tipo de cuenta", "Estado" };
+    int[] anchos = { 70, 80, 100, 120, 120, 70, 240, 150, 140, 120, 80 };
     int colId = 2;
-    int colEstado = 7;
+    int colEstado = 10;
     int[] derecha = { 5 };
 
     ListadoPanel panel = new ListadoPanel(padre, "Cuentas", Palette.CONTABILIDAD, columnas, anchos,
@@ -46,6 +46,10 @@ public class CuentasFrame extends JPanel {
             f.add(tipoDesc.getOrDefault(c.tipo(), c.tipo()));
             f.add(c.nivel());
             f.add(c.descripcion());
+            f.add(c.banco() == null ? "" : c.banco());
+            f.add(c.numeroCuenta() == null ? "" : c.numeroCuenta());
+            f.add("COR".equals(c.tipoCuentaBancaria()) ? "Corriente"
+                : "AHO".equals(c.tipoCuentaBancaria()) ? "Ahorros" : "");
             f.add(c.estado().getEtiqueta());
             filas.add(f);
           }
@@ -66,6 +70,7 @@ public class CuentasFrame extends JPanel {
 
     panel.agregarFiltroColumna("Tipo", 4);
     panel.agregarFiltroColumna("Nivel", 5);
+    panel.agregarFiltroColumna("Banco", 7);
     panel.agregarFiltroColumna("Estado", colEstado);
     add(panel, BorderLayout.CENTER);
   }
