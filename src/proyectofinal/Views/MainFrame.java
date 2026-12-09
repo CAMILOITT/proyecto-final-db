@@ -101,8 +101,8 @@ public class MainFrame extends JFrame {
         return new ModuloPanel("Talento Humano");
       case "contabilidad":
         return new ModuloPanel("Contabilidad");
-      case "balance":
-        return new ModuloPanel("Balance General");
+      // case "balance":
+      // return new ModuloPanel("Balance General");
       case "database":
         return new ModuloPanel("Base de datos");
       case "reporte_facturas":

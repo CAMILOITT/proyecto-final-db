@@ -2,9 +2,9 @@ package proyectofinal.Views;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.Dimension;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.PrintWriter;
@@ -103,13 +103,16 @@ public class ReportesFrame extends JPanel {
     norte.setOpaque(false);
     norte.setLayout(new BoxLayout(norte, BoxLayout.Y_AXIS));
 
-    panelTitulo = new PanelTitulo("Reportes e Informes (P4.4)", Palette.HOME_AZUL);
-    panelTitulo.setSubtitulo("Consultas consolidadas mediante VIEW e INDEX en PostgreSQL");
+    panelTitulo = new PanelTitulo("Reportes e Informes", Palette.HOME_AZUL);
+    // panelTitulo.setSubtitulo("Consultas consolidadas mediante VIEW e INDEX en
+    // PostgreSQL");
 
-    AppButton btnVistaPrevia = new AppButton("Vista Previa", "imprimir").estiloAccion(Palette.COMPRAS);
-    btnVistaPrevia.tooltip("Mostrar cabecera, detalle y pie del reporte listo para imprimir");
-    btnVistaPrevia.accion(e -> abrirVistaPrevia());
-    panelTitulo.addAccion(btnVistaPrevia);
+    // AppButton btnVistaPrevia = new AppButton("Vista Previa",
+    // "imprimir").estiloAccion(Palette.COMPRAS);
+    // btnVistaPrevia.tooltip("Mostrar cabecera, detalle y pie del reporte listo
+    // para imprimir");
+    // btnVistaPrevia.accion(e -> abrirVistaPrevia());
+    // panelTitulo.addAccion(btnVistaPrevia);
 
     AppButton btnCsv = new AppButton("Exportar CSV", "guardar").estiloAccion(Palette.INVENTARIOS);
     btnCsv.tooltip("Exportar resultados del reporte actual a CSV");

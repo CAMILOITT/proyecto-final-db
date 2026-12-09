@@ -5,6 +5,7 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.Insets;
 import java.awt.Window;
 import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
@@ -19,6 +20,7 @@ import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
 import javax.swing.KeyStroke;
 import javax.swing.SwingWorker;
 import javax.swing.WindowConstants;
@@ -27,7 +29,7 @@ import javax.swing.border.EmptyBorder;
 import proyectofinal.Utils.Mensajes;
 import proyectofinal.impresion.ConfiguracionImpresion;
 import proyectofinal.impresion.ResultadoImpresion;
-import proyectofinal.impresion.ServicioImpresionTermica;
+import proyectofinal.impresion.ThermalPrinterService;
 
 public class DialogoVistaPreviaImpresion extends JDialog {
 
@@ -36,14 +38,29 @@ public class DialogoVistaPreviaImpresion extends JDialog {
   private static final int ALTO_VISTA = 640;
 
   private final BufferedImage imagen;
+  private final String ticketTexto;
+  private final boolean modoTexto;
   private final AppButton btnImprimir;
   private final AppButton btnCancelar;
   private boolean enviado = false;
   private boolean enviando = false;
 
+  /** Constructor para vista previa de imagen (usado por reportes). */
   public DialogoVistaPreviaImpresion(Window owner, String titulo, BufferedImage imagen) {
+    this(owner, titulo, imagen, null, false);
+  }
+
+  /** Constructor para vista previa de ticket de texto (32 columnas). */
+  public DialogoVistaPreviaImpresion(Window owner, String titulo, String ticketTexto) {
+    this(owner, titulo, null, ticketTexto, true);
+  }
+
+  private DialogoVistaPreviaImpresion(Window owner, String titulo, BufferedImage imagen,
+      String ticketTexto, boolean modoTexto) {
     super(owner, "Vista previa - " + (titulo == null ? "" : titulo), ModalityType.APPLICATION_MODAL);
     this.imagen = imagen;
+    this.ticketTexto = ticketTexto == null ? "" : ticketTexto;
+    this.modoTexto = modoTexto;
 
     getContentPane().setBackground(Color.WHITE);
     getContentPane().setLayout(new BorderLayout(0, 8));
@@ -91,10 +108,17 @@ public class DialogoVistaPreviaImpresion extends JDialog {
     JPanel norte = new JPanel(new BorderLayout(0, 4));
     norte.setOpaque(false);
 
-    String ancho = "Ancho: " + ConfiguracionImpresion.ANCHO_PX + " px (~"
-        + String.format(Locale.US, "%.1f", ConfiguracionImpresion.ANCHO_PAPEL_CM) + " cm)";
-    String alto = "Alto: " + (imagen == null ? 0 : imagen.getHeight()) + " px";
-    JLabel info = new JLabel(ancho + " · " + alto);
+    String infoTexto;
+    if (modoTexto) {
+      int lineas = ticketTexto.isEmpty() ? 0 : ticketTexto.split("\\R", -1).length;
+      infoTexto = "Ticket de texto · 32 columnas · " + lineas + " líneas";
+    } else {
+      String ancho = "Ancho: " + ConfiguracionImpresion.ANCHO_PX + " px (~"
+          + String.format(Locale.US, "%.1f", ConfiguracionImpresion.ANCHO_PAPEL_CM) + " cm)";
+      String alto = "Alto: " + (imagen == null ? 0 : imagen.getHeight()) + " px";
+      infoTexto = ancho + " · " + alto;
+    }
+    JLabel info = new JLabel(infoTexto);
     info.setFont(FUENTE);
     info.setForeground(new Color(90, 98, 110));
     norte.add(info, BorderLayout.WEST);
@@ -103,19 +127,35 @@ public class DialogoVistaPreviaImpresion extends JDialog {
   }
 
   private JScrollPane crearCentro() {
-    JLabel lblImagen = new JLabel();
-    if (imagen != null) {
-      lblImagen.setIcon(new ImageIcon(imagen));
+    JComponent contenido;
+    if (modoTexto) {
+      JTextArea area = new JTextArea(ticketTexto);
+      area.setEditable(false);
+      area.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));
+      area.setBackground(Color.WHITE);
+      area.setForeground(Color.BLACK);
+      area.setMargin(new Insets(10, 10, 10, 10));
+      area.setCaretPosition(0);
+      contenido = area;
+    } else {
+      JLabel lblImagen = new JLabel();
+      if (imagen != null) {
+        lblImagen.setIcon(new ImageIcon(imagen));
+      } else {
+        lblImagen.setText("No hay vista previa disponible.");
+        lblImagen.setFont(FUENTE);
+      }
+      lblImagen.setOpaque(true);
+      lblImagen.setBackground(Color.WHITE);
+      lblImagen.setHorizontalAlignment(JLabel.CENTER);
+      lblImagen.setBorder(BorderFactory.createLineBorder(new Color(214, 217, 223)));
+      contenido = lblImagen;
     }
-    lblImagen.setOpaque(true);
-    lblImagen.setBackground(Color.WHITE);
-    lblImagen.setHorizontalAlignment(JLabel.CENTER);
-    lblImagen.setBorder(BorderFactory.createLineBorder(new Color(214, 217, 223)));
 
     JPanel contenedor = new JPanel(new BorderLayout());
     contenedor.setBackground(Color.WHITE);
     contenedor.setBorder(new EmptyBorder(0, 0, 0, 0));
-    contenedor.add(lblImagen, BorderLayout.CENTER);
+    contenedor.add(contenido, BorderLayout.CENTER);
 
     JScrollPane scroll = new JScrollPane(contenedor);
     scroll.setBackground(Color.WHITE);
@@ -137,15 +177,27 @@ public class DialogoVistaPreviaImpresion extends JDialog {
     if (enviando) {
       return;
     }
+    if (!modoTexto) {
+      Mensajes.error(this,
+          "Esta impresora solo admite tickets de texto (32 columnas). "
+              + "La vista previa se mantiene, pero la impresión directa solo está disponible para facturas.");
+      return;
+    }
+    if (ticketTexto.isBlank()) {
+      Mensajes.error(this, "No hay contenido de ticket para imprimir.");
+      return;
+    }
+
     enviando = true;
     btnImprimir.setEnabled(false);
     btnImprimir.setText("Imprimiendo...");
     btnCancelar.setEnabled(false);
 
+    final String ticketAEnviar = ticketTexto;
     SwingWorker<ResultadoImpresion, Void> worker = new SwingWorker<>() {
       @Override
       protected ResultadoImpresion doInBackground() {
-        return new ServicioImpresionTermica().enviar(imagen);
+        return new ThermalPrinterService().imprimir(ticketAEnviar);
       }
 
       @Override
@@ -159,7 +211,7 @@ public class DialogoVistaPreviaImpresion extends JDialog {
           if (resultado != null && resultado.exito()) {
             enviado = true;
             String mensaje = resultado.mensaje() == null || resultado.mensaje().isBlank()
-                ? "Documento enviado a la impresora."
+                ? "Ticket enviado a la impresora."
                 : resultado.mensaje();
             Mensajes.info(DialogoVistaPreviaImpresion.this, mensaje);
             dispose();
@@ -170,6 +222,7 @@ public class DialogoVistaPreviaImpresion extends JDialog {
             Mensajes.error(DialogoVistaPreviaImpresion.this, mensaje);
           }
         } catch (InterruptedException e) {
+          Thread.currentThread().interrupt();
           Mensajes.error(DialogoVistaPreviaImpresion.this, "La impresión fue interrumpida.");
         } catch (ExecutionException e) {
           Throwable causa = e.getCause() == null ? e : e.getCause();

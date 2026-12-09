@@ -4,14 +4,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * Parámetros de la impresión térmica (impresora BLE MXW01).
- *
- * <p>El ancho del ticket y el ancho de papel se ajustan aquí: {@link #ANCHO_PX} es el ancho
- * real del cabezal (384 px) y {@link #ANCHO_PAPEL_CM} solo es informativo para la vista previa.
+ * Parámetros de impresión. Incluye datos del comercio para tickets de texto (32 columnas) y
+ * parámetros de renderizado/impresión usados por reportes y vista previa.
  */
 public final class ConfiguracionImpresion {
 
-  /** Ancho del cabezal en píxeles. Cambiar aquí si se usa otra impresora. */
+  /** Ancho del cabezal en píxeles (usado por renderizado de reportes/vista previa). */
   public static final int ANCHO_PX = 384;
 
   /** Ancho aproximado del papel en centímetros (informativo, vista previa). */
@@ -22,6 +20,9 @@ public final class ConfiguracionImpresion {
 
   public static final String NOMBRE_COMERCIO = "MiTienda";
   public static final String SUBTITULO_COMERCIO = "Sistema Comercial";
+  public static final String RUC_COMERCIO = "RUC: 0000000000000";
+  public static final String DIRECCION_COMERCIO = "Direccion: --";
+  public static final String MENSAJE_PIE = "GRACIAS POR SU COMPRA";
 
   public static final String DISPOSITIVO_BLE = "MXW01";
   public static final String ALGORITMO_DITHERING = "floyd-steinberg";

@@ -64,6 +64,39 @@ public final class FacturaDocumentoImprimible implements DocumentoImprimible {
     return "Factura " + texto(numero);
   }
 
+  /** Genera el ticket de texto plano (32 columnas) para impresión térmica RAW. */
+  public String generarTicket() {
+    BigDecimal subtotalBase = valor(subtotal15).add(valor(subtotal0));
+    BigDecimal totalCalculado = subtotalBase.subtract(valor(descuento)).add(valor(iva));
+    // Si el total almacenado es cero pero hay componentes, usar el calculado.
+    BigDecimal totalTicket = valor(total).compareTo(BigDecimal.ZERO) == 0 ? totalCalculado : valor(total);
+    boolean mostrarIva = valor(iva).compareTo(BigDecimal.ZERO) > 0;
+
+    String direccionCompleta = texto(direccion);
+    if (!texto(ciudad).isEmpty()) {
+      direccionCompleta = direccionCompleta.isEmpty()
+          ? texto(ciudad)
+          : direccionCompleta + ", " + texto(ciudad);
+    }
+
+    return TicketFormatter.formatearFactura(
+        texto(numero),
+        texto(fecha),
+        texto(cliente),
+        texto(ruc),
+        direccionCompleta,
+        texto(telefono),
+        texto(vendedor),
+        texto(formaPago),
+        texto(descripcion),
+        lineas,
+        subtotalBase,
+        valor(descuento),
+        valor(iva),
+        totalTicket,
+        mostrarIva);
+  }
+
   @Override
   public BufferedImage renderizar() {
     RenderizadorTicket r = RenderizadorTicket.crear();

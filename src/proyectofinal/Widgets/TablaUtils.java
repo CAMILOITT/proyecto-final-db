@@ -15,7 +15,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.SwingConstants;
-import javax.swing.UIManager;
+
 import javax.swing.border.MatteBorder;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
@@ -45,16 +45,10 @@ public final class TablaUtils {
       tabla.setAutoCreateRowSorter(true);
     }
 
-    Color selBg = UIManager.getColor("Table.selectionBackground");
-    Color selFg = UIManager.getColor("Table.selectionForeground");
-
-    if (selBg != null) {
-      tabla.setSelectionBackground(selBg);
-    }
-
-    if (selFg != null) {
-      tabla.setSelectionForeground(selFg);
-    }
+    Color selBg = new Color(220, 235, 252);
+    Color selFg = Color.BLACK;
+    tabla.setSelectionBackground(selBg);
+    tabla.setSelectionForeground(selFg);
 
     // cabecera limpia y pegajosa
     JTableHeader header = tabla.getTableHeader();
@@ -96,16 +90,16 @@ public final class TablaUtils {
           setHorizontalAlignment(SwingConstants.LEFT);
         }
 
+        Color foreground = Color.BLACK;
         if (colEstado >= 0 && colEstado < t.getColumnCount()) {
           int modelRow = t.convertRowIndexToModel(fila);
           Object valorEstado = t.getModel().getValueAt(modelRow, colEstado);
           String texto = valorEstado == null ? "" : String.valueOf(valorEstado);
-          if ("INA".equals(texto) || "Inactivo".equals(texto)) {
-            c.setForeground(Palette.TEXTO_SUAVE);
-          } else if (!seleccionado) {
-            c.setForeground(Color.BLACK);
+          if (!seleccionado && ("INA".equals(texto) || "Inactivo".equals(texto))) {
+            foreground = Palette.TEXTO_SUAVE;
           }
         }
+        c.setForeground(seleccionado ? Color.BLACK : foreground);
         return c;
       }
     };

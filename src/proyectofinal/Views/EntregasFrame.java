@@ -82,7 +82,7 @@ public class EntregasFrame extends JPanel implements Actualizable {
   }
 
   private ListadoPanel crearListado(MainFrame padre) {
-    String[] columnas = { "Ver", "Código", "Factura", "Cliente", "Fecha/Hora", "Productos", "Estado" };
+    String[] columnas = { "Ver / Editar", "Código", "Factura", "Cliente", "Fecha/Hora", "Productos", "Estado" };
     int[] anchos = { 58, 110, 110, 220, 165, 90, 100 };
     ListadoPanel panel = new ListadoPanel(padre, "Salidas de Bodega", Palette.INVENTARIOS,
         columnas, anchos, 1, 6, new int[] { 5 },
@@ -95,7 +95,7 @@ public class EntregasFrame extends JPanel implements Actualizable {
     panel.agregarPanelFiltros(filtros);
     panel.setFiltro(filtros::coincide);
     panel.setBuscadorRemoto(texto -> filasListado(controlador.listarEntregas(texto)));
-    panel.agregarAccionColumna(0, "buscar", "Ver entrega", Palette.AZUL_PILL,
+    panel.agregarAccionColumna(0, "lapiz", "Ver / Editar entrega", Palette.AZUL_PILL,
         fila -> abrirEntrega(String.valueOf(panel.getTabla().getModel().getValueAt(fila, 1))));
     return panel;
   }

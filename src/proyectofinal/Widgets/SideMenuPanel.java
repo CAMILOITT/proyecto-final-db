@@ -104,8 +104,8 @@ public class SideMenuPanel extends JPanel {
         new String[] { "Empleados", "Rol de pago" },
         new String[] { "empleados", "rolpago" });
     agregarModuloConEspacio(lista, "Contabilidad", "contabilidad", Palette.CONTABILIDAD,
-        new String[] { "Cuentas", "Asientos contables", "Balance General" },
-        new String[] { "cuentas", "asientos", "balance" });
+        new String[] { "Cuentas", "Asientos contables" },
+        new String[] { "cuentas", "asientos" });
     agregarModuloConEspacio(lista, "Reportes", "cuadricula", Palette.HOME_AZUL_SUAVE,
         new String[] { "Reporte de Facturas", "Centro de Reportes" },
         new String[] { "reporte_facturas", "modulo_reportes" });

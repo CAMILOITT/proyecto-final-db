@@ -57,7 +57,7 @@ import proyectofinal.impresion.ReporteDocumentoImprimible;
 public class ReporteFacturasFrame extends JPanel {
 
   private static final String[] COLUMNAS = {
-      "N° Factura", "Fecha", "Cliente", "Ciudad", "Estado", "Subtotal", "IVA", "Total", "% IVA"
+      "N° Factura", "Fecha", "Cliente", "Ciudad", "Subtotal", "IVA", "Total", "% IVA", "Estado"
   };
   private static final DecimalFormat DEC_FMT = new DecimalFormat("#,##0.00");
   private static final SimpleDateFormat TS_FMT = new SimpleDateFormat("yyyy-MM-dd HH:mm");
@@ -166,9 +166,10 @@ public class ReporteFacturasFrame extends JPanel {
     AppButton btnBuscar = new AppButton("Buscar", "buscar").estiloAccion(Palette.COMPRAS);
     btnBuscar.accion(e -> ejecutarReporte());
 
-    AppButton btnGenerar = new AppButton("Generar Reporte (Vista Previa)", "imprimir")
-        .estiloAccion(Palette.INVENTARIOS);
-    btnGenerar.accion(e -> abrirVistaPrevia());
+    // AppButton btnGenerar = new AppButton("Generar Reporte (Vista Previa)",
+    // "imprimir")
+    // .estiloAccion(Palette.INVENTARIOS);
+    // btnGenerar.accion(e -> abrirVistaPrevia());
 
     AppButton btnLimpiar = new AppButton("Limpiar", "equis").estiloAccion(Palette.VENTAS);
     btnLimpiar.accion(e -> limpiarFiltros());
@@ -178,7 +179,7 @@ public class ReporteFacturasFrame extends JPanel {
     fila2.add(etiqueta("Fecha hasta:"));
     fila2.add(txtFechaHasta);
     fila2.add(btnBuscar);
-    fila2.add(btnGenerar);
+    // fila2.add(btnGenerar);
     fila2.add(btnLimpiar);
 
     filtrosCard.add(fila1);
@@ -187,8 +188,8 @@ public class ReporteFacturasFrame extends JPanel {
     add(norte, BorderLayout.NORTH);
 
     // --- CENTRO: Tabla estilizada ---
-    TablaUtils.estilizar(tabla, 4, false, 5, 6, 7, 8);
-    TablaUtils.instalarPillEstado(tabla, 4);
+    TablaUtils.estilizar(tabla, 8, false, 4, 5, 6, 7);
+    TablaUtils.instalarPillEstado(tabla, 8);
     scroll = TablaUtils.envolverTabla(tabla);
     add(scroll, BorderLayout.CENTER);
 
@@ -346,19 +347,19 @@ public class ReporteFacturasFrame extends JPanel {
           v.add(ts == null ? "" : TS_FMT.format(ts));
           v.add(rs.getString("cliente"));
           v.add(rs.getString("ciudad"));
-          v.add(rs.getString("estado"));
           v.add(DEC_FMT.format(sub == null ? BigDecimal.ZERO : sub));
           v.add(DEC_FMT.format(iva == null ? BigDecimal.ZERO : iva));
           v.add(DEC_FMT.format(tot == null ? BigDecimal.ZERO : tot));
           v.add(DEC_FMT.format(pct == null ? BigDecimal.ZERO : pct) + "%");
+          v.add(rs.getString("estado"));
           filas.add(v);
         }
       }
 
       ultimasFilas = filas;
       paginador.setDatos(filas);
-      TablaUtils.estilizar(tabla, 4, false, 5, 6, 7, 8);
-      TablaUtils.instalarPillEstado(tabla, 4);
+      TablaUtils.estilizar(tabla, 8, false, 4, 5, 6, 7);
+      TablaUtils.instalarPillEstado(tabla, 8);
 
       txtSubtotalGeneral.setText(DEC_FMT.format(sumSubtotal));
       txtIvaGeneral.setText(DEC_FMT.format(sumIva));

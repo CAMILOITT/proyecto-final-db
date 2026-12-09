@@ -1,6 +1,7 @@
 package proyectofinal.Widgets;
 
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Dialog;
 import java.awt.Dimension;
 import java.awt.Window;
@@ -18,8 +19,6 @@ import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingUtilities;
 import javax.swing.event.ChangeListener;
 import javax.swing.table.DefaultTableModel;
-
-import proyectofinal.Utils.Palette;
 
 public final class DatePickerDialog {
 
@@ -58,8 +57,8 @@ public final class DatePickerDialog {
     JTable calendario = new JTable(modelo);
     calendario.setRowHeight(34);
     calendario.setCellSelectionEnabled(true);
-    calendario.setSelectionBackground(Palette.AZUL_PILL);
-    calendario.setSelectionForeground(java.awt.Color.WHITE);
+    calendario.setSelectionBackground(new Color(220, 235, 252));
+    calendario.setSelectionForeground(Color.BLACK);
     calendario.getTableHeader().setReorderingAllowed(false);
     calendario.setPreferredScrollableViewportSize(new Dimension(294, 204));
 

@@ -46,6 +46,7 @@ import proyectofinal.Widgets.ListadoPanel;
 import proyectofinal.Widgets.PanelTitulo;
 import proyectofinal.Widgets.TablaUtils;
 import proyectofinal.impresion.FacturaDocumentoImprimible;
+import proyectofinal.impresion.TicketFormatter;
 
 public class FacturasFrame extends JPanel implements Actualizable {
 
@@ -429,7 +430,6 @@ public class FacturasFrame extends JPanel implements Actualizable {
     tablaDetalle.setFont(FUENTE);
     TablaUtils.estilizar(tablaDetalle, -1, false);
     tablaDetalle.setRowHeight(28);
-    tablaDetalle.setSelectionBackground(new Color(220, 235, 252));
 
     for (int i = 0; i < COLUMNAS.length; i++) {
       javax.swing.table.TableColumn col = tablaDetalle.getColumnModel().getColumn(i);
@@ -946,10 +946,14 @@ public class FacturasFrame extends JPanel implements Actualizable {
           lineas,
           sub15, sub0, descuento, iva, total);
 
+      String ticket = documento.generarTicket();
+      // Vista previa en consola para verificar alineamiento de 32 columnas.
+      System.out.println(TicketFormatter.enmarcarParaConsola(ticket));
+
       new DialogoVistaPreviaImpresion(
           SwingUtilities.getWindowAncestor(this),
           documento.titulo(),
-          documento.renderizar()).abrir();
+          ticket).abrir();
     } catch (Exception e) {
       Mensajes.error(this, "No se pudo preparar la impresión: " + e.getMessage());
     }

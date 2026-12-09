@@ -144,7 +144,6 @@ public class ComprasFrame extends JPanel implements Actualizable {
 
     TablaUtils.estilizar(tablaLineas, -1, false);
     tablaLineas.setRowHeight(28);
-    tablaLineas.setSelectionBackground(new Color(220, 235, 252));
 
     configurarTabla();
 

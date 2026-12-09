@@ -350,7 +350,6 @@ public class AjustesFrame extends JPanel implements Actualizable {
     tablaDetalle.setFont(FUENTE);
     TablaUtils.estilizar(tablaDetalle, -1, false);
     tablaDetalle.setRowHeight(28);
-    tablaDetalle.setSelectionBackground(new Color(220, 235, 252));
 
     for (int i = 0; i < COLUMNAS.length; i++) {
       javax.swing.table.TableColumn col = tablaDetalle.getColumnModel().getColumn(i);
