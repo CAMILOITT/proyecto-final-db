@@ -110,7 +110,8 @@ public class SideMenuPanel extends JPanel {
         new String[] { "Reporte de Facturas", "Centro de Reportes" },
         new String[] { "reporte_facturas", "modulo_reportes" });
     agregarModuloConEspacio(lista, "Base de datos", "database", Palette.DATABASE,
-        new String[] { "Logs" }, new String[] { "logs" });
+        new String[] { "Ciudades", "Importar datos", "Logs" },
+        new String[] { "ciudades", "importar_csv", "logs" });
   }
 
   private JPanel crearPie() {

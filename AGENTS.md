@@ -31,18 +31,17 @@
 - `docker compose up -d` levanta Postgres 18 como `db-comercial`: base `comercial`, `admin`/`admin`, puerto 5432, URL `jdbc:postgresql://localhost:5432/comercial`.
 - La BD tiene 31 tablas (el README dice 30), todas vacías. `sql/creacion.sql` y `sql/datos.sql` están vacíos: el esquema solo vive en el contenedor. Hacer `pg_dump` a `sql/creacion.sql` y cargar catálogos (`ciudades`, `unidades_medidas`, `roles`, `departamentos`, `tipo_cuenta`, `cuentas`) en `sql/datos.sql` antes de construir formularios.
 - El contenedor usa el volumen `db-comercial_data` en `/var/lib/postgresql`; el compose dice `./data:/var/lib/postgresql/data` y no coincide. No recrear el contenedor ni usar `down -v` hasta respaldar el esquema; corregir el montaje antes de un `up`.
-- Sin secuencias/triggers/vistas/funciones. IDs `varchar(10)` generados en la app como prefijo + número (`PROD000001`), consultando el máximo y sumando 1.
+- IDs `varchar(10)` generados en la app como prefijo + número (`PROD000001`), consultando el máximo y sumando 1.
 - `pagos` es nómina, no pagos de clientes. `prox*` (`proxfac`, `proxoc`, `proxrec`, `proxent`, `proxaju`) son detalles con PK compuesta.
 - `productos` guarda stock en `pro_saldo_inicial`, `pro_qty_ingresos`, `pro_qty_egresos`, `pro_qty_ajustes`, `pro_saldo_final`; actualizarlo en la misma transacción que compras, ventas o ajustes.
 - Estados variables por tabla: `ACT/INA`, `ABI/CER/ANU`, `ABI/MAY/ANU`. Revisar el CHECK antes de filtrar o dar de baja.
 - `facturas`/`compras` guardan subtotal e IVA; la tasa no está en el esquema: una sola constante configurable, aplicada solo si `pro_grava_iva` es true.
-- Contabilidad (`asientos`, `ctaxasi`, `cuentas`) y nómina (`empleados`, `cargas`, `pagos`, `pagxemp`, etc.) existen pero no se implementan sin pedido; `id_asiento` es nullable.
 
 ## Código y UI
 
 - JDBC plano con `PreparedStatement` y try-with-resources; una sola conexión en `config`. Sin ORM ni frameworks.
 - Código simple: métodos pequeños, bucles explícitos, sin interfaces/fábricas innecesarias. Reutilizar `Utils`/`Widgets` antes de duplicar.
-- DAOs con métodos consistentes: `listar`, `buscarPorId`, `insertar`, `actualizar`, `cambiarEstado`. Baja lógica con `estado_* = 'INA'` cuando aplique.
+- DAOs con métodos consistentes: `listar`, `buscarPorId`, `insertar`, `actualizar`, `cambiarEstado`. Baja lógica con `estado_* = 'INA'`, dependiendo los estados de las tablas en la base de datos, cuando aplique.
 - Cabecera + detalle (`facturas`+`proxfac`, `compras`+`proxoc`, etc.): una conexión y transacción con commit/rollback.
 - Validar en `Utils/Validaciones` antes del DAO: obligatorios, longitud, email, RUC/cédula de 13 dígitos, teléfono, números y fechas. No duplicar validaciones en las vistas.
 - Swing nativo con Nimbus (incluido en el JDK), configurado una vez en `main`; layouts `BorderLayout`/`GridBagLayout`/`BoxLayout`/`GridLayout`, con espaciado y tipografía consistentes. Un `JFrame` por módulo.

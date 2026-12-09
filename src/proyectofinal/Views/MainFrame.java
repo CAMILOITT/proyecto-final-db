@@ -103,8 +103,12 @@ public class MainFrame extends JFrame {
         return new ModuloPanel("Contabilidad");
       // case "balance":
       // return new ModuloPanel("Balance General");
+      case "ciudades":
+        return new CiudadesFrame(this);
       case "database":
         return new ModuloPanel("Base de datos");
+      case "importar_csv":
+        return new ImportarCsvFrame(this);
       case "reporte_facturas":
         return new ReporteFacturasFrame(this);
       case "modulo_reportes":

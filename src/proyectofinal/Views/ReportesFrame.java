@@ -313,8 +313,7 @@ public class ReportesFrame extends JPanel {
       // Actualizar cabecera del reporte
       String ahora = LocalDateTime.now().format(FECHA_HORA_FMT);
       lblCabeceraReporte.setText("Reporte: " + reporteActual.getTitulo()
-          + "  |  Vista: " + reporteActual.getVistaSql()
-          + "  |  Estado: " + est + "  |  Período: " + per);
+          + "  |  Vista: " + "  |  Estado: " + est + "  |  Período: " + per);
       lblFechaGeneracion.setText("Generado: " + ahora);
 
       // Actualizar pie de página con totales
